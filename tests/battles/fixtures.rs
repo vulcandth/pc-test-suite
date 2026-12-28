@@ -9,7 +9,10 @@ fn ninth_species_bit_survives_send_out() -> Result<()> {
 
 #[test]
 fn opponent_form_selects_regional_typing() -> Result<()> {
-    let b = Battle::new(mon(MAGIKARP, [SPLASH]), mon(RAICHU, [THUNDERBOLT]).form(2))?;
+    let b = Battle::new(
+        mon(MAGIKARP, [SPLASH]),
+        mon(RAICHU, [THUNDERBOLT]).form(form::ALOLAN),
+    )?;
     assert_eq!(b.opponent().types, [types::ELECTRIC, types::PSYCHIC]);
     Ok(())
 }

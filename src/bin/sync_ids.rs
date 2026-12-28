@@ -1,6 +1,6 @@
 //! Update or check the game identifiers. This program reads the initial list of constants in each file.
 use anyhow::{Context, Result, bail, ensure};
-use std::{env, fmt::Write, fs, path::Path};
+use std::{collections::BTreeMap, env, fmt::Write, fs, path::Path};
 
 fn main() -> Result<()> {
     let mut args = env::args().skip(1);
@@ -27,9 +27,19 @@ fn main() -> Result<()> {
         let input =
             fs::read_to_string(&file).with_context(|| format!("reading {}", file.display()))?;
         writeln!(output, "\nids!({module}, {name}, {ty};")?;
+        let mut aliases = if source == "move" {
+            standard_moves(&input)?
+        } else {
+            BTreeMap::new()
+        };
         for (id, symbol) in constants(&input, end).with_context(|| file.display().to_string())? {
-            writeln!(output, "    {symbol} = {id},")?;
+            if let Some(standard) = aliases.remove(symbol) {
+                writeln!(output, "    {standard} = {id} => {symbol},")?;
+            } else {
+                writeln!(output, "    {symbol} = {id},")?;
+            }
         }
+        ensure!(aliases.is_empty(), "unknown move slots: {aliases:?}");
         writeln!(output, ");")?;
     }
 
@@ -43,6 +53,41 @@ fn main() -> Result<()> {
         fs::write(file, output)?;
     }
     Ok(())
+}
+
+// The standard build can use a new move in a slot from the Faithful build.
+fn standard_moves(source: &str) -> Result<BTreeMap<&str, &str>> {
+    let mut slots = BTreeMap::new();
+    let mut standard = false;
+    for line in source.lines() {
+        let line = line.split(';').next().unwrap().trim();
+        match line {
+            "if !DEF(FAITHFUL)" => standard = true,
+            "endc" => standard = false,
+            _ if line.starts_with("DEF NUM_ATTACKS ") => break,
+            _ if standard && line.starts_with("DEF ") => {
+                let fields = line.split_whitespace().collect::<Vec<_>>();
+                let ["DEF", name, "EQU", slot] = fields[..] else {
+                    bail!("unsupported move alias: {line}");
+                };
+                ensure!(
+                    slots.insert(slot, name).is_none(),
+                    "duplicate move at {slot}"
+                );
+            }
+            _ => {}
+        }
+    }
+    Ok(slots)
+}
+
+#[test]
+fn conditional_names_stop_at_the_last_move() {
+    let source = "if !DEF(FAITHFUL)\nDEF B EQU A ; name\nendc\nDEF NUM_ATTACKS EQU 1\nif !DEF(FAITHFUL)\nDEF D EQU C\nendc";
+    assert_eq!(
+        standard_moves(source).unwrap(),
+        BTreeMap::from([("A", "B")])
+    );
 }
 
 fn constants<'a>(source: &'a str, end: &str) -> Result<Vec<(u16, &'a str)>> {

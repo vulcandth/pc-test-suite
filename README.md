@@ -94,6 +94,8 @@ For platform information, refer to the [game installation instructions](https://
 | `cargo battle` | Do the tests that use the game files. |
 | `cargo coverage` | Compare the test index and the game constants. |
 | `cargo battle abilities::chlorophyll::` | Select all the Chlorophyll tests. |
+| `cargo battle moves::tackle::` | Select all the Tackle tests. |
+| `cargo battle moves::` | Select the tests in the move modules. |
 | `cargo battle growl` | Select tests with `growl` in the name. |
 | `cargo battle messages::` | Check the text in the battle and evolution messages. |
 | `cargo battle evolution::` | Check evolution during and after a battle. |
@@ -101,7 +103,7 @@ For platform information, refer to the [game installation instructions](https://
 | `cargo battle -- --list` | Show the names of the battle tests. |
 | `cargo test --locked --features rom` | Do both sets of tests. |
 
-The [ability index](docs/abilities.md) gives the test file and the number of tests for each ability.
+The [ability index](docs/abilities.md) and [move index](docs/moves.md) give the files and test counts for all 160 abilities and 255 moves.
 The usual command lists the separate tests as ignored.
 The first GitHub job runs these tests separately and reports the differences.
 The second GitHub job checks all evolution tests against [the proposed correction](https://github.com/Rangi42/polishedcrystal/pull/1785).

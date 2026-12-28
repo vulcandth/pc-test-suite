@@ -69,28 +69,6 @@ fn thawed_user_has_no_frozen_message() -> Result<()> {
 }
 
 #[test]
-fn scald_thaws_its_user() -> Result<()> {
-    let mut b = Battle::new(
-        mon(SQUIRTLE, [SCALD, WATER_GUN]).status(Status::Freeze),
-        mon(SNORLAX, [SPLASH]),
-    )?;
-    b.rolls([1]).turn(SCALD, SPLASH)?;
-    assert_eq!(b.player().status, Status::Healthy);
-    Ok(())
-}
-
-#[test]
-fn water_gun_cannot_thaw_its_user() -> Result<()> {
-    let mut b = Battle::new(
-        mon(SQUIRTLE, [SCALD, WATER_GUN]).status(Status::Freeze),
-        mon(SNORLAX, [SPLASH]),
-    )?;
-    b.rolls([1]).turn(WATER_GUN, SPLASH)?;
-    assert_eq!(b.player().status, Status::Freeze);
-    Ok(())
-}
-
-#[test]
 fn fire_damage_thaws_the_target_before_it_acts() -> Result<()> {
     let mut b = Battle::new(
         mon(PIKACHU, [EMBER, WATER_GUN]),

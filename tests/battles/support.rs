@@ -1,3 +1,6 @@
+pub(crate) mod attacks;
+pub(crate) mod moves;
+
 use pc_test_suite::prelude::*;
 use std::cmp::Ordering;
 
@@ -84,4 +87,43 @@ impl Damage {
         );
         Ok(())
     }
+}
+
+/// The slower attacker has No Guard. The target has already acted.
+/// The selected roll applies to the secondary effect.
+pub(crate) fn effect_roll(attack: Move, roll: u8) -> Result<Battle> {
+    let mut b = Battle::new(
+        mon(MACHOP, [attack]).ability(ability::NO_GUARD),
+        mon(MEW, [SPLASH]).ability(ability::MAGIC_GUARD),
+    )?;
+    let t = b.roll_in(24, 23).roll_in(100, roll).turn(attack, SPLASH)?;
+    assert_eq!(t.first, Opponent);
+    assert!(b.opponent().hp > 0 && b.opponent().hp < b.opponent().max_hp);
+    Ok(b)
+}
+
+/// A flinch can prevent an action only before the target acts.
+pub(crate) fn flinch_roll(attack: Move, roll: u8) -> Result<Battle> {
+    let mut b = Battle::new(
+        mon(RAICHU, [attack]).ability(ability::NO_GUARD),
+        mon(MEW, [SWORDS_DANCE]).ability(ability::MAGIC_GUARD),
+    )?;
+    let t = b
+        .roll_in(24, 23)
+        .roll_in(100, roll)
+        .turn(attack, SWORDS_DANCE)?;
+    assert_eq!(t.first, Player);
+    assert!(b.opponent().hp > 0 && b.opponent().hp < b.opponent().max_hp);
+    Ok(b)
+}
+
+/// Shield Dust prevents a secondary effect on the target.
+pub(crate) fn hit_caterpie(attack: Move, ability: Ability) -> Result<Battle> {
+    let mut b = Battle::new(
+        mon(MACHOP, [attack]).ability(ability::NO_GUARD),
+        mon(CATERPIE, [SPLASH]).ability(ability),
+    )?;
+    b.roll_in(24, 23).turn(attack, SPLASH)?;
+    assert!(b.opponent().hp > 0 && b.opponent().hp < b.opponent().max_hp);
+    Ok(b)
 }

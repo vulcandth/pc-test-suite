@@ -20,17 +20,68 @@ The test software reads the actual text after the game inserts the names and num
 | Tests | Rule and control | Reference |
 | --- | --- | --- |
 | [Actions](../tests/battles/actions.rs) | A faster member acts first at equal priority. Quick Attack can change that order. | [Quick Attack](https://pokemondb.net/move/quick-attack), [Trick Room](https://pokemondb.net/move/trick-room) |
-| [Damage](../tests/battles/damage.rs) | Dragon Rage removes 40 HP. Seismic Toss and Night Shade use the level of the attacker. | [Dragon Rage](https://pokemondb.net/move/dragon-rage), [Seismic Toss](https://pokemondb.net/move/seismic-toss), [Night Shade](https://pokemondb.net/move/night-shade) |
-| [HP limits](../tests/battles/damage.rs) | False Swipe leaves at least 1 HP. Super Fang uses the current HP. | [False Swipe](https://pokemondb.net/move/false-swipe), [Super Fang](https://pokemondb.net/move/super-fang) |
-| [Protection](../tests/battles/damage.rs) | Protect stops a direct hit. Endure lets a member survive a lethal hit. | [Protect](https://pokemondb.net/move/protect), [Endure](https://pokemondb.net/move/endure) |
-| [Two-turn moves](../tests/battles/locked_moves.rs) | Dig prevents a hit from Tackle. Earthquake can hit the same target underground. | [Dig](https://pokemondb.net/move/dig), [Earthquake](https://pokemondb.net/move/earthquake), [Fly](https://pokemondb.net/move/fly) |
-| [Charge and recharge](../tests/battles/locked_moves.rs) | Solar Beam needs no charge in sunlight. Hyper Beam needs a recharge after a hit. | [Solar Beam](https://pokemondb.net/move/solar-beam), [Hyper Beam](https://pokemondb.net/move/hyper-beam) |
-| [Stat stages](../tests/battles/stats.rs) | Growth increases Attack and Special Attack by one stage each. In sunlight, the increase is two stages. | [Growth](https://pokemondb.net/move/growth), [Calm Mind](https://pokemondb.net/move/calm-mind), [Agility](https://pokemondb.net/move/agility), [Haze](https://pokemondb.net/move/haze) |
-| [Move limits](../tests/battles/restrictions.rs) | Disable blocks a move. Encore makes the member repeat a move. | [Disable](https://pokemondb.net/move/disable), [Encore](https://pokemondb.net/move/encore), [Mental Herb](https://bulbapedia.bulbagarden.net/wiki/Mental_Herb) |
-| [Replacement](../tests/battles/pivots.rs) | Volt Switch needs a hit. Baton Pass transfers a stat change to the replacement. | [Volt Switch](https://pokemondb.net/move/volt-switch), [U-turn](https://pokemondb.net/move/u-turn), [Baton Pass](https://pokemondb.net/move/baton-pass) |
-| [Substitute](../tests/battles/substitute.rs) | A substitute can take damage in place of the member. | [Substitute](https://bulbapedia.bulbagarden.net/wiki/Substitute_(move)) |
-| [Leech Seed](../tests/battles/leech_seed.rs) | The effect stays when the user leaves. Rapid Spin removes it. | [Leech Seed](https://pokemondb.net/move/leech-seed), [Rapid Spin](https://pokemondb.net/move/rapid-spin) |
+| [Dragon Rage](../tests/battles/moves/dragon_rage.rs), [Seismic Toss](../tests/battles/moves/seismic_toss.rs), [Night Shade](../tests/battles/moves/night_shade.rs) | Dragon Rage removes 40 HP. Seismic Toss and Night Shade use the level of the attacker. | [Dragon Rage](https://pokemondb.net/move/dragon-rage), [Seismic Toss](https://pokemondb.net/move/seismic-toss), [Night Shade](https://pokemondb.net/move/night-shade) |
+| [False Swipe](../tests/battles/moves/false_swipe.rs), [Super Fang](../tests/battles/moves/super_fang.rs) | False Swipe leaves at least 1 HP. Super Fang uses the current HP. | [False Swipe](https://pokemondb.net/move/false-swipe), [Super Fang](https://pokemondb.net/move/super-fang) |
+| [Protect](../tests/battles/moves/protect.rs), [Endure](../tests/battles/moves/endure.rs) | Protect stops a direct hit. Endure lets a member survive a lethal hit. | [Protect](https://pokemondb.net/move/protect), [Endure](https://pokemondb.net/move/endure) |
+| [Dig](../tests/battles/moves/dig.rs) | Dig prevents a hit from Tackle. Earthquake can hit the same target underground. | [Dig](https://pokemondb.net/move/dig), [Earthquake](https://pokemondb.net/move/earthquake), [Fly](https://pokemondb.net/move/fly) |
+| [Solar Beam](../tests/battles/moves/solar_beam.rs), [Hyper Beam](../tests/battles/moves/hyper_beam.rs) | Solar Beam needs no charge in sunlight. Hyper Beam needs a recharge after a hit. | [Solar Beam](https://pokemondb.net/move/solar-beam), [Hyper Beam](https://pokemondb.net/move/hyper-beam) |
+| [Growth](../tests/battles/moves/growth.rs) | Growth increases Attack and Special Attack by one stage each. In sunlight, the increase is two stages. | [Growth](https://pokemondb.net/move/growth), [Calm Mind](https://pokemondb.net/move/calm-mind), [Agility](https://pokemondb.net/move/agility), [Haze](https://pokemondb.net/move/haze) |
+| [Disable](../tests/battles/moves/disable.rs), [Encore](../tests/battles/moves/encore.rs) | Disable blocks a move. Encore makes the member repeat a move. | [Disable](https://pokemondb.net/move/disable), [Encore](https://pokemondb.net/move/encore), [Mental Herb](https://bulbapedia.bulbagarden.net/wiki/Mental_Herb) |
+| [Volt Switch](../tests/battles/moves/volt_switch.rs), [Baton Pass](../tests/battles/moves/baton_pass.rs) | Volt Switch needs a hit. Baton Pass transfers a stat change to the replacement. | [Volt Switch](https://pokemondb.net/move/volt-switch), [U-turn](https://pokemondb.net/move/u-turn), [Baton Pass](https://pokemondb.net/move/baton-pass) |
+| [Substitute](../tests/battles/moves/substitute.rs) | A substitute can take damage in place of the member. | [Substitute](https://bulbapedia.bulbagarden.net/wiki/Substitute_(move)) |
+| [Leech Seed](../tests/battles/moves/leech_seed.rs) | The effect stays when the user leaves. Rapid Spin removes it. | [Leech Seed](https://pokemondb.net/move/leech-seed), [Rapid Spin](https://pokemondb.net/move/rapid-spin) |
 | [Freeze](../tests/battles/freeze.rs) | Scald can remove freeze. A different Water move does not have this effect. | [Freeze](https://bulbapedia.bulbagarden.net/wiki/Freeze_(status_condition)), [Scald](https://pokemondb.net/move/scald) |
+
+### Move power and damage
+
+The [move index](moves.md) gives the tests for each game move.
+The standard game uses Brick Break in slot 249.
+The alternative name `ROCK_SMASH` has the same number.
+The tests use the standard build without the Faithful option.
+
+The [damage helper](../tests/battles/support/attacks.rs) calculates the expected damage for a neutral hit.
+It uses the specified power, the level, and the applicable stats.
+The attacker gets no bonus for its type.
+For an ordinary hit, the tests can select 85% or 100% of the calculated damage.
+The [damage formula](https://bulbapedia.bulbagarden.net/wiki/Damage) and the [critical hit table](https://bulbapedia.bulbagarden.net/wiki/Critical_hit) give the general rules.
+
+The [game descriptions](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/data/moves/descriptions.asm) specify double damage for some moves.
+The tests multiply the damage after the base calculation.
+A change to the power before the calculation can give a different result.
+For example, [Acrobatics](../tests/battles/moves/acrobatics.rs) causes 43 HP of damage with a Metal Coat and 86 HP without it.
+
+| Tests | Rule and control | Reference |
+| --- | --- | --- |
+| [Acrobatics](../tests/battles/moves/acrobatics.rs), [Avalanche](../tests/battles/moves/avalanche.rs), [Facade](../tests/battles/moves/facade.rs) | Check the item, the previous hit, or the status of the user. | [Acrobatics](https://www.polisheddex.app/moves/acrobatics), [Avalanche](https://www.polisheddex.app/moves/avalanche), [Facade](https://www.polisheddex.app/moves/facade) |
+| [Venoshock](../tests/battles/moves/venoshock.rs), [Hex](../tests/battles/moves/hex.rs) | Poison increases the damage from both moves. Burn increases the damage from Hex only. | [Venoshock](https://pokemondb.net/move/venoshock), [Hex](https://pokemondb.net/move/hex) |
+| [Psystrike](../tests/battles/moves/psystrike.rs) | Use Special Attack against Defense. A change to Special Defense has no effect. | [Psystrike](https://pokemondb.net/move/psystrike) |
+| [Counter](../tests/battles/moves/counter.rs), [Mirror Coat](../tests/battles/moves/mirror_coat.rs) | Return twice the HP loss for the correct attack category. | [Counter](https://pokemondb.net/move/counter), [Mirror Coat](https://pokemondb.net/move/mirror-coat) |
+| [Low Kick](../tests/battles/moves/low_kick.rs), [Gyro Ball](../tests/battles/moves/gyro_ball.rs) | Weight changes the power of Low Kick. Relative Speed changes the power of Gyro Ball. | [Low Kick](https://pokemondb.net/move/low-kick), [Rapidash](https://pokemondb.net/pokedex/rapidash), [Gyro Ball](https://pokemondb.net/move/gyro-ball) |
+| [Magnitude](../tests/battles/moves/magnitude.rs) | Compare each of seven messages with the damage for that value. | [Magnitude](https://pokemondb.net/move/magnitude) |
+| [Future Sight](../tests/battles/moves/future_sight.rs) | The attack hits two turns later. It can hit a replacement. | [Future Sight](https://pokemondb.net/move/future-sight) |
+| [Pursuit](../tests/battles/moves/pursuit.rs) | The attack hits the member that leaves. An ordinary attack hits the replacement. | [Pursuit](https://pokemondb.net/move/pursuit) |
+| [Wrap](../tests/battles/moves/wrap.rs), [Fire Spin](../tests/battles/moves/fire_spin.rs), [Whirlpool](../tests/battles/moves/whirlpool.rs) | A hit prevents a switch. A miss permits a switch. | [Wrap](https://pokemondb.net/move/wrap), [Fire Spin](https://pokemondb.net/move/fire-spin), [Whirlpool](https://pokemondb.net/move/whirlpool) |
+| [Outrage](../tests/battles/moves/outrage.rs), [Thrash](../tests/battles/moves/thrash.rs), [Petal Dance](../tests/battles/moves/petal_dance.rs) | Confusion starts after the last hit of two or three hits. | [Outrage](https://pokemondb.net/move/outrage), [Thrash](https://pokemondb.net/move/thrash), [Petal Dance](https://pokemondb.net/move/petal-dance) |
+| [Rollout](../tests/battles/moves/rollout.rs) | A miss ends the sequence. Defense Curl increases the damage. | [Rollout](https://pokemondb.net/move/rollout) |
+| [Tri Attack](../tests/battles/moves/tri_attack.rs) | The tests use one susceptible type and one immune type for each status. | [Game features](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/FEATURES.md#battle-mechanics), [Tri Attack](https://pokemondb.net/move/tri-attack) |
+
+[Return](../tests/battles/moves/return.rs) reaches 102 power at 160 friendship in the reference game.
+The [game constants](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/constants/pokemon_data_constants.asm) specify the limit.
+The [standard formula](https://bulbapedia.bulbagarden.net/wiki/Return_(move)) uses a different limit.
+[Hidden Power](../tests/battles/moves/hidden_power.rs) has 70 power for both sets of DVs.
+The [game change log](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/CHANGELOG.md) also permits the Fairy type.
+
+### Secondary effects
+
+Use the [Polished Crystal move list](https://www.polisheddex.app/moves) and the [standard move list](https://pokemondb.net/move/all) to compare the effects.
+The [game change log](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/CHANGELOG.md#L106) specifies a 20% chance for Iron Head and a 10% chance for Moonblast.
+Use these values for the reference game.
+
+The [test helper](../tests/battles/support.rs) uses No Guard to prevent a miss.
+For most effects, the target acts first.
+For a flinch, the target must act last.
+The two tests select the last value that causes the effect and the first value that prevents it.
+For an effect with a 100% chance, a control can use Shield Dust.
 
 ## Types, status, and abilities
 
@@ -76,9 +127,9 @@ Refer to the [separate tests](regressions.md) for the differences.
 | [Berries](../tests/battles/items.rs) | Oran Berry restores 10 HP. Leppa Berry restores 10 PP at zero PP. Sitrus Berry restores 1/4 of maximum HP. | [Oran Berry](https://pokemondb.net/item/oran-berry), [Leppa Berry](https://pokemondb.net/item/leppa-berry), [game features](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/FEATURES.md#battle-mechanics) |
 | [Item limits](../tests/battles/items.rs) | Focus Sash needs full HP. Air Balloon loses its effect after a direct hit. | [Focus Sash](https://pokemondb.net/item/focus-sash), [Air Balloon](https://pokemondb.net/item/air-balloon) |
 | [Recovery](../tests/battles/items.rs) | Black Sludge restores HP for a Poison type. Other types can lose HP. | [Black Sludge](https://bulbapedia.bulbagarden.net/wiki/Black_Sludge), [Leftovers](https://bulbapedia.bulbagarden.net/wiki/Leftovers) |
-| [Entry hazards](../tests/battles/field.rs) | A change of member activates Spikes for a target on the ground. The number of layers changes the effect. | [Spikes](https://pokemondb.net/move/spikes), [Toxic Spikes](https://pokemondb.net/move/toxic-spikes), [Rapid Spin](https://pokemondb.net/move/rapid-spin) |
-| [Screens](../tests/battles/field.rs) | Reflect and Light Screen last five turns. Light Clay increases the duration to eight turns. | [Reflect](https://pokemondb.net/move/reflect), [Light Screen](https://pokemondb.net/move/light-screen) |
-| [Weather](../tests/battles/weather.rs) | Weather moves have a five-turn limit. The correct rock extends the effect. Some types prevent weather damage. | [Rain Dance](https://pokemondb.net/move/rain-dance), [Sunny Day](https://pokemondb.net/move/sunny-day), [Hail](https://pokemondb.net/move/hail), [Sandstorm](https://pokemondb.net/move/sandstorm) |
+| [Spikes](../tests/battles/moves/spikes.rs), [Toxic Spikes](../tests/battles/moves/toxic_spikes.rs) | A change of member activates Spikes for a target on the ground. The number of layers changes the effect. | [Spikes](https://pokemondb.net/move/spikes), [Toxic Spikes](https://pokemondb.net/move/toxic-spikes), [Rapid Spin](https://pokemondb.net/move/rapid-spin) |
+| [Reflect](../tests/battles/moves/reflect.rs), [Light Screen](../tests/battles/moves/light_screen.rs) | Reflect and Light Screen last five turns. Light Clay increases the duration to eight turns. | [Reflect](https://pokemondb.net/move/reflect), [Light Screen](https://pokemondb.net/move/light-screen) |
+| [Rain Dance](../tests/battles/moves/rain_dance.rs), [Sunny Day](../tests/battles/moves/sunny_day.rs) | Weather moves have a five-turn limit. The correct rock extends the effect. Some types prevent weather damage. | [Rain Dance](https://pokemondb.net/move/rain-dance), [Sunny Day](https://pokemondb.net/move/sunny-day), [Hail](https://pokemondb.net/move/hail), [Sandstorm](https://pokemondb.net/move/sandstorm) |
 
 ## Evolution items
 

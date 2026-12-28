@@ -1,6 +1,6 @@
 //! Verify the module list and the table of tests.
 use anyhow::{Context, Result, ensure};
-use pc_test_suite::Ability;
+use pc_test_suite::{Ability, Move};
 use std::{collections::BTreeSet, env, fmt::Write, fs, path::Path};
 
 fn module_names(index: &str) -> BTreeSet<&str> {
@@ -100,16 +100,96 @@ fn coverage(write: bool) -> Result<()> {
         "abilities",
         &report("abilities", "Ability", "chlorophyll", abilities)?,
         write,
-    )
+    )?;
+    let moves = Move::ALL
+        .iter()
+        .filter(|m| m.id() != 0)
+        .map(|m| format!("{m:?}"));
+    verify("moves", &report("moves", "Move", "tackle", moves)?, write)
+}
+
+fn regression_rows<'a>(report: &'a str, revision: &str) -> Result<BTreeSet<&'a str>> {
+    ensure!(
+        revision.len() == 40 && revision.bytes().all(|c| c.is_ascii_hexdigit()),
+        "invalid game commit"
+    );
+    let short = &revision[..8];
+    let link =
+        format!("[game-{short}]: https://github.com/Rangi42/polishedcrystal/commit/{revision}");
+    ensure!(
+        report.lines().any(|line| line == link),
+        "add the full game commit to docs/regressions.md"
+    );
+    let mut names = BTreeSet::new();
+    let mut failures = false;
+    for row in report.lines() {
+        if row.starts_with("| Failed check |") {
+            failures = true;
+            continue;
+        }
+        if !row.starts_with('|') {
+            failures = false;
+        }
+        if !failures || row.starts_with("| ---") {
+            continue;
+        }
+        let (data, test) = row
+            .split_once("<!-- test ")
+            .with_context(|| format!("missing test name in {row}"))?;
+        let name = test
+            .strip_suffix(" --> |")
+            .context("invalid test name in the regression table")?;
+        ensure!(
+            data.ends_with(&format!("| [{short}][game-{short}] ")),
+            "recheck {name} on {revision} before you update its commit"
+        );
+        ensure!(names.insert(name), "duplicate regression row for {name}");
+    }
+    ensure!(
+        report.contains(&format!("**{} checks failed", names.len())),
+        "update the total in docs/regressions.md"
+    );
+    Ok(names)
+}
+
+fn check_regressions(log: &str) -> Result<()> {
+    let revision = include_str!("../../scripts/game-revision.txt").trim();
+    let report =
+        fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("docs/regressions.md"))?;
+    let mut remaining = regression_rows(&report, revision)?;
+    for line in log.lines() {
+        let Some((name, result)) = line
+            .strip_prefix("test ")
+            .and_then(|s| s.split_once(" ... "))
+        else {
+            continue;
+        };
+        ensure!(
+            remaining.remove(name),
+            "add the regression {name} to docs/regressions.md"
+        );
+        ensure!(
+            result == "FAILED",
+            "check {name} again and update its report. Result: {result}"
+        );
+    }
+    ensure!(
+        remaining.is_empty(),
+        "the report has tests that did not run: {remaining:?}"
+    );
+    Ok(())
 }
 
 fn main() -> Result<()> {
     let args = env::args().skip(1).collect::<Vec<_>>();
-    ensure!(
-        args.is_empty() || args == ["--write"],
-        "Use cargo coverage [--write]"
-    );
-    coverage(!args.is_empty())
+    match args.as_slice() {
+        [] => coverage(false),
+        [write] if write == "--write" => coverage(true),
+        [option, file] if option == "--regressions" => {
+            check_regressions(&fs::read_to_string(file)?)
+        }
+        _ => anyhow::bail!("Use cargo coverage [--write | --regressions LOG]"),
+    }
 }
 
 #[cfg(test)]
@@ -119,6 +199,24 @@ mod tests {
     #[test]
     fn tables_and_modules_match_the_game() -> Result<()> {
         coverage(false)
+    }
+
+    #[test]
+    fn each_regression_has_a_commit_and_a_test() -> Result<()> {
+        let revision = include_str!("../../scripts/game-revision.txt").trim();
+        let report = include_str!("../../docs/regressions.md");
+        let names = regression_rows(report, revision)?;
+        let mut log = String::new();
+        for name in names {
+            writeln!(log, "test {name} ... FAILED")?;
+        }
+        check_regressions(&log)?;
+        assert!(check_regressions(&log.replacen("FAILED", "ok", 1)).is_err());
+        assert!(check_regressions("test undocumented ... FAILED").is_err());
+        assert!(check_regressions("").is_err());
+        let stale = report.replace("][game-", "][old-");
+        assert!(regression_rows(&stale, revision).is_err());
+        Ok(())
     }
 
     #[test]
@@ -143,5 +241,6 @@ mod tests {
     #[test]
     fn a_rust_keyword_can_be_a_game_constant() {
         assert!(module_names("mod r#static;").contains("static"));
+        assert!(module_names("mod r#return;").contains("return"));
     }
 }

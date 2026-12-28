@@ -22,11 +22,11 @@ For example, Koffing with Levitate takes no damage from Earthquake.
 Koffing with Stench takes damage from the same move.
 Refer to [Levitate](tests/battles/abilities/levitate.rs).
 
-Use one file for each ability.
-Add its module to [abilities.rs](tests/battles/abilities.rs).
+Use one file for each ability or move.
+Add the module to [abilities.rs](tests/battles/abilities.rs) or [moves.rs](tests/battles/moves.rs).
 Use the lower case letters of the constant name for the file name.
-Use `cargo coverage --write` to update the [index](docs/abilities.md).
-Use `cargo coverage` to check the index.
+Use `cargo coverage --write` to update the [ability index](docs/abilities.md) and the [move index](docs/moves.md).
+Use `cargo coverage` to check both tables.
 The check counts test functions. Review the control for each result.
 
 Use a limit test for a number.
@@ -45,6 +45,11 @@ One value causes a hit. The other value causes a miss.
 8. Record the game revision and the test command in [the regression list](docs/regressions.md).
 9. Give the observed result and the expected result.
 10. For a known difference, use `#[ignore = "reason"]` and run `cargo regressions`.
+11. Add one row for each failed check. Give the expected result and the actual result.
+12. Give the [game commit](scripts/game-revision.txt) in each row.
+13. Add `<!-- test module::test_name -->` after the commit link in the same cell.
+14. Put controls that pass in a separate table.
+15. Use `bash scripts/report-regressions.sh` to compare the results with the report.
 
 A memory address or a flag can show what the game did.
 The expected result must come from a rule or from an independent control.
@@ -65,6 +70,7 @@ The tests do not need a boot ROM, a save state, or a change to the game source.
 | [turn](src/turn.rs) | The game checks each selection. The test software supplies the actions at the menu and trainer routines. |
 | [state](src/state.rs) | This module reads the party records, active members, and field data. |
 | [battle](src/battle.rs) | The `Battle` type gives access to the actions, snapshots, and results. |
+| [messages](src/messages.rs) | This module reads the message text after the game inserts the names and the numbers. |
 | [artifacts](src/artifacts.rs) | This module saves the display images and the trace after a failure. |
 
 The game uses `GetBaseData`, `CalcExpAtLevel`, and `CalcPkmnStats` for each member.
@@ -111,9 +117,12 @@ The game constants can also change between revisions.
 
 The generator reads the species, move, item, ability, nature, and type constants.
 It keeps the reserved slots.
-For an alias such as `BRICK_BREAK`, use the primary name `ROCK_SMASH`.
+The standard build uses `BRICK_BREAK` for slot 249.
+Rust also accepts `ROCK_SMASH` for this slot.
 
-For a permanent revision change, update the revision in [the script](scripts/build-rom.sh) and the documentation.
+For a permanent revision change, update [the game commit](scripts/game-revision.txt) and the documentation.
+Run all separate tests again before you change the commit links in the report.
+If a test passes, check the result and move it to the usual tests.
 If necessary, change the default file name and the [GitHub Actions workflow](.github/workflows/test.yml).
 
 ## Documentation

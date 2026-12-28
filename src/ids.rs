@@ -544,7 +544,7 @@ ids!(moves, Move, u8;
     ANCIENTPOWER = 246,
     SHADOW_BALL = 247,
     FUTURE_SIGHT = 248,
-    ROCK_SMASH = 249,
+    BRICK_BREAK = 249 => ROCK_SMASH,
     WHIRLPOOL = 250,
     DARK_PULSE = 251,
     MOONBLAST = 252,

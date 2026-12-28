@@ -4,7 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 game=${1:-.local/polishedcrystal}
-revision=${2:-8d20fd096ae09a194410e4d2201492b62acdd194}
+revision=${2:-$(<scripts/game-revision.txt)}
 jobs=${JOBS:-4}
 
 if [[ $# -gt 2 || ! "$revision" =~ ^[0-9a-f]{40}$ ]]; then

@@ -1,6 +1,6 @@
 # Separate regression tests
 
-**34 checks failed on [reference game 8d20fd09](https://github.com/Rangi42/polishedcrystal/commit/8d20fd096ae09a194410e4d2201492b62acdd194).**
+**43 checks failed on [reference game 8d20fd09](https://github.com/Rangi42/polishedcrystal/commit/8d20fd096ae09a194410e4d2201492b62acdd194).**
 Each row in a failure table shows one failed check.
 The **Expected** column gives the rule that the test checks.
 The **Actual** column gives the result from the reference game.
@@ -14,6 +14,11 @@ Results from other builds have a separate label.
 | [Magic Bounce](#magic-bounce) | 3 | The game uses all PP, shows the wrong move, and does not apply Growl to the attacker. |
 | [Weak Armor](#weak-armor) | 2 | Neither stat changes after a physical hit. |
 | [Cud Chew](#cud-chew) | 2 | The second use of an Oran Berry restores too many HP. |
+| [Pain Split](#pain-split) | 3 | The HP transfer occurs through Protect and a substitute. |
+| [Brave Bird](#brave-bird) | 1 | Recoil is less than one third of the damage. The game rule needs confirmation. |
+| [Skill Swap](#skill-swap) | 2 | Both abilities change after the target uses Protect. |
+| [Sleep Talk](#sleep-talk) | 2 | An empty move slot changes the move that Sleep Talk uses. |
+| [Return](#return) | 1 | At zero friendship, Return causes only 1 HP of damage. The game rule needs confirmation. |
 | [Leech Seed](#leech-seed) | 2 | The recipient gets less HP than the target loses. The game rule needs confirmation. |
 | [Held items after evolution](#held-items-after-evolution) | 24 | The active record or the backup keeps the item. Some items return after victory. |
 
@@ -94,17 +99,109 @@ In the [tests](../tests/battles/abilities/cud_chew.rs), Dragon Rage causes the f
 | Second Sitrus Berry at 88 HP | HP increases to 136. |
 | Either berry without Cud Chew | The second recovery does not occur. |
 
+## Pain Split
+
+The [tests](../tests/battles/moves/pain_split.rs) use the [standard rule for Pain Split](https://bulbapedia.bulbagarden.net/wiki/Pain_Split_(move)).
+Protect and a substitute must prevent the HP transfer.
+Each pair of values gives the player HP first and the opponent HP second.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Squirtle uses Protect against Gastly. | 40 HP and 100 HP | 70 HP and 70 HP | [8d20fd09][game-8d20fd09] <!-- test moves::pain_split::protect_prevents_the_hp_transfer --> |
+| Gastly uses Pain Split against the player with Protect. | 100 HP and 40 HP | 70 HP and 70 HP | [8d20fd09][game-8d20fd09] <!-- test moves::pain_split::protect_prevents_the_transfer_to_the_opponent --> |
+| Squirtle has a substitute before Pain Split. | 40 HP and 90 HP | 65 HP and 65 HP | [8d20fd09][game-8d20fd09] <!-- test moves::pain_split::a_substitute_prevents_the_hp_transfer --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| Neither side uses Protect. | 40 HP and 100 HP become 70 HP and 70 HP on either side. |
+| Gastly is underground. | 40 HP and 100 HP stay the same. |
+| Squirtle uses Protect against Tackle. | Squirtle loses 0 HP. |
+
+**Diagnostic data.** The game shows `Foe Squirtle protected itself!` before `The battlers shared pain!`.
+The [move routine](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/move_effects/pain_split.asm#L1-L6) checks for a hidden target.
+The [hidden target check](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L6483-L6487) covers Fly and Dig.
+
+## Brave Bird
+
+**The rule for Polished Crystal needs confirmation.**
+The [standard rule](https://pokemondb.net/move/brave-bird) specifies recoil of one third of the damage.
+The [game features](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/FEATURES.md#battle-mechanics) specify this amount for Double-Edge and Flare Blitz.
+They do not specify the amount for Brave Bird.
+
+| Failed check | Expected under the standard rule | Actual | Game commit |
+| --- | --- | --- | --- |
+| [Brave Bird](../tests/battles/moves/brave_bird.rs) removes 118 HP from Snorlax. | Aerodactyl loses 39 HP. | Aerodactyl loses 29 HP. | [8d20fd09][game-8d20fd09] <!-- test moves::brave_bird::recoil_costs_one_third_of_damage --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| Aerodactyl has Rock Head. | Aerodactyl loses 0 HP. |
+| Aerodactyl uses Double-Edge without Rock Head. | Recoil is one third of the damage. |
+
+## Skill Swap
+
+In the [tests](../tests/battles/moves/skill_swap.rs), Eevee has Run Away and Koffing has Levitate.
+[Skill Swap](https://bulbapedia.bulbagarden.net/wiki/Skill_Swap_(move)) must respect Protect.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Ability of Eevee after Koffing uses Protect | Run Away | Levitate | [8d20fd09][game-8d20fd09] <!-- test moves::skill_swap::protect_keeps_the_users_original_ability --> |
+| Ability of Koffing after it uses Protect | Levitate | Run Away | [8d20fd09][game-8d20fd09] <!-- test moves::skill_swap::protect_keeps_the_opponents_original_ability --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| Koffing uses Splash. | Eevee gets Levitate. |
+| Koffing uses Splash. | Koffing gets Run Away. |
+
+**Diagnostic data.** The game shows `Foe Koffing protected itself!` before `The battlers swapped abilities!`.
+
+## Sleep Talk
+
+The [tests](../tests/battles/moves/sleep_talk.rs) put Sleep Talk in slot 1 and Swords Dance in slot 2.
+[Swords Dance is the only possible selection](https://pokemondb.net/move/sleep-talk).
+The user is asleep.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Two moves | Swords Dance. Attack +2. | Empty slot 4. Attack 0. | [8d20fd09][game-8d20fd09] <!-- test moves::sleep_talk::uses_the_other_move_during_sleep --> |
+| Three moves, with Dig in slot 3 | Swords Dance. Attack +2. | Dig. Attack 0. | [8d20fd09][game-8d20fd09] <!-- test moves::sleep_talk::uses_the_only_eligible_move_in_three_slots --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| Four moves, with Dig and Fly in slots 3 and 4 | Sleep Talk selects Swords Dance. Attack increases by two stages. |
+| The user is awake | Attack stays at stage 0. |
+
+The battle menus gave the same three selections.
+The [selection loop](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/move_effects/sleep_talk.asm) stops at the first empty slot.
+The next loop reads the flags as if all four slots had moves.
+
+## Return
+
+The [tests](../tests/battles/moves/return.rs) use Raichu at level 100 against Eevee at level 50 for the minimum value.
+[Generation III and later games](https://bulbapedia.bulbagarden.net/wiki/Return_(move)) use a minimum power of 1.
+Generation II permits zero power.
+The intended minimum for Polished Crystal needs confirmation.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Zero friendship | 3 or 4 HP of damage for power 1. | 1 HP of damage. | [8d20fd09][game-8d20fd09] <!-- test moves::r#return::minimum_power_at_zero_friendship --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| Two friendship points | The damage is in the range of 3 to 4 HP. |
+| 159 friendship points | The move has 101 power. |
+| 160 or 255 friendship points | The move has 102 power. |
+
 ## Leech Seed
 
 **The rule for Polished Crystal needs confirmation.**
 The [standard rule](https://pokemondb.net/move/leech-seed) gives the recipient the HP that the target loses.
 The [PolishedDex entry](https://www.polisheddex.app/moves/leechseed) does not specify the amount of recovery.
-In both [tests](../tests/battles/leech_seed.rs), Snorlax loses 29 HP.
+In both [tests](../tests/battles/moves/leech_seed.rs), Snorlax loses 29 HP.
 
 | Failed check | Expected under the standard rule | Actual | Game commit |
 | --- | --- | --- | --- |
-| Recovery for Venusaur at 30 HP | Gain 29 HP. End with 59 HP. | Gain 14 HP. End with 44 HP. | [8d20fd09][game-8d20fd09] <!-- test leech_seed::seed_heals_by_the_amount_lost --> |
-| Recovery for Eevee at 20 HP after a switch | Gain 29 HP. End with 49 HP. | Gain 14 HP. End with 34 HP. | [8d20fd09][game-8d20fd09] <!-- test leech_seed::seed_heals_the_replacement_by_the_full_amount --> |
+| Recovery for Venusaur at 30 HP | Gain 29 HP. End with 59 HP. | Gain 14 HP. End with 44 HP. | [8d20fd09][game-8d20fd09] <!-- test moves::leech_seed::seed_heals_by_the_amount_lost --> |
+| Recovery for Eevee at 20 HP after a switch | Gain 29 HP. End with 49 HP. | Gain 14 HP. End with 34 HP. | [8d20fd09][game-8d20fd09] <!-- test moves::leech_seed::seed_heals_the_replacement_by_the_full_amount --> |
 
 | Control that passed | Expected and actual result |
 | --- | --- |

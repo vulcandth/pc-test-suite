@@ -59,6 +59,32 @@ Both attacks use the same damage and critical hit values.
 The helper rejects a miss or a knockout.
 It compares the HP loss before the effects at the end of the turn.
 
+## Move tests
+
+Use [one module for each move](moves.md).
+For example, `cargo battle moves::tackle::` selects only the Tackle tests.
+Use `cargo battle 'moves::r#return::'` for Return.
+Rust uses the `r#` prefix for a name that is also a Rust keyword.
+
+Use `choose_move` when a move opens a second menu.
+For example, [Conversion](../tests/battles/moves/conversion.rs) lets the player select a type from another move.
+
+```rust
+let player = mon(PORYGON, [CONVERSION, WATER_GUN, TACKLE]).ability(ability::ANALYTIC);
+let mut b = Battle::new(player, mon(SNORLAX, [SPLASH]))?;
+b.choose_move(WATER_GUN).turn(CONVERSION, SPLASH)?;
+assert_eq!(b.player().types, [types::WATER; 2]);
+```
+
+If the game rejects the first selection, specify a second selection.
+For example, use `b.choose_move(TACKLE).choose_move(WATER_GUN).turn(CONVERSION, SPLASH)?;` for a new battle with the same teams.
+If a selection is necessary, specify it exactly once for each menu.
+An unused selection causes a test error.
+
+For a forced attack, use `Continue` on each subsequent turn.
+Use `b.check_action(Player, Continue)?;` to check for a forced attack without a new turn.
+Refer to the [Outrage tests](../tests/battles/moves/outrage.rs).
+
 ## Turn sequence
 
 Each `turn` call specifies one action for each side.
@@ -244,7 +270,7 @@ A value for the specified limit has priority over a byte from `rolls`.
 One limit can apply to different checks in a turn.
 For example, accuracy and a secondary effect can both use 100.
 
-Refer to the [random value tests](../tests/battles/rng.rs) for the adjacent hit and miss values.
+Refer to the [Thunder Wave tests](../tests/battles/moves/thunder_wave.rs) for the adjacent hit and miss values.
 
 ## Limits
 

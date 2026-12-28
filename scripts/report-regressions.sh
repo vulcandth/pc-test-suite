@@ -30,3 +30,6 @@ fi
 if (( status != 0 )); then
     echo "::warning::Some separate tests failed. See the job summary and the failure files."
 fi
+
+# Compare the report with the actual tests on this game commit.
+cargo coverage --regressions "$log"

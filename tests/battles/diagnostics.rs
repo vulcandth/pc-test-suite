@@ -180,6 +180,29 @@ fn an_unused_range_fails_the_turn() -> Result<()> {
 }
 
 #[test]
+fn a_missing_choice_for_conversion_reports_the_menu() -> Result<()> {
+    let mut b = Battle::builder(
+        mon(PORYGON, [CONVERSION, WATER_GUN]),
+        mon(SNORLAX, [SPLASH]),
+    )
+    .artifacts(scratch())
+    .start()?;
+    let err = b.turn(CONVERSION, SPLASH).unwrap_err();
+    assert!(format!("{err:#}").contains("choose_move"), "{err:#}");
+    Ok(())
+}
+
+#[test]
+fn an_unused_move_selection_fails_the_turn() -> Result<()> {
+    let mut b = Battle::builder(mon(EEVEE, [SPLASH]), mon(SNORLAX, [SPLASH]))
+        .artifacts(scratch())
+        .start()?;
+    let err = b.choose_move(SPLASH).turn(SPLASH, SPLASH).unwrap_err();
+    assert!(format!("{err:#}").contains("unused move menu"));
+    Ok(())
+}
+
+#[test]
 fn timeout_is_bounded_and_reports_its_location() -> Result<()> {
     let mut b = Battle::builder(mon(EEVEE, [TACKLE]), mon(MAGIKARP, [SPLASH]))
         .artifacts(scratch())

@@ -47,6 +47,7 @@ pub struct Turn {
 pub(crate) struct Choices {
     pub rolls: VecDeque<u8>,
     pub ranges: VecDeque<(u8, u8)>,
+    pub menu_moves: VecDeque<Move>,
     pub replacements: [VecDeque<u8>; 2],
 }
 
@@ -94,6 +95,11 @@ impl Choices {
             self.ranges.is_empty(),
             "unused BattleRandomRange values (limit, value): {:?}",
             self.ranges
+        );
+        ensure!(
+            self.menu_moves.is_empty(),
+            "unused move menu choices: {:?}",
+            self.menu_moves
         );
         ensure!(
             self.replacements.iter().all(VecDeque::is_empty),
@@ -302,9 +308,21 @@ pub(crate) fn execute(
             "DoMenuJoypadLoop" => {
                 // Supply the cursor position and the A button to the move menu.
                 // The game checks the move and the Choice item.
-                let slot = player_move.context("unexpected game menu during turn")?;
-                ensure!(!move_chosen, "game requested a second move selection");
-                move_chosen = true;
+                let slot = if emu.byte("wMoveSelectionMenuType")? == 2 {
+                    let choice = choices
+                        .menu_moves
+                        .pop_front()
+                        .context("the move opened another menu. Use choose_move before the turn")?;
+                    emu.read::<4>("wListMoves_MoveIndicesBuffer")?
+                        .iter()
+                        .position(|&m| choice != Move::NO_MOVE && m == choice.id())
+                        .with_context(|| format!("{choice:?} is not in the move menu"))?
+                        as u8
+                } else {
+                    ensure!(!move_chosen, "game requested a second move selection");
+                    move_chosen = true;
+                    player_move.context("unexpected game menu during turn")?
+                };
                 emu.set("wMenuCursorY", slot + 1)?;
                 emu.ret(1, 0)?;
             }

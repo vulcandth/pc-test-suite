@@ -56,21 +56,6 @@ fn higher_speed_wins_equal_priority() -> Result<()> {
 }
 
 #[test]
-fn quick_attack_beats_higher_speed() -> Result<()> {
-    let mut b = Battle::new(mon(SNORLAX, [QUICK_ATTACK]), mon(PIKACHU, [SPLASH]))?;
-    assert_eq!(b.turn(QUICK_ATTACK, SPLASH)?.first, Player);
-    Ok(())
-}
-
-#[test]
-fn trick_room_reverses_speed_order() -> Result<()> {
-    let mut b = Battle::new(mon(SNORLAX, [TRICK_ROOM, SPLASH]), mon(PIKACHU, [SPLASH]))?;
-    b.turn(TRICK_ROOM, SPLASH)?;
-    assert_eq!(b.turn(SPLASH, SPLASH)?.first, Player);
-    Ok(())
-}
-
-#[test]
 fn last_opponent_faint_ends_battle() -> Result<()> {
     let mut b = Battle::new(mon(EEVEE, [QUICK_ATTACK]), mon(MAGIKARP, [SPLASH]).hp(1))?;
     b.turn(QUICK_ATTACK, SPLASH)?;

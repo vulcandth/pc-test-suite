@@ -232,6 +232,13 @@ impl Battle {
         self
     }
 
+    /// Select a move in a second menu, for example the menu for Conversion.
+    /// Each call supplies one choice. The game must use all choices in this turn.
+    pub fn choose_move(&mut self, movement: crate::Move) -> &mut Self {
+        self.choices.menu_moves.push_back(movement);
+        self
+    }
+
     /// Select a replacement for the next turn.
     /// The default replacement is the first available member on the bench.
     pub fn send_in(&mut self, side: Side, slot: u8) -> &mut Self {
