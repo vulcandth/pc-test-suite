@@ -1,6 +1,6 @@
 # Separate regression tests
 
-**373 checks failed on [reference game 8d20fd09](https://github.com/Rangi42/polishedcrystal/commit/8d20fd096ae09a194410e4d2201492b62acdd194).**
+**453 checks failed on [reference game 8d20fd09](https://github.com/Rangi42/polishedcrystal/commit/8d20fd096ae09a194410e4d2201492b62acdd194).**
 Each row in a failure table shows one failed check.
 The **Expected** column gives the rule that the test checks.
 The **Actual** column gives the result from the reference game.
@@ -10,12 +10,12 @@ Results from other builds have a separate label.
 
 | Test group | Failed checks | Difference on the reference game |
 | --- | ---: | --- |
-| [Innards Out](#innards-out) | 1 | The game stops before it can remove HP from the attacker. |
+| [Innards Out](#innards-out) | 7 | The game stops before it can remove HP from the attacker. |
 | [Magic Bounce](#magic-bounce) | 3 | The game uses all PP, shows the wrong move, and does not apply Growl to the attacker. |
 | [Weak Armor](#weak-armor) | 6 | Neither stat changes after a physical hit. |
 | [Cud Chew](#cud-chew) | 2 | The second use of an Oran Berry restores too many HP. |
-| [Pain Split](#pain-split) | 3 | The HP transfer occurs through Protect and a substitute. |
-| [Brave Bird](#brave-bird) | 1 | Recoil is less than one third of the damage. The game rule needs confirmation. |
+| [Pain Split](#pain-split) | 9 | The HP transfer occurs through Protect and a substitute. |
+| [Brave Bird](#brave-bird) | 9 | Recoil is less than one third of the damage. The game rule needs confirmation. |
 | [Skill Swap](#skill-swap) | 2 | Both abilities change after the target uses Protect. |
 | [Sleep Talk](#sleep-talk) | 18 | With empty slots, Sleep Talk can call the wrong move or repeat until timeout. |
 | [Return](#return) | 1 | At zero friendship, Return causes only 1 HP of damage. The game rule needs confirmation. |
@@ -72,22 +72,42 @@ Results from other builds have a separate label.
 | [Protection against Poison Touch](#protection-against-poison-touch) | 4 | Poison Touch bypasses Shield Dust and Covert Cloak. |
 | [Synchronize with a held orb](#synchronize-with-a-held-orb) | 4 | An orb also gives the other member a status through Synchronize. |
 | [Synchronize through a substitute](#synchronize-through-a-substitute) | 8 | A substitute prevents the return of four status conditions. |
-| [Leech Seed](#leech-seed) | 2 | The recipient gets less HP than the target loses. The game rule needs confirmation. |
+| [Magic Guard against Liquid Ooze](#magic-guard-against-liquid-ooze) | 14 | Liquid Ooze removes HP from a user with Magic Guard. |
+| [Crash damage with Magic Guard](#crash-damage-with-magic-guard) | 6 | A failed Hi Jump Kick removes half the HP of a user with Magic Guard. |
+| [Reckless with Flare Blitz](#reckless-with-flare-blitz) | 2 | Flare Blitz does the same damage with Reckless and Limber. |
+| [Belly Drum with Contrary](#belly-drum-with-contrary) | 4 | Belly Drum accepts +6 Attack and rejects −6 Attack with Contrary. |
+| [Damp on the user of Explosion](#damp-on-the-user-of-explosion) | 4 | Damp blocks Explosion only when the target has Damp. |
+| [Magic Guard against Aftermath](#magic-guard-against-aftermath) | 2 | Aftermath removes one quarter of maximum HP through Magic Guard. |
+| [Ghost Curse against a substitute](#ghost-curse-against-a-substitute) | 2 | Substitute blocks Curse from a Ghost type. The intended rule needs confirmation. |
+| [Leech Seed](#leech-seed) | 28 | The amount of recovery or damage can exceed or fall below the actual HP loss. |
 | [Held items after evolution](#held-items-after-evolution) | 24 | The active record or the backup keeps the item. Some items return after victory. |
 
 ## Innards Out
 
 [Quick Attack](../tests/battles/abilities/innards_out.rs) causes Victreebel to faint at 10 HP.
 [Innards Out](https://pokemondb.net/ability/innards-out) must remove the same number of HP from Snorlax.
+The [additional tests](../tests/battles/health/innards_out.rs) use Dragon Rage.
+With Parental Bond, [Innards Out](https://bulbapedia.bulbagarden.net/wiki/Innards_Out_(Ability)#Effect) counts the [total damage](https://github.com/smogon/pokemon-showdown/blob/master/data/abilities.ts#L2127-L2134) of both hits.
+[Magic Guard](https://github.com/smogon/pokemon-showdown/blob/master/data/abilities.ts#L2452-L2459) must prevent indirect damage.
 
 | Failed check | Expected | Actual | Game commit |
 | --- | --- | --- | --- |
 | HP loss for Snorlax | Snorlax loses 10 HP. The battle ends. | The game stops with error 001 (`rst 38h`) before HP loss. | [8d20fd09][game-8d20fd09] <!-- test abilities::innards_out::attacker_loses_the_targets_remaining_hp --> <!-- observed game crash, code 1 --> |
+| Player. Dragon Rage removes the last 17 HP. | Kangaskhan loses 17 HP. | The game stops with error 001 before the battle ends. | [8d20fd09][game-8d20fd09] <!-- test health::innards_out::player_a_noncontact_hit_costs_the_last_seventeen_hp --> <!-- observed game crash, code 1 --> |
+| Player. Parental Bond removes 40 HP and then 13 HP. | Kangaskhan loses 53 HP. | The game stops with error 001 before the battle ends. | [8d20fd09][game-8d20fd09] <!-- test health::innards_out::player_a_second_hit_costs_the_total_loss --> <!-- observed game crash, code 1 --> |
+| Player. Clefairy with Magic Guard removes the last 17 HP. | Clefairy loses 0 HP. The battle ends. | The game stops with error 001 before the battle ends. | [8d20fd09][game-8d20fd09] <!-- test health::innards_out::player_magic_guard_prevents_damage_from_the_knockout --> <!-- observed game crash, code 1 --> |
+| Opponent. Dragon Rage removes the last 17 HP. | Kangaskhan loses 17 HP. | The game stops with error 001 before the battle ends. | [8d20fd09][game-8d20fd09] <!-- test health::innards_out::opponent_a_noncontact_hit_costs_the_last_seventeen_hp --> <!-- observed game crash, code 1 --> |
+| Opponent. Parental Bond removes 40 HP and then 13 HP. | Kangaskhan loses 53 HP. | The game stops with error 001 before the battle ends. | [8d20fd09][game-8d20fd09] <!-- test health::innards_out::opponent_a_second_hit_costs_the_total_loss --> <!-- observed game crash, code 1 --> |
+| Opponent. Clefairy with Magic Guard removes the last 17 HP. | Clefairy loses 0 HP. The battle ends. | The game stops with error 001 before the battle ends. | [8d20fd09][game-8d20fd09] <!-- test health::innards_out::opponent_magic_guard_prevents_damage_from_the_knockout --> <!-- observed game crash, code 1 --> |
 
 | Control that passed | Expected and actual result |
 | --- | --- |
 | Victreebel has Chlorophyll. | Snorlax loses 0 HP. The battle ends. |
 | Victreebel has Innards Out and survives. | Snorlax loses 0 HP. The next turn starts. |
+| Kangaskhan hits once. Victreebel starts with 53 HP. | Victreebel keeps 13 HP. Kangaskhan loses 0 HP. |
+| Kangaskhan hits twice. Victreebel starts with 81 HP. | Victreebel keeps 1 HP. Kangaskhan loses 0 HP. |
+| Koffing with Neutralizing Gas removes the last 17 HP. | Koffing loses 0 HP. The battle ends. |
+| Victreebel faints from a burn. | The other member loses 0 HP. The battle ends. |
 
 **Cause.** The [call in InnardsOutAbility](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/abilities.asm#L609-L611) uses address `4ae6` in bank `20`.
 This address contains `BattleText_UserAteItem`.
@@ -95,7 +115,13 @@ The routine `GetFutureSightUser` is in bank `0d` at the same address.
 
 **Other build.** A temporary build from [8d20fd09][game-8d20fd09] used `farcall GetFutureSightUser` in this routine.
 This was the only source change.
-All three tests passed. Snorlax lost 10 HP in the knockout test.
+The three initial tests for the ability passed. Snorlax lost 10 HP in the knockout test.
+
+**Dragon Rage on the comparison builds.** The build with only the call change passed 20 of 22 additional tests.
+Kangaskhan lost 17 HP after one hit and 53 HP after two hits.
+On each side, Clefairy lost 17 HP with Magic Guard. The expected loss was 0 HP.
+A second build also checked Magic Guard before damage.
+All 22 additional tests passed on that build.
 
 ## Magic Bounce
 
@@ -168,22 +194,35 @@ In the [tests](../tests/battles/abilities/cud_chew.rs), Dragon Rage causes the f
 The [tests](../tests/battles/moves/pain_split.rs) use the [standard rule for Pain Split](https://bulbapedia.bulbagarden.net/wiki/Pain_Split_(move)).
 Protect and a substitute must prevent the HP transfer.
 Each pair of values gives the player HP first and the opponent HP second.
+The [Crobat tests](../tests/battles/health/pain_split.rs) use 140 HP for Crobat and 83 HP for Mew.
+Substitute decreases the HP of Mew to 40 before Pain Split.
 
 | Failed check | Expected | Actual | Game commit |
 | --- | --- | --- | --- |
 | Squirtle uses Protect against Gastly. | 40 HP and 100 HP | 70 HP and 70 HP | [8d20fd09][game-8d20fd09] <!-- test moves::pain_split::protect_prevents_the_hp_transfer --> <!-- observed (70, 70), expected (40, 100) --> |
 | Gastly uses Pain Split against the player with Protect. | 100 HP and 40 HP | 70 HP and 70 HP | [8d20fd09][game-8d20fd09] <!-- test moves::pain_split::protect_prevents_the_transfer_to_the_opponent --> <!-- observed (70, 70), expected (100, 40) --> |
 | Squirtle has a substitute before Pain Split. | 40 HP and 90 HP | 65 HP and 65 HP | [8d20fd09][game-8d20fd09] <!-- test moves::pain_split::a_substitute_prevents_the_hp_transfer --> <!-- observed (65, 65), expected (40, 90) --> |
+| Player. Crobat has Inner Focus. Mew uses a substitute. | Crobat has 140 HP. Mew has 40 HP. | Each Pokémon has 90 HP. | [8d20fd09][game-8d20fd09] <!-- test health::pain_split::player_inner_focus_cannot_bypass_a_substitute --> <!-- observed (90, 90), expected (140, 40) --> |
+| Player. Crobat has Infiltrator. Mew uses Protect. | Crobat has 140 HP. Mew has 83 HP. | Each Pokémon has 111 HP. | [8d20fd09][game-8d20fd09] <!-- test health::pain_split::player_infiltrator_cannot_bypass_protect --> <!-- observed (111, 111), expected (140, 83) --> |
+| Player. Crobat has Inner Focus. Mew uses Protect. | Crobat has 140 HP. Mew has 83 HP. | Each Pokémon has 111 HP. | [8d20fd09][game-8d20fd09] <!-- test health::pain_split::player_inner_focus_cannot_bypass_protect --> <!-- observed (111, 111), expected (140, 83) --> |
+| Opponent. Crobat has Inner Focus. Mew uses a substitute. | Crobat has 140 HP. Mew has 40 HP. | Each Pokémon has 90 HP. | [8d20fd09][game-8d20fd09] <!-- test health::pain_split::opponent_inner_focus_cannot_bypass_a_substitute --> <!-- observed (90, 90), expected (140, 40) --> |
+| Opponent. Crobat has Infiltrator. Mew uses Protect. | Crobat has 140 HP. Mew has 83 HP. | Each Pokémon has 111 HP. | [8d20fd09][game-8d20fd09] <!-- test health::pain_split::opponent_infiltrator_cannot_bypass_protect --> <!-- observed (111, 111), expected (140, 83) --> |
+| Opponent. Crobat has Inner Focus. Mew uses Protect. | Crobat has 140 HP. Mew has 83 HP. | Each Pokémon has 111 HP. | [8d20fd09][game-8d20fd09] <!-- test health::pain_split::opponent_inner_focus_cannot_bypass_protect --> <!-- observed (111, 111), expected (140, 83) --> |
 
 | Control that passed | Expected and actual result |
 | --- | --- |
 | Neither side uses Protect. | 40 HP and 100 HP become 70 HP and 70 HP on either side. |
 | Gastly is underground. | 40 HP and 100 HP stay the same. |
 | Squirtle uses Protect against Tackle. | Squirtle loses 0 HP. |
+| Crobat has Infiltrator. Mew has a substitute. | Each Pokémon has 90 HP. |
+| Crobat has Inner Focus. Mew uses Splash. | Each Pokémon has 111 HP. |
 
 **Diagnostic data.** The game shows `Foe Squirtle protected itself!` before `The battlers shared pain!`.
 The [move routine](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/move_effects/pain_split.asm#L1-L6) checks for a hidden target.
 The [hidden target check](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L6483-L6487) covers Fly and Dig.
+
+A comparison build checked the move failure flag and the substitute before the HP transfer.
+All 66 HP tests for Pain Split and the eight initial tests for the move passed in that build.
 
 ## Brave Bird
 
@@ -195,11 +234,31 @@ They do not specify the amount for Brave Bird.
 | Failed check | Expected under the standard rule | Actual | Game commit |
 | --- | --- | --- | --- |
 | [Brave Bird](../tests/battles/moves/brave_bird.rs) removes 118 HP from Snorlax. | Aerodactyl loses 39 HP. | Aerodactyl loses 29 HP. | [8d20fd09][game-8d20fd09] <!-- test moves::brave_bird::recoil_costs_one_third_of_damage --> <!-- observed 29, expected 39 --> |
+| Player. Aerodactyl has Unnerve. Mew loses 12 HP. | The user loses 4 HP. | The user loses 3 HP. | [8d20fd09][game-8d20fd09] <!-- test health::recoil::player_brave_bird_cost_depends_on_the_last_twelve_hp --> <!-- observed 3, expected 4 --> |
+| Player. Clefairy has Cute Charm. Mew loses 12 HP. | The user loses 4 HP. | The user loses 3 HP. | [8d20fd09][game-8d20fd09] <!-- test health::recoil::player_brave_bird_cute_charm_permits_recoil --> <!-- observed 3, expected 4 --> |
+| Opponent. Aerodactyl has Unnerve. Mew loses 12 HP. | The user loses 4 HP. | The user loses 3 HP. | [8d20fd09][game-8d20fd09] <!-- test health::recoil::opponent_brave_bird_cost_depends_on_the_last_twelve_hp --> <!-- observed 3, expected 4 --> |
+| Opponent. Clefairy has Cute Charm. Mew loses 12 HP. | The user loses 4 HP. | The user loses 3 HP. | [8d20fd09][game-8d20fd09] <!-- test health::recoil::opponent_brave_bird_cute_charm_permits_recoil --> <!-- observed 3, expected 4 --> |
+| Player. The substitute loses 28 HP. | Mew loses 9 HP. | Mew loses 7 HP. | [8d20fd09][game-8d20fd09] <!-- test health::substitute::player_brave_bird_recoil_on_a_break --> <!-- observed 7, expected 9 --> |
+| Player. The substitute loses 15 HP. | Mew loses 5 HP. | Mew loses 3 HP. | [8d20fd09][game-8d20fd09] <!-- test health::substitute::player_brave_bird_recoil_on_a_partial_hit --> <!-- observed 3, expected 5 --> |
+| Opponent. The substitute loses 28 HP. | Mew loses 9 HP. | Mew loses 7 HP. | [8d20fd09][game-8d20fd09] <!-- test health::substitute::opponent_brave_bird_recoil_on_a_break --> <!-- observed 7, expected 9 --> |
+| Opponent. The substitute loses 15 HP. | Mew loses 5 HP. | Mew loses 3 HP. | [8d20fd09][game-8d20fd09] <!-- test health::substitute::opponent_brave_bird_recoil_on_a_partial_hit --> <!-- observed 3, expected 5 --> |
 
 | Control that passed | Expected and actual result |
 | --- | --- |
 | Aerodactyl has Rock Head. | Aerodactyl loses 0 HP. |
 | Aerodactyl uses Double-Edge without Rock Head. | Recoil is one third of the damage. |
+| Mew has 1 HP. Brave Bird knocks out Mew. | Aerodactyl loses 1 HP. |
+| The user has Magic Guard or Rock Head. Mew loses 12 HP. | The user keeps all its HP. |
+| Mew has 12 HP. Double-Edge or Flare Blitz knocks out Mew. | The user loses 4 HP. |
+| A substitute has 28 HP. Double-Edge breaks it. | Mew loses 9 HP. Tentacool keeps its HP. |
+
+The [tests with Mew](../tests/battles/health/recoil.rs) use the actual HP loss on the last hit.
+The [recoil routine](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L5934-L5955) applies the same fraction to Brave Bird and Take Down.
+A comparison build used the fraction for Double-Edge with Brave Bird.
+All 90 recoil tests passed in that build.
+
+The [substitute tests](../tests/battles/health/substitute.rs) check the HP of Tentacool and its substitute separately.
+The same comparison build passed all 76 substitute tests and all three original Brave Bird tests.
 
 ## Skill Swap
 
@@ -1762,6 +1821,187 @@ A comparison build bypassed the substitute for a status from an ability.
 All eight checks passed in that build.
 The four orb failures remained.
 
+## Magic Guard against Liquid Ooze
+
+In the [tests](../tests/battles/health/liquid_ooze.rs), Abra has Magic Guard and 60 HP.
+Tentacool has Liquid Ooze and 12 HP.
+Each move removes the last 12 HP from Tentacool.
+[Liquid Ooze](https://github.com/smogon/pokemon-showdown/blob/master/data/abilities.ts#L2389-L2399) prevents recovery.
+[Magic Guard](https://github.com/smogon/pokemon-showdown/blob/master/data/abilities.ts#L2452-L2461) prevents the indirect damage.
+
+An [independent test](https://www.smogon.com/forums/threads/dp-research-thread-4-newer-still.35507/page-2) used a user with Magic Guard against Tentacool.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Player. Absorb. | Abra keeps 60 HP. | Abra has 54 HP. | [8d20fd09][game-8d20fd09] <!-- test health::liquid_ooze::player_magic_guard_prevents_ooze_damage_from_absorb --> <!-- observed 54, expected 60 --> |
+| Player. Mega Drain. | Abra keeps 60 HP. | Abra has 54 HP. | [8d20fd09][game-8d20fd09] <!-- test health::liquid_ooze::player_magic_guard_prevents_ooze_damage_from_mega_drain --> <!-- observed 54, expected 60 --> |
+| Player. Giga Drain. | Abra keeps 60 HP. | Abra has 54 HP. | [8d20fd09][game-8d20fd09] <!-- test health::liquid_ooze::player_magic_guard_prevents_ooze_damage_from_giga_drain --> <!-- observed 54, expected 60 --> |
+| Player. Drain Punch. | Abra keeps 60 HP. | Abra has 54 HP. | [8d20fd09][game-8d20fd09] <!-- test health::liquid_ooze::player_magic_guard_prevents_ooze_damage_from_drain_punch --> <!-- observed 54, expected 60 --> |
+| Player. Leech Life. | Abra keeps 60 HP. | Abra has 54 HP. | [8d20fd09][game-8d20fd09] <!-- test health::liquid_ooze::player_magic_guard_prevents_ooze_damage_from_leech_life --> <!-- observed 54, expected 60 --> |
+| Player. Draining Kiss. | Abra keeps 60 HP. | Abra has 51 HP. | [8d20fd09][game-8d20fd09] <!-- test health::liquid_ooze::player_magic_guard_prevents_ooze_damage_from_draining_kiss --> <!-- observed 51, expected 60 --> |
+| Player. Dream Eater. | Abra keeps 60 HP. | Abra has 54 HP. | [8d20fd09][game-8d20fd09] <!-- test health::liquid_ooze::player_magic_guard_prevents_ooze_damage_from_dream_eater --> <!-- observed 54, expected 60 --> |
+| Opponent. Absorb. | Abra keeps 60 HP. | Abra has 54 HP. | [8d20fd09][game-8d20fd09] <!-- test health::liquid_ooze::opponent_magic_guard_prevents_ooze_damage_from_absorb --> <!-- observed 54, expected 60 --> |
+| Opponent. Mega Drain. | Abra keeps 60 HP. | Abra has 54 HP. | [8d20fd09][game-8d20fd09] <!-- test health::liquid_ooze::opponent_magic_guard_prevents_ooze_damage_from_mega_drain --> <!-- observed 54, expected 60 --> |
+| Opponent. Giga Drain. | Abra keeps 60 HP. | Abra has 54 HP. | [8d20fd09][game-8d20fd09] <!-- test health::liquid_ooze::opponent_magic_guard_prevents_ooze_damage_from_giga_drain --> <!-- observed 54, expected 60 --> |
+| Opponent. Drain Punch. | Abra keeps 60 HP. | Abra has 54 HP. | [8d20fd09][game-8d20fd09] <!-- test health::liquid_ooze::opponent_magic_guard_prevents_ooze_damage_from_drain_punch --> <!-- observed 54, expected 60 --> |
+| Opponent. Leech Life. | Abra keeps 60 HP. | Abra has 54 HP. | [8d20fd09][game-8d20fd09] <!-- test health::liquid_ooze::opponent_magic_guard_prevents_ooze_damage_from_leech_life --> <!-- observed 54, expected 60 --> |
+| Opponent. Draining Kiss. | Abra keeps 60 HP. | Abra has 51 HP. | [8d20fd09][game-8d20fd09] <!-- test health::liquid_ooze::opponent_magic_guard_prevents_ooze_damage_from_draining_kiss --> <!-- observed 51, expected 60 --> |
+| Opponent. Dream Eater. | Abra keeps 60 HP. | Abra has 54 HP. | [8d20fd09][game-8d20fd09] <!-- test health::liquid_ooze::opponent_magic_guard_prevents_ooze_damage_from_dream_eater --> <!-- observed 54, expected 60 --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| Abra has Synchronize. Tentacool has Liquid Ooze. | Abra has 51 HP after Draining Kiss and 54 HP after the other moves. |
+| Abra has Magic Guard. Tentacool has Clear Body. | Abra has 69 HP after Draining Kiss and 66 HP after the other moves. |
+
+The [damage routine](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L5144-L5164) checks Liquid Ooze before it subtracts HP.
+A comparison build also checked Magic Guard before this subtraction.
+All 42 tests passed in that build.
+
+## Crash damage with Magic Guard
+
+In the [tests](../tests/battles/health/crash.rs), Clefairy uses Hi Jump Kick at 145 HP.
+[Magic Guard](https://bulbapedia.bulbagarden.net/wiki/Magic_Guard_(Ability)#Effect) prevents crash damage.
+[Rock Head](https://bulbapedia.bulbagarden.net/wiki/Rock_Head_(Ability)#Effect) permits crash damage.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Player. The accuracy check fails on 90. | Clefairy loses 0 HP. | Clefairy loses 72 HP. | [8d20fd09][game-8d20fd09] <!-- test health::crash::player_magic_guard_keeps_all_hp_after_a_miss --> <!-- observed 72, expected 0 --> |
+| Player. Mew uses Protect. | Clefairy loses 0 HP. | Clefairy loses 72 HP. | [8d20fd09][game-8d20fd09] <!-- test health::crash::player_magic_guard_keeps_all_hp_after_protect --> <!-- observed 72, expected 0 --> |
+| Player. Gastly is immune. | Clefairy loses 0 HP. | Clefairy loses 72 HP. | [8d20fd09][game-8d20fd09] <!-- test health::crash::player_magic_guard_keeps_all_hp_after_a_ghost --> <!-- observed 72, expected 0 --> |
+| Opponent. The accuracy check fails on 90. | Clefairy loses 0 HP. | Clefairy loses 72 HP. | [8d20fd09][game-8d20fd09] <!-- test health::crash::opponent_magic_guard_keeps_all_hp_after_a_miss --> <!-- observed 72, expected 0 --> |
+| Opponent. Mew uses Protect. | Clefairy loses 0 HP. | Clefairy loses 72 HP. | [8d20fd09][game-8d20fd09] <!-- test health::crash::opponent_magic_guard_keeps_all_hp_after_protect --> <!-- observed 72, expected 0 --> |
+| Opponent. Gastly is immune. | Clefairy loses 0 HP. | Clefairy loses 72 HP. | [8d20fd09][game-8d20fd09] <!-- test health::crash::opponent_magic_guard_keeps_all_hp_after_a_ghost --> <!-- observed 72, expected 0 --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| Clefairy has Cute Charm. Hi Jump Kick fails. | Clefairy loses 72 HP. |
+| Clefairy has Magic Guard. Hi Jump Kick hits. | Clefairy keeps 145 HP. |
+| Aerodactyl has Rock Head. Hi Jump Kick fails. | Aerodactyl loses half of its maximum HP. |
+
+The [crash routine](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L2816-L2831) subtracts HP after the miss message.
+A comparison build checked Magic Guard first.
+All 48 tests passed in that build.
+
+## Reckless with Flare Blitz
+
+In the [tests](../tests/battles/health/reckless.rs), Hitmonlee has 140 Attack.
+Mew has 120 Defense.
+The game uses the maximum regular damage value.
+[Reckless](https://bulbapedia.bulbagarden.net/wiki/Reckless_(Ability)#Effect) increases the power of a recoil move by 20%.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Player. Flare Blitz with Reckless. | Mew loses 75 HP. | Mew loses 63 HP. | [8d20fd09][game-8d20fd09] <!-- test health::reckless::player_reckless_boosts_flare_blitz --> <!-- observed 63, expected 75 --> |
+| Opponent. Flare Blitz with Reckless. | Mew loses 75 HP. | Mew loses 63 HP. | [8d20fd09][game-8d20fd09] <!-- test health::reckless::opponent_reckless_boosts_flare_blitz --> <!-- observed 63, expected 75 --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| Flare Blitz with Limber. | Mew loses 63 HP. |
+| Double-Edge or Brave Bird with Reckless. | Mew loses 75 HP. |
+| Double-Edge or Brave Bird with Limber. | Mew loses 63 HP. |
+| Tackle or Struggle with either ability. | Tackle removes 22 HP. Struggle removes 27 HP. |
+
+The [ability routine](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/abilities.asm#L1892-L1907) checks two move effects.
+Flare Blitz has a separate effect.
+A comparison build included that effect in the check.
+All 32 tests passed in that build.
+
+## Belly Drum with Contrary
+
+In the [tests](../tests/battles/health/belly_drum.rs), Shuckle has Contrary and 95 HP.
+[Belly Drum](https://bulbapedia.bulbagarden.net/wiki/Belly_Drum_(move)#Effect) must fail at +6 Attack, even with Contrary.
+At −6 Attack, [Contrary](https://bulbapedia.bulbagarden.net/wiki/Contrary_(Ability)#Effect) keeps Attack at −6.
+Shuckle must still pay 47 HP.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Player. Attack at −6. | The move succeeds. Shuckle keeps 48 HP. | The move fails. Shuckle keeps 95 HP. | [8d20fd09][game-8d20fd09] <!-- test health::belly_drum::player_contrary_from_minus_6 --> <!-- observed 95, expected 48 --> |
+| Player. Attack at +6. | The move fails. Shuckle keeps 95 HP. | The move succeeds. Shuckle keeps 48 HP. | [8d20fd09][game-8d20fd09] <!-- test health::belly_drum::player_contrary_from_plus_6 --> <!-- observed 48, expected 95 --> |
+| Opponent. Attack at −6. | The move succeeds. Shuckle keeps 48 HP. | The move fails. Shuckle keeps 95 HP. | [8d20fd09][game-8d20fd09] <!-- test health::belly_drum::opponent_contrary_from_minus_6 --> <!-- observed 95, expected 48 --> |
+| Opponent. Attack at +6. | The move fails. Shuckle keeps 95 HP. | The move succeeds. Shuckle keeps 48 HP. | [8d20fd09][game-8d20fd09] <!-- test health::belly_drum::opponent_contrary_from_plus_6 --> <!-- observed 48, expected 95 --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| Shuckle has Contrary. Attack starts at −5, −1, 0, +1, or +5. | Attack decreases to −6. Shuckle keeps 48 HP. |
+| Shuckle has Gluttony. Attack starts at +6. | The move fails. Shuckle keeps 95 HP. |
+| Shuckle has Gluttony. Attack starts at −6. | Attack increases to +6. Shuckle keeps 48 HP. |
+
+The [move](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/move_effects/belly_drum.asm#L1-L12) checks the result of the [reversed stat change](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/stats.asm#L49-L57).
+A comparison build checked the initial Attack stage before the change.
+All 50 tests passed in that build.
+
+## Damp on the user of Explosion
+
+The [tests](../tests/battles/health/explosion.rs) put [Damp](https://pokemondb.net/ability/damp) on the user, the target, or both.
+Damp must prevent Explosion on either side of the field.
+[Mew](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/data/pokemon/base_stats/mew.asm) can learn Skill Swap and Explosion.
+Mew uses Skill Swap on [Golduck](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/data/pokemon/base_stats/golduck.asm) on turn 1 and Explosion on turn 2.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Player. Golduck starts with Damp. | Golduck keeps 68 HP. The target keeps all HP. | Golduck faints. The target loses HP. | [8d20fd09][game-8d20fd09] <!-- test health::explosion::player_damp_blocks_the_holders_own_explosion --> <!-- observed 0, expected 68 --> |
+| Player. Mew gets Damp from Skill Swap. | Mew keeps 76 HP. The target keeps all HP. | Mew faints. The target loses HP. | [8d20fd09][game-8d20fd09] <!-- test health::explosion::player_damp_from_skill_swap_blocks_explosion --> <!-- observed 0, expected 76 --> |
+| Opponent. Golduck starts with Damp. | Golduck keeps 68 HP. The target keeps all HP. | Golduck faints. The target loses HP. | [8d20fd09][game-8d20fd09] <!-- test health::explosion::opponent_damp_blocks_the_holders_own_explosion --> <!-- observed 0, expected 68 --> |
+| Opponent. Mew gets Damp from Skill Swap. | Mew keeps 76 HP. The target keeps all HP. | Mew faints. The target loses HP. | [8d20fd09][game-8d20fd09] <!-- test health::explosion::opponent_damp_from_skill_swap_blocks_explosion --> <!-- observed 0, expected 76 --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| Only the target has Damp. The user has Swift Swim. | Both Pokémon keep all HP. |
+| Both Pokémon have Damp. | Both Pokémon keep all HP. |
+| Mew gets Swift Swim from Skill Swap. | Mew faints. The target loses HP. |
+| The user has Mold Breaker or Neutralizing Gas. The target has Damp. | The user faints. The target loses HP. |
+
+The [ability check](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/abilities.asm#L917-L925) and the [Explosion routine](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/move_effects/explosion.asm#L1-L4) read the ability of the target.
+A comparison build also checked the ability of the user before HP loss.
+All 46 tests for Explosion passed in that build.
+
+## Magic Guard against Aftermath
+
+In the [tests](../tests/battles/health/aftermath.rs), Clefairy has 145 HP.
+Tackle removes the last HP of Electrode.
+[Aftermath](https://bulbapedia.bulbagarden.net/wiki/Aftermath_(Ability)#Effect) causes indirect damage.
+[Magic Guard](https://bulbapedia.bulbagarden.net/wiki/Magic_Guard_(Ability)#Effect) must prevent this damage.
+The [game description](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/data/abilities/descriptions.asm#L585-L588) limits damage to attacks.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Player. Clefairy has Magic Guard. | Clefairy loses 0 HP. | Clefairy loses 36 HP. | [8d20fd09][game-8d20fd09] <!-- test health::aftermath::player_magic_guard_prevents_aftermath_damage --> <!-- observed 36, expected 0 --> |
+| Opponent. Clefairy has Magic Guard. | Clefairy loses 0 HP. | Clefairy loses 36 HP. | [8d20fd09][game-8d20fd09] <!-- test health::aftermath::opponent_magic_guard_prevents_aftermath_damage --> <!-- observed 36, expected 0 --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| Clefairy has Cute Charm. | Clefairy loses 36 HP. |
+| Golduck has Damp or holds Protective Pads. | Golduck loses 0 HP. |
+| Golduck uses Water Gun. | Golduck loses 0 HP. |
+| Electrode survives the contact move. | The attacker loses 0 HP. |
+
+The [Aftermath routine](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/abilities.asm#L625-L641) checks Damp and contact.
+A comparison build also checked Magic Guard before damage.
+All 26 tests passed in that build.
+
+## Ghost Curse against a substitute
+
+The [tests](../tests/battles/health/curse.rs) use the [Generation V rule](https://bulbapedia.bulbagarden.net/wiki/Curse_(move)#Generation_V) for a Ghost type.
+Mew uses Substitute before Gastly uses Curse.
+Mew has 132 HP after Substitute. Gastly has 105 HP.
+The [game features](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/FEATURES.md#L50-L58) specify the type of Curse.
+They do not specify the effect on a substitute.
+The reference game uses the earlier rule. Confirm the intended rule before a game change.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Player. Gastly uses Curse. | Gastly has 53 HP. Mew has 89 HP. | Gastly keeps 105 HP. Mew keeps 132 HP. The move fails. | [8d20fd09][game-8d20fd09] <!-- test health::curse::player_a_substitute_does_not_block_a_ghost_curse --> <!-- observed (105, 132), expected (53, 89) --> |
+| Opponent. Gastly uses Curse. | Gastly has 53 HP. Mew has 89 HP. | Gastly keeps 105 HP. Mew keeps 132 HP. The move fails. | [8d20fd09][game-8d20fd09] <!-- test health::curse::opponent_a_substitute_does_not_block_a_ghost_curse --> <!-- observed (105, 132), expected (53, 89) --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| Mew uses Protect or Splash. | Gastly has 53 HP. Mew has 132 HP. |
+| Mew uses Dig or Fly. | Gastly keeps 105 HP. Mew keeps 175 HP. |
+| Gastly uses Curse again on the same target. | Gastly pays no more HP. Mew loses another 43 HP. |
+
+A comparison build removed the [substitute check](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/move_effects/curse.asm#L14-L21) for the Ghost effect.
+All 54 tests passed in that build.
+
 ## Leech Seed
 
 **The rule for Polished Crystal needs confirmation.**
@@ -1769,17 +2009,62 @@ The [standard rule](https://pokemondb.net/move/leech-seed) gives the recipient t
 The [PolishedDex entry](https://www.polisheddex.app/moves/leechseed) does not specify the amount of recovery.
 In both [tests](../tests/battles/moves/leech_seed.rs), Snorlax loses 29 HP.
 
+In the [tests with Tentacool](../tests/battles/health/leech_seed.rs), the maximum loss is 14 HP.
+Abra starts at 40 HP unless the row gives a different value.
+After a switch, Eevee starts at 30 HP.
+The [calculation](https://github.com/smogon/pokemon-showdown/blob/master/data/moves.ts#L10204-L10213) uses the HP that the seed removes.
+[Big Root](https://bulbapedia.bulbagarden.net/wiki/Big_Root#Effect) increases that amount by 30%.
+[Liquid Ooze](https://bulbapedia.bulbagarden.net/wiki/Liquid_Ooze_(Ability)#Effect) changes recovery to damage.
+[Magic Guard](https://bulbapedia.bulbagarden.net/wiki/Magic_Guard_(Ability)#Effect) prevents the damage to Abra.
+
 | Failed check | Expected under the standard rule | Actual | Game commit |
 | --- | --- | --- | --- |
 | Recovery for Venusaur at 30 HP | Gain 29 HP. End with 59 HP. | Gain 14 HP. End with 44 HP. | [8d20fd09][game-8d20fd09] <!-- test moves::leech_seed::seed_heals_by_the_amount_lost --> <!-- observed 14, expected 29 --> |
 | Recovery for Eevee at 20 HP after a switch | Gain 29 HP. End with 49 HP. | Gain 14 HP. End with 34 HP. | [8d20fd09][game-8d20fd09] <!-- test moves::leech_seed::seed_heals_the_replacement_by_the_full_amount --> <!-- observed 34, expected 49 --> |
+| Player. Tentacool loses 14 HP. | Abra ends with 54 HP. | Abra ends with 47 HP. | [8d20fd09][game-8d20fd09] <!-- test health::leech_seed::player_a_healthy_target_supplies_fourteen_hp --> <!-- observed 47, expected 54 --> |
+| Player. Big Root. Tentacool loses 14 HP. | Abra ends with 58 HP. | Abra ends with 49 HP. | [8d20fd09][game-8d20fd09] <!-- test health::leech_seed::player_big_root_increases_recovery_to_eighteen --> <!-- observed 49, expected 58 --> |
+| Player. Liquid Ooze. Tentacool loses 14 HP. | Abra ends with 26 HP. | Abra ends with 33 HP. | [8d20fd09][game-8d20fd09] <!-- test health::leech_seed::player_liquid_ooze_removes_fourteen_hp --> <!-- observed 33, expected 26 --> |
+| Player. Big Root and Liquid Ooze. Tentacool loses 14 HP. | Abra ends with 22 HP. | Abra ends with 31 HP. | [8d20fd09][game-8d20fd09] <!-- test health::leech_seed::player_big_root_increases_ooze_damage_to_eighteen --> <!-- observed 31, expected 22 --> |
+| Player. Magic Guard and Liquid Ooze. Tentacool loses 14 HP. | Abra ends with 40 HP. | Abra ends with 33 HP. | [8d20fd09][game-8d20fd09] <!-- test health::leech_seed::player_magic_guard_stops_liquid_ooze --> <!-- observed 33, expected 40 --> |
+| Player. Magic Guard. Tentacool loses 14 HP. | Abra ends with 54 HP. | Abra ends with 47 HP. | [8d20fd09][game-8d20fd09] <!-- test health::leech_seed::player_magic_guard_allows_seed_recovery --> <!-- observed 47, expected 54 --> |
+| Player. Tentacool has 8 HP. | Abra ends with 48 HP. | Abra ends with 47 HP. | [8d20fd09][game-8d20fd09] <!-- test health::leech_seed::player_recovery_uses_the_last_eight_hp --> <!-- observed 47, expected 48 --> |
+| Player. Tentacool has 1 HP. | Abra ends with 41 HP. | Abra ends with 47 HP. | [8d20fd09][game-8d20fd09] <!-- test health::leech_seed::player_recovery_uses_the_last_hp --> <!-- observed 47, expected 41 --> |
+| Player. Liquid Ooze. Tentacool has 1 HP. | Abra ends with 39 HP. | Abra ends with 33 HP. | [8d20fd09][game-8d20fd09] <!-- test health::leech_seed::player_ooze_uses_the_last_hp --> <!-- observed 33, expected 39 --> |
+| Player. Big Root. Tentacool has 8 HP. | Abra ends with 50 HP. | Abra ends with 49 HP. | [8d20fd09][game-8d20fd09] <!-- test health::leech_seed::player_big_root_applies_to_the_last_eight_hp --> <!-- observed 49, expected 50 --> |
+| Player. Liquid Ooze. Abra starts at 100 HP. | Abra ends with 86 HP. | Abra ends with 93 HP. | [8d20fd09][game-8d20fd09] <!-- test health::leech_seed::player_liquid_ooze_hurts_at_full_hp --> <!-- observed 93, expected 86 --> |
+| Player. Eevee enters with Big Root. | Eevee ends with 48 HP. | Eevee ends with 39 HP. | [8d20fd09][game-8d20fd09] <!-- test health::leech_seed::player_the_replacement_uses_its_own_big_root --> <!-- observed 39, expected 48 --> |
+| Player. Eevee enters without the previous member’s Big Root. | Eevee ends with 44 HP. | Eevee ends with 37 HP. | [8d20fd09][game-8d20fd09] <!-- test health::leech_seed::player_the_replacement_cannot_use_the_previous_big_root --> <!-- observed 37, expected 44 --> |
+| Opponent. Tentacool loses 14 HP. | Abra ends with 54 HP. | Abra ends with 47 HP. | [8d20fd09][game-8d20fd09] <!-- test health::leech_seed::opponent_a_healthy_target_supplies_fourteen_hp --> <!-- observed 47, expected 54 --> |
+| Opponent. Big Root. Tentacool loses 14 HP. | Abra ends with 58 HP. | Abra ends with 49 HP. | [8d20fd09][game-8d20fd09] <!-- test health::leech_seed::opponent_big_root_increases_recovery_to_eighteen --> <!-- observed 49, expected 58 --> |
+| Opponent. Liquid Ooze. Tentacool loses 14 HP. | Abra ends with 26 HP. | Abra ends with 33 HP. | [8d20fd09][game-8d20fd09] <!-- test health::leech_seed::opponent_liquid_ooze_removes_fourteen_hp --> <!-- observed 33, expected 26 --> |
+| Opponent. Big Root and Liquid Ooze. Tentacool loses 14 HP. | Abra ends with 22 HP. | Abra ends with 31 HP. | [8d20fd09][game-8d20fd09] <!-- test health::leech_seed::opponent_big_root_increases_ooze_damage_to_eighteen --> <!-- observed 31, expected 22 --> |
+| Opponent. Magic Guard and Liquid Ooze. Tentacool loses 14 HP. | Abra ends with 40 HP. | Abra ends with 33 HP. | [8d20fd09][game-8d20fd09] <!-- test health::leech_seed::opponent_magic_guard_stops_liquid_ooze --> <!-- observed 33, expected 40 --> |
+| Opponent. Magic Guard. Tentacool loses 14 HP. | Abra ends with 54 HP. | Abra ends with 47 HP. | [8d20fd09][game-8d20fd09] <!-- test health::leech_seed::opponent_magic_guard_allows_seed_recovery --> <!-- observed 47, expected 54 --> |
+| Opponent. Tentacool has 8 HP. | Abra ends with 48 HP. | Abra ends with 47 HP. | [8d20fd09][game-8d20fd09] <!-- test health::leech_seed::opponent_recovery_uses_the_last_eight_hp --> <!-- observed 47, expected 48 --> |
+| Opponent. Tentacool has 1 HP. | Abra ends with 41 HP. | Abra ends with 47 HP. | [8d20fd09][game-8d20fd09] <!-- test health::leech_seed::opponent_recovery_uses_the_last_hp --> <!-- observed 47, expected 41 --> |
+| Opponent. Liquid Ooze. Tentacool has 1 HP. | Abra ends with 39 HP. | Abra ends with 33 HP. | [8d20fd09][game-8d20fd09] <!-- test health::leech_seed::opponent_ooze_uses_the_last_hp --> <!-- observed 33, expected 39 --> |
+| Opponent. Big Root. Tentacool has 8 HP. | Abra ends with 50 HP. | Abra ends with 49 HP. | [8d20fd09][game-8d20fd09] <!-- test health::leech_seed::opponent_big_root_applies_to_the_last_eight_hp --> <!-- observed 49, expected 50 --> |
+| Opponent. Liquid Ooze. Abra starts at 100 HP. | Abra ends with 86 HP. | Abra ends with 93 HP. | [8d20fd09][game-8d20fd09] <!-- test health::leech_seed::opponent_liquid_ooze_hurts_at_full_hp --> <!-- observed 93, expected 86 --> |
+| Opponent. Eevee enters with Big Root. | Eevee ends with 48 HP. | Eevee ends with 39 HP. | [8d20fd09][game-8d20fd09] <!-- test health::leech_seed::opponent_the_replacement_uses_its_own_big_root --> <!-- observed 39, expected 48 --> |
+| Opponent. Eevee enters without the previous member’s Big Root. | Eevee ends with 44 HP. | Eevee ends with 37 HP. | [8d20fd09][game-8d20fd09] <!-- test health::leech_seed::opponent_the_replacement_cannot_use_the_previous_big_root --> <!-- observed 37, expected 44 --> |
 
 | Control that passed | Expected and actual result |
 | --- | --- |
 | HP loss from a hit on Snorlax at 235 HP | Snorlax loses 29 HP. |
 | HP loss and recovery after a miss | Snorlax loses 0 HP. The recipient gains 0 HP. |
+| Abra starts at 98 HP. Tentacool loses 14 HP. | Abra stops at 100 HP. |
+| Abra starts at 1 HP. Tentacool has Liquid Ooze. | Abra faints. |
+| The target has Magic Guard. | The seed stays on the target. Both members keep their HP. |
+| The target uses Protect, uses Substitute, or has the Grass type. | The move fails. The seed removes no HP. |
 
 **Diagnostic data.** The [game routine](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/endturn.asm#L535) uses the HP absorption calculation.
+
+The [end of turn routine](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/endturn.asm#L530-L552) starts with 1/8 of maximum HP.
+It uses the [move calculation](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L5165-L5169) to divide this amount by two.
+A comparison build used the actual HP loss without this division.
+It also checked Magic Guard before damage from Liquid Ooze.
+All 40 tests with Tentacool or a protected target passed in that build.
+All 17 original Leech Seed tests also passed.
 
 ## Held items after evolution
 

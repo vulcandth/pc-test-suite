@@ -211,6 +211,39 @@ Divide by 50 and discard the remainder.
 Add 2 to get the HP loss for the highest roll.
 The tests use a table of fixed results for both sides.
 
+## HP loss and recovery
+
+The [HP tests](../tests/battles/health.rs) use a separate battle for each side.
+The tests use [integer division](https://github.com/smogon/pokemon-showdown/blob/master/sim/battle.ts#L2074-L2084) for drain and discard the remainder.
+If the hit removes HP, the minimum drain or recoil is 1 HP.
+A miss does not cause recoil.
+Crash damage has a separate rule.
+
+| Test group | Expected result | Reference |
+| --- | --- | --- |
+| [Drain](../tests/battles/health/drain.rs) | Use the HP that the target lost. Most moves restore half. Draining Kiss restores three quarters. Big Root increases recovery by 30%. | [Game change log](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/CHANGELOG.md#L751), [Big Root](https://bulbapedia.bulbagarden.net/wiki/Big_Root#Effect) |
+| [Dream Eater](../tests/battles/health/dream_eater.rs) | The target must be asleep when the attack starts. A faster Rest permits the hit. A Chesto Berry prevents it. | [Dream Eater](https://bulbapedia.bulbagarden.net/wiki/Dream_Eater_(move)#Effect) |
+| [Liquid Ooze](../tests/battles/health/liquid_ooze.rs) | The user loses the HP that the move would restore. This effect applies at full HP. Magic Guard prevents this loss. | [Liquid Ooze](https://bulbapedia.bulbagarden.net/wiki/Liquid_Ooze_(Ability)#Effect), [Magic Guard](https://bulbapedia.bulbagarden.net/wiki/Magic_Guard_(Ability)#Effect) |
+| [Leech Seed](../tests/battles/health/leech_seed.rs) | The target loses up to 1/8 of maximum HP. The active recipient uses its own held item. Use only the HP that the target lost. | [Leech Seed](https://bulbapedia.bulbagarden.net/wiki/Leech_Seed_(move)#Effect), [HP transfer](https://github.com/smogon/pokemon-showdown/blob/master/data/moves.ts#L10204-L10213) |
+| [Recoil](../tests/battles/health/recoil.rs) | Take Down and Wild Charge cost 1/4 of the damage. Double-Edge and Flare Blitz cost 1/3. The tests use 1/3 for Brave Bird. | [Game features](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/FEATURES.md#L54), [Take Down](https://bulbapedia.bulbagarden.net/wiki/Take_Down_(move)#Effect), [Wild Charge](https://bulbapedia.bulbagarden.net/wiki/Wild_Charge_(move)#Effect), [Brave Bird](https://bulbapedia.bulbagarden.net/wiki/Brave_Bird_(move)#Effect) |
+| [Substitute](../tests/battles/health/substitute.rs) | Use the HP loss of the substitute to calculate recoil or recovery. The target keeps its HP when the substitute breaks. | [Game features](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/FEATURES.md#L57), [Damage limit](https://github.com/smogon/pokemon-showdown/blob/master/data/moves.ts#L18324-L18340) |
+| [Reckless](../tests/battles/health/reckless.rs) | The power of an attack with recoil or crash damage increases by 20%. Struggle gets no increase. | [Reckless](https://bulbapedia.bulbagarden.net/wiki/Reckless_(Ability)#Effect) |
+| [High Jump Kick](../tests/battles/health/crash.rs) | A miss, Protect, or a Ghost immunity costs half of maximum HP. Magic Guard prevents the loss. Rock Head permits the loss. | [High Jump Kick](https://bulbapedia.bulbagarden.net/wiki/High_Jump_Kick_(move)#Effect), [Rock Head](https://bulbapedia.bulbagarden.net/wiki/Rock_Head_(Ability)#Effect) |
+| [Life Orb and Shell Bell](../tests/battles/health/after_damage.rs) | Apply recoil or recovery before the item. Life Orb costs 1/10 of maximum HP. Shell Bell restores 1/8 of the damage, with a minimum of 1 HP. | [Life Orb](https://bulbapedia.bulbagarden.net/wiki/Life_Orb#Effect), [Shell Bell](https://bulbapedia.bulbagarden.net/wiki/Shell_Bell#Effect) |
+| [Recovery](../tests/battles/health/healing.rs) | In clear weather, each move restores half of maximum HP. The tests include a loss of 255 HP and a loss of 256 HP. | [Recover](https://bulbapedia.bulbagarden.net/wiki/Recover_(move)#Effect) |
+| [Roost](../tests/battles/health/roost.rs) | A successful Roost removes the Flying type until the turn ends. A member with only the Flying type becomes Normal. | [Roost](https://bulbapedia.bulbagarden.net/wiki/Roost_(move)#Effect) |
+| [Pain Split](../tests/battles/health/pain_split.rs) | Add the two current HP values. Divide the sum by two. Limit each result to the maximum HP of that member. | [Pain Split](https://bulbapedia.bulbagarden.net/wiki/Pain_Split_(move)#Effect) |
+| [Belly Drum](../tests/battles/health/belly_drum.rs) | The user must have more HP than the cost. The move fails at +6 Attack. Contrary changes the result to −6 after a successful check. | [Belly Drum](https://bulbapedia.bulbagarden.net/wiki/Belly_Drum_(move)#Effect) |
+| [Curse](../tests/battles/health/curse.rs) | Use the current type. A Ghost type pays half of maximum HP. The target loses 1/4 of maximum HP each turn. Other users change three stats. | [Game features](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/FEATURES.md#L50), [Curse](https://bulbapedia.bulbagarden.net/wiki/Curse_(move)#Effect) |
+| [Explosion](../tests/battles/health/explosion.rs) | The user faints even if the move misses. Active Damp on either side prevents the move. | [Explosion](https://bulbapedia.bulbagarden.net/wiki/Explosion_(move)#Effect), [Damp](https://pokemondb.net/ability/damp) |
+| [Aftermath](../tests/battles/health/aftermath.rs) | A contact knockout costs the attacker 1/4 of maximum HP. Damp and Protective Pads prevent activation. Magic Guard prevents damage. | [Aftermath](https://bulbapedia.bulbagarden.net/wiki/Aftermath_(Ability)#Effect), [Protective Pads](https://bulbapedia.bulbagarden.net/wiki/Protective_Pads#Effect) |
+| [Innards Out](../tests/battles/health/innards_out.rs) | Add the HP loss from all hits of the attack that causes the knockout. A burn cannot activate the ability. | [Innards Out](https://bulbapedia.bulbagarden.net/wiki/Innards_Out_(Ability)#Effect), [Total damage](https://github.com/smogon/pokemon-showdown/blob/master/data/abilities.ts#L2127-L2134) |
+| [Destiny Bond](../tests/battles/health/destiny_bond.rs) | A direct knockout before the next action also removes the attacker. A second consecutive use fails. Indirect damage does not activate the bond. | [Destiny Bond](https://bulbapedia.bulbagarden.net/wiki/Destiny_Bond_(move)#Effect) |
+
+The game features do not specify the recoil fraction for Brave Bird or the effect of Curse on a substitute.
+The tests use the standard move rules for these cases.
+See [Brave Bird](regressions.md#brave-bird) and [Curse](regressions.md#ghost-curse-against-a-substitute) for the differences.
+
 ## Entry hazards
 
 The [hazard tests](../tests/battles/hazards.rs) put each layer on the field with a move.
@@ -380,6 +413,8 @@ If both teams have available members, the game can request two replacements.
 | Test group | Expected result | Reference |
 | --- | --- | --- |
 | [Double knockout](../tests/battles/faints/double.rs) | An ordinary draw is a loss for the player. In the Battle Tower, the first side to faint loses. | [Game rule](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/core.asm#L770-L838) |
+| [Liquid Ooze](../tests/battles/faints/double.rs) | With Giga Drain, the attacker faints first. With Leech Seed, the target faints first. | [Liquid Ooze](https://bulbapedia.bulbagarden.net/wiki/Liquid_Ooze_(Ability)#Effect) |
+| [Contact damage](../tests/battles/faints/double.rs) | The attacker faints first after Iron Barbs, Aftermath, or Rocky Helmet. The tests use the Generation VI rule for Rocky Helmet. | [Iron Barbs](https://bulbapedia.bulbagarden.net/wiki/Iron_Barbs_(Ability)#Effect), [Rocky Helmet](https://bulbapedia.bulbagarden.net/wiki/Rocky_Helmet#Effect), [Game rule](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/core.asm#L1822-L1835) |
 | [Wild encounter](../tests/battles/faints/wild.rs) | The player can try to escape after a knockout. Escape can fail. | [Choice](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/core.asm#L2542-L2555), [Speed check](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/core.asm#L4850-L4912) |
 | [Replacements](../tests/battles/faints/replacement.rs) | Both replacements enter before Intimidate applies. The slower weather ability sets the final weather. | [Entry sequence](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/endturn.asm#L105-L192) |
 | [Spikes](../tests/battles/faints/spikes.rs) | A knockout from Spikes can cause another replacement. A fainted Vulpix cannot start sun. | [Spikes](https://bulbapedia.bulbagarden.net/wiki/Spikes_(move)), [replacement loop](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/endturn.asm#L78-L192) |

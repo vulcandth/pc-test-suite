@@ -109,6 +109,7 @@ For platform information, refer to the [game installation instructions](https://
 | `cargo battle stages::` | Check all stat stages on both sides. |
 | `cargo battle stages::accuracy::` | Check the boundary between a hit and a miss. |
 | `cargo battle status::` | Check sleep, confusion, and other status effects. |
+| `cargo battle health::` | Check HP costs, recovery, recoil, and knockouts. |
 | `cargo battle screens::` | Check Reflect, Light Screen, Safeguard, and Mist. |
 | `cargo battle weather::` | Check weather, its duration, and its effects on both teams. |
 | `cargo battle locks::` | Check PP, the Fight menu, and moves that take more than one turn. |

@@ -245,11 +245,32 @@ assert!(t.after.player.focused());
 | Method or field | Result |
 | --- | --- |
 | `cursed()`, `seeded()` | Curse from a Ghost type or Leech Seed affects the member. |
+| `destiny_bond()` | Destiny Bond is active on this member. |
 | `confused()`, `confusion_turns` | The flag and the count for confusion. The count is 0 after confusion ends. |
 | `minimized()`, `identified()` | The effects of Minimize and Foresight. Check Evasion separately with `stage(Evasion)`. |
 | `unburdened()`, `flash_fire_active()` | The boost from Unburden or Flash Fire is active. |
 | `mean_look()` | This member used Mean Look to prevent the other member from leaving. |
 | `wrap_turns` | The count for Wrap, Fire Spin, or Whirlpool on this member. |
+
+Use `after_first` to check an effect before the other side moves.
+The next example checks Destiny Bond before Tackle.
+It also checks the result of the knockout.
+
+```rust
+let mut b = Battle::new(
+    mon(JOLTEON, [DESTINY_BOND]).hp(1),
+    mon(SNORLAX, [TACKLE]),
+)?;
+let t = b.turn(DESTINY_BOND, TACKLE)?;
+assert_eq!(t.first, Player);
+assert!(t.after_first.player.destiny_bond());
+t.messages.assert_contains("down with it!");
+assert!(t.after.opponent.fainted());
+```
+
+The `ability` field gives the stored value.
+If a member with Neutralizing Gas faints, this field gives `ability::NO_ABILITY`.
+Use `before` to check the original value for that turn.
 
 Use `check_action` on the target to check the result of a trap.
 An ability, a held item, or the Ghost type can permit a switch.

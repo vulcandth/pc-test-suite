@@ -16,6 +16,7 @@ mod faints;
 mod fixtures;
 mod freeze;
 mod hazards;
+mod health;
 mod hits;
 mod immunities;
 mod inventory;

@@ -17,11 +17,7 @@ pub(crate) fn battle(side: Side, user: impl Into<Team>, target: impl Into<Team>)
     builder(side, user, target).start()
 }
 
-pub(crate) fn builder(
-    side: Side,
-    user: impl Into<Team>,
-    target: impl Into<Team>,
-) -> pc_test_suite::BattleBuilder {
+pub(crate) fn builder(side: Side, user: impl Into<Team>, target: impl Into<Team>) -> BattleBuilder {
     match side {
         Player => Battle::builder(user, target),
         Opponent => Battle::builder(target, user),

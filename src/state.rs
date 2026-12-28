@@ -166,6 +166,7 @@ pub struct Active {
     pub member: Member,
     /// The first party slot is 1.
     pub slot: u8,
+    /// The stored ability. A fainted user of Neutralizing Gas has `NO_ABILITY`.
     pub ability: Ability,
     pub types: [Type; 2],
     pub spikes: u8,
@@ -222,6 +223,10 @@ impl Active {
     /// Use `check_action` to test a switch.
     pub fn mean_look(&self) -> bool {
         self.substatus[1] & 0x80 != 0
+    }
+    /// True while Destiny Bond can take the attacker down with this member.
+    pub fn destiny_bond(&self) -> bool {
+        self.substatus[1] & 0x40 != 0
     }
     pub fn confused(&self) -> bool {
         self.substatus[2] & 0x80 != 0
@@ -303,6 +308,12 @@ impl Active {
         let screens = byte("Screens")?;
         let guards = byte("Guards")?;
         let member = Member::read(emu, mon)?;
+        // SuppressUserAbilities writes -1 when a Pokémon with Neutralizing Gas faints.
+        let ability = if member.fainted() && ability == u8::MAX {
+            Ability::NO_ABILITY.id()
+        } else {
+            ability
+        };
         let encore = byte("EncoreCount")?;
         let disable = byte("DisableCount")?;
         // Choice items also use the high bits of EncoreCount.
