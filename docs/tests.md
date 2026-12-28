@@ -254,13 +254,96 @@ Use `b.expect_run_refusal().turn(SPLASH, TACKLE)?;` if a trap must prevent escap
 The game must permit a new choice in the same turn.
 Refer to [the wild battle tests](../tests/battles/wild.rs).
 
+### Special encounters
+
+Use `wild_kind` before `start` for a special encounter.
+Use `WildKind::Trap` or `WildKind::Legendary` for a battle that prevents escape.
+For an unidentified ghost, use `WildKind::Ghost` and select `Fight`.
+The game skips the move menu in this battle.
+Refer to the [ghost tests](../tests/battles/wild/ghost.rs).
+
+Use `WildKind::Roaming` to check the escape decision and the saved record.
+The test supplies the opponent and its initial HP.
+The record has one byte for HP.
+Use a maximum of 255 current HP.
+
+```rust
+let mut b = Battle::builder(
+    mon(MEW, [DRAGON_RAGE]).level(60),
+    mon(RAIKOU, [SPLASH]).level(40).hp(80),
+)
+.wild_kind(WildKind::Roaming)
+.start()?;
+let t = b.turn(DRAGON_RAGE, Auto)?;
+assert_eq!(t.opponent_action, Some(Run));
+assert_eq!(t.after.outcome, Outcome::Fled);
+b.finish()?;
+assert_eq!(b.roamer()?.unwrap().hp, 40);
+```
+
+A capture or knockout clears the record at battle exit.
+The [roaming tests](../tests/battles/wild/roaming.rs) also check status and traps.
+These tests exclude the search for the opponent on the map.
+
+### Bug-Catching Contest
+
+Select one player member and one target.
+Use `contest(n)` with 1 to 20 Park Balls.
+Use `ParkBall` for a throw.
+The player can also select a move or Run.
+The Bag is unavailable.
+
+```rust
+let mut b = Battle::builder(mon(MEW, [SPLASH]), mon(SCYTHER, [SPLASH]).level(14))
+    .contest(2)
+    .previous_entry(mon(CATERPIE, [TACKLE]).level(10))
+    .start()?;
+let t = b.keep_entry().shake_rolls([0; 4]).turn(ParkBall, SPLASH)?;
+t.messages.assert_has("Switch Pokémon?");
+b.finish()?;
+assert_eq!(b.contest_entry()?.unwrap().species, CATERPIE);
+```
+
+Omit `previous_entry` for the first catch.
+Use `replace_entry()` to accept a new entry or `keep_entry()` to retain the earlier entry.
+Use `park_balls()?` to read the quantity after a throw.
+The [contest tests](../tests/battles/contest.rs) stop before the judges select a winner.
+
+### Safari Zone
+
+Use `safari(n)?` to start a battle with 1 to 30 Safari Balls.
+The player has no active member.
+Select one `SafariAction` per turn.
+
+```rust
+let mut b = Battle::builder(mon(MEW, [SPLASH]), mon(SCYTHER, [SPLASH]).level(14))
+    .safari(30)?;
+let t = b.rolls([2, 255]).turn(SafariAction::Bait)?;
+assert_eq!(t.after.eating, 2);
+```
+
+For `Bait` and `Rock`, the first roll sets the duration.
+The game uses the three low bits and rejects values above 4.
+It adds one turn and then subtracts the current turn.
+The second roll checks for escape if the game needs that roll.
+
+Use `shake_rolls` for `SafariAction::Ball`.
+Use `SafariAction::Run` to leave.
+Read `t.after.base_rate` for the rate before the ball and HP adjustments.
+Read `t.catch_rate` for the adjusted rate.
+Refer to the [Safari tests](../tests/battles/safari.rs).
+
 ## Battle results
 
 Use `b.turn(Forfeit, TACKLE)?;` to confirm a trainer battle forfeit.
 Use `b.decline_forfeit().turn(SPLASH, TACKLE)?;` to answer No and continue.
 The [forfeit tests](../tests/battles/exit/forfeit.rs) check the prompt and both answers.
 
-Use `b.finish()?;` once after a win, loss, capture, or escape.
+`Outcome::Escaped` means that the player left.
+`Outcome::Fled` means that the wild opponent left.
+`Outcome::OutOfBalls` means that a failed throw used the last Park Ball.
+
+Use `b.finish()?;` once after a final result.
 This call completes the battle.
 It stops before the game loads a map or starts the blackout script.
 Examine the final party with `b.party(Player, 1)?`.

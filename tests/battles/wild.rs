@@ -1,3 +1,8 @@
+mod ghost;
+mod restrictions;
+mod roaming;
+mod speed;
+
 use pc_test_suite::prelude::*;
 
 fn encounter() -> Result<Battle> {

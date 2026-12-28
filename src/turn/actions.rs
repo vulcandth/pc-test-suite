@@ -13,6 +13,10 @@ pub enum Action {
     Switch(u8),
     /// Use an item from the Bag.
     Item(crate::ItemUse),
+    /// Select Fight when an unidentified ghost prevents move selection.
+    Fight,
+    /// Throw one Park Ball in a Bug-Catching Contest.
+    ParkBall,
     /// Try to escape from a wild battle.
     Run,
     /// Confirm a trainer battle forfeit.
@@ -81,14 +85,32 @@ pub(crate) fn validate(
         );
         return Ok(None);
     }
+    let ghost = side == Side::Player && emu.byte("wBattleType")? == crate::WildKind::Ghost as u8;
+    ensure!(
+        !ghost || !matches!(action, Action::Move(_)),
+        "use Fight against an unidentified ghost"
+    );
     match action {
+        Action::Fight => {
+            ensure!(ghost, "Fight requires an unidentified ghost");
+            Ok(None)
+        }
         Action::Auto => {
             ensure!(side == Side::Opponent, "Auto is only for the opponent");
             Ok(None)
         }
         Action::Continue => bail!("{side:?} is not locked into a move"),
+        Action::ParkBall => {
+            ensure!(
+                side == Side::Player && emu.byte("wBattleType")? == 6,
+                "only the contest player can use a Park Ball"
+            );
+            ensure!(emu.byte("wParkBallsRemaining")? > 0, "no Park Balls remain");
+            Ok(None)
+        }
         Action::Item(selection) => {
             ensure!(side == Side::Player, "only the player can use the Bag");
+            ensure!(emu.byte("wBattleType")? != 6, "use ParkBall in a contest");
             selection.validate(emu)?;
             Ok(None)
         }

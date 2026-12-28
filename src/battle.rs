@@ -8,6 +8,11 @@ use std::{
     sync::Arc,
 };
 
+mod safari;
+mod wild;
+pub use safari::{SafariAction, SafariBattle, SafariState, SafariTurn};
+pub use wild::Roamer;
+
 /// Select the game option for evolution after a level increase.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Evolution {
@@ -53,6 +58,7 @@ pub struct BattleBuilder {
     style: BattleStyle,
     encounter: setup::Encounter,
     collection: crate::capture::Collection,
+    entry: Option<crate::Mon>,
     rom: Option<Arc<Rom>>,
     artifacts: PathBuf,
 }
@@ -156,6 +162,25 @@ impl BattleBuilder {
         self
     }
 
+    /// Select a special wild battle instead of a regular encounter.
+    pub fn wild_kind(mut self, kind: crate::WildKind) -> Self {
+        self.encounter = setup::Encounter::Special(kind);
+        self
+    }
+
+    /// Select a Bug-Catching Contest encounter. The player has one member.
+    pub fn contest(mut self, park_balls: u8) -> Self {
+        self.encounter = setup::Encounter::Contest(park_balls);
+        self
+    }
+
+    /// Set the earlier contest entry and its Pokédex record.
+    /// A new capture gives a choice of the two entries.
+    pub fn previous_entry(mut self, entry: crate::Mon) -> Self {
+        self.entry = Some(entry);
+        self
+    }
+
     /// Add the wild opponent to the list of species that the player caught before this battle.
     pub fn caught_before(mut self) -> Self {
         self.collection.target = true;
@@ -212,6 +237,13 @@ impl BattleBuilder {
 
     /// Start the emulator. Stop before the first turn.
     pub fn start(self) -> Result<Battle> {
+        self.start_with(|emu| State::read(emu, crate::Outcome::InProgress))
+    }
+
+    fn start_with<S: std::fmt::Debug>(
+        self,
+        read: impl FnOnce(&Emulator) -> Result<S>,
+    ) -> Result<Battle<S>> {
         self.teams[0]
             .validate(self.rules.effort)
             .context("invalid player team")?;
@@ -222,15 +254,15 @@ impl BattleBuilder {
             self.rules.forecast.is_none() || self.rules.map.is_some(),
             "a forecast requires a map"
         );
-        if matches!(self.encounter, setup::Encounter::Wild(_)) {
+        if self.encounter.is_wild() {
             ensure!(
                 self.rules.format != crate::BattleFormat::Tower,
                 "the Battle Tower requires a trainer"
             );
             ensure!(
                 self.rules.format != crate::BattleFormat::Inverse
-                    || self.encounter != setup::Encounter::Wild(crate::WildLocation::Fishing),
-                "an inverse battle cannot use the fishing battle type"
+                    || self.encounter.battle_type() == 0,
+                "an inverse battle cannot use the fishing battle type or another special encounter"
             );
             ensure!(
                 self.teams[1].0.len() == 1,
@@ -238,9 +270,26 @@ impl BattleBuilder {
             );
         }
         ensure!(
-            !self.collection.target || matches!(self.encounter, setup::Encounter::Wild(_)),
+            !self.collection.target || self.encounter.is_wild(),
             "caught_before requires a wild battle"
         );
+        if let setup::Encounter::Contest(balls) = self.encounter {
+            ensure!(
+                (1..=20).contains(&balls),
+                "a contest requires 1 to 20 Park Balls"
+            );
+            ensure!(
+                self.teams[0].0.len() == 1,
+                "a contest requires one player member"
+            );
+            if let Some(entry) = &self.entry {
+                Team::from(entry.clone())
+                    .validate(self.rules.effort)
+                    .context("invalid contest entry")?;
+            }
+        } else {
+            ensure!(self.entry.is_none(), "a previous entry requires a contest");
+        }
         ensure!(self.seed != 0, "use a nonzero game RNG seed");
         ensure!(self.frame_budget > 0, "frame budget must be positive");
         let rom = match self.rom {
@@ -257,8 +306,8 @@ impl BattleBuilder {
             self.encounter, self.style, self.rules, self.time
         ));
         trace.log.push_str(&format!(
-            "Bag: {:?}\nCollection: {:?}\n",
-            self.bag, self.collection
+            "Bag: {:?}\nCollection: {:?}\nContest entry: {:?}\n",
+            self.bag, self.collection, self.entry
         ));
         let state = setup::initialize(
             &mut emu,
@@ -271,10 +320,11 @@ impl BattleBuilder {
                 encounter: self.encounter,
                 bag: &self.bag,
                 collection: &self.collection,
+                entry: self.entry.as_ref(),
             },
             &mut trace,
         )
-        .and_then(|()| State::read(&emu, crate::Outcome::InProgress))
+        .and_then(|()| read(&emu))
         .map_err(|err| {
             let note = artifacts::capture(&emu, &self.artifacts, &trace, &format!("{err:#}"));
             err.context(format!("starting battle: {note}"))
@@ -290,16 +340,16 @@ impl BattleBuilder {
             number: 0,
             failed: false,
             finished: false,
-            storage: matches!(self.encounter, setup::Encounter::Wild(_)),
+            encounter: self.encounter,
         })
     }
 }
 
 /// Keep the battle in scope for each assertion.
 /// If an assertion fails, the test software saves the display image and the trace.
-pub struct Battle {
+pub struct Battle<S = State> {
     emu: Emulator,
-    state: State,
+    state: S,
     trace: artifacts::Trace,
     root: PathBuf,
     frame_budget: u32,
@@ -307,7 +357,7 @@ pub struct Battle {
     number: u32,
     failed: bool,
     finished: bool,
-    storage: bool,
+    encounter: setup::Encounter,
 }
 
 impl Battle {
@@ -323,6 +373,7 @@ impl Battle {
             style: BattleStyle::Set,
             encounter: setup::Encounter::Trainer(crate::trainer::YOUNGSTER),
             collection: crate::capture::Collection::default(),
+            entry: None,
             rom: None,
             artifacts: env::var_os("PC_ARTIFACTS")
                 .map_or_else(|| PathBuf::from("artifacts"), PathBuf::from),
@@ -339,25 +390,11 @@ impl Battle {
         Self::builder(player, opponent).wild().start()
     }
 
-    /// Get the last battle snapshot. The snapshot does not change when you call `finish`.
-    pub fn state(&self) -> &State {
-        &self.state
-    }
     pub fn player(&self) -> &Active {
         &self.state.player
     }
     pub fn opponent(&self) -> &Active {
         &self.state.opponent
-    }
-
-    /// Get the messages from the last operation. Each turn and the battle exit start a new list.
-    pub fn messages(&self) -> &crate::Messages {
-        &self.trace.messages
-    }
-
-    /// Get the text from all phases of this battle, with the frame numbers.
-    pub fn transcript(&self) -> &str {
-        &self.trace.transcript
     }
 
     /// Get Speed after stat changes, status, abilities, and items.
@@ -383,76 +420,6 @@ impl Battle {
         let mut emu = self.emu.fork()?;
         turn::validate(&mut emu, &self.state, side, action.into())?;
         Ok(())
-    }
-
-    /// Read a PC box after a wild encounter. The first box and the first slot are 1.
-    /// An empty slot gives `None`. The game checks the record in a copy of the emulator.
-    pub fn boxed(&self, box_number: u8, slot: u8) -> Result<Option<Member>> {
-        ensure!(self.storage, "PC boxes require a wild encounter");
-        crate::capture::boxed(&self.emu, box_number, slot)
-    }
-
-    /// Check the plain form of one species in the Pokédex.
-    pub fn pokedex(&self, species: crate::Species) -> Result<crate::Registration> {
-        self.pokedex_form(species, crate::form::PLAIN)
-    }
-
-    /// Check one form without a change to the battle.
-    pub fn pokedex_form(&self, species: crate::Species, form: u8) -> Result<crate::Registration> {
-        crate::capture::registration(&self.emu, species, form)
-    }
-
-    /// Count the specified item in all pockets of the Bag.
-    pub fn quantity(&self, item: crate::Item) -> Result<u16> {
-        crate::bag::quantity(&self.emu, item)
-    }
-
-    /// Read the party record for an active member or a member on the bench.
-    /// The first slot is 1.
-    pub fn party(&self, side: Side, slot: u8) -> Result<Member> {
-        state::party(&self.emu, side, slot)
-    }
-
-    /// Get the experience points of a party member. The first slot is 1.
-    pub fn experience(&self, side: Side, slot: u8) -> Result<u32> {
-        self.party(side, slot)?;
-        let prefix = side.names().2;
-        let [hi, mid, lo] = self.emu.read(&format!("{prefix}Mon{slot}Exp"))?;
-        Ok(u32::from_be_bytes([0, hi, mid, lo]))
-    }
-
-    /// Read HP, Attack, Defense, Speed, Special Attack, and Special Defense effort values, in that order.
-    pub fn evs(&self, side: Side, slot: u8) -> Result<[u8; 6]> {
-        self.party(side, slot)?;
-        let prefix = side.names().2;
-        self.emu.read(&format!("{prefix}Mon{slot}EVs"))
-    }
-
-    /// Get the friendship value in a party record.
-    pub fn happiness(&self, side: Side, slot: u8) -> Result<u8> {
-        self.party(side, slot)?;
-        let prefix = side.names().2;
-        self.emu.byte(&format!("{prefix}Mon{slot}Happiness"))
-    }
-
-    /// Get the amount in the wallet. Use `finish` before you check a prize.
-    pub fn money(&self) -> Result<u32> {
-        let [hi, mid, lo] = self.emu.read("wMoney")?;
-        Ok(u32::from_be_bytes([0, hi, mid, lo]))
-    }
-
-    /// Supply the next return bytes for `BattleRandom` for one turn or the battle exit.
-    /// The game supplies subsequent values. Unused bytes cause an error.
-    pub fn rolls(&mut self, bytes: impl IntoIterator<Item = u8>) -> &mut Self {
-        self.choices.rolls.extend(bytes);
-        self
-    }
-
-    /// Set the next result of `BattleRandomRange` for this limit. The upper limit is exclusive.
-    /// The game can make other random choices first. This value has priority over `rolls`.
-    pub fn roll_in(&mut self, limit: u8, value: u8) -> &mut Self {
-        self.choices.ranges.push_back((limit, value));
-        self
     }
 
     /// Supply random bytes for the opponent's move selection with `Auto`.
@@ -488,19 +455,6 @@ impl Battle {
     /// Try an item before the turn. The game must refuse it and keep the quantity.
     pub fn expect_refusal(&mut self, selection: crate::ItemUse) -> &mut Self {
         self.choices.refusals.push_back(selection);
-        self
-    }
-
-    /// Set one random byte for the critical capture check.
-    pub fn critical_capture_roll(&mut self, value: u8) -> &mut Self {
-        self.choices.critical_capture.push_back(value);
-        self
-    }
-
-    /// Set the random bytes for the shake checks after a ball throw.
-    /// The game skips these checks for a guaranteed capture.
-    pub fn shake_rolls(&mut self, bytes: impl IntoIterator<Item = u8>) -> &mut Self {
-        self.choices.shakes.extend(bytes);
         self
     }
 
@@ -587,9 +541,114 @@ impl Battle {
     /// Complete the battle and let the game select the applicable post-battle effects.
     /// Use `party` to examine the result. The last turn keeps its original snapshots.
     pub fn finish(&mut self) -> Result<()> {
+        self.finish_as(self.state.outcome)
+    }
+}
+
+impl<S> Battle<S> {
+    /// Get the last battle snapshot. The snapshot does not change when you call `finish`.
+    pub fn state(&self) -> &S {
+        &self.state
+    }
+    /// Get the messages from the last operation. Each turn and the battle exit start a new list.
+    pub fn messages(&self) -> &crate::Messages {
+        &self.trace.messages
+    }
+
+    /// Get the text from all phases of this battle, with the frame numbers.
+    pub fn transcript(&self) -> &str {
+        &self.trace.transcript
+    }
+
+    /// Read a PC box after a wild encounter. The first box and the first slot are 1.
+    /// An empty slot gives `None`. The game checks the record in a copy of the emulator.
+    pub fn boxed(&self, box_number: u8, slot: u8) -> Result<Option<Member>> {
+        ensure!(
+            self.encounter.is_wild(),
+            "PC boxes require a wild encounter"
+        );
+        crate::capture::boxed(&self.emu, box_number, slot)
+    }
+
+    /// Check the plain form of one species in the Pokédex.
+    pub fn pokedex(&self, species: crate::Species) -> Result<crate::Registration> {
+        self.pokedex_form(species, crate::form::PLAIN)
+    }
+
+    /// Check one form without a change to the battle.
+    pub fn pokedex_form(&self, species: crate::Species, form: u8) -> Result<crate::Registration> {
+        crate::capture::registration(&self.emu, species, form)
+    }
+
+    /// Count the specified item in all pockets of the Bag.
+    pub fn quantity(&self, item: crate::Item) -> Result<u16> {
+        crate::bag::quantity(&self.emu, item)
+    }
+
+    /// Read the party record for an active member or a member on the bench.
+    /// The first slot is 1.
+    pub fn party(&self, side: Side, slot: u8) -> Result<Member> {
+        state::party(&self.emu, side, slot)
+    }
+
+    /// Get the experience points of a party member. The first slot is 1.
+    pub fn experience(&self, side: Side, slot: u8) -> Result<u32> {
+        self.party(side, slot)?;
+        let prefix = side.names().2;
+        let [hi, mid, lo] = self.emu.read(&format!("{prefix}Mon{slot}Exp"))?;
+        Ok(u32::from_be_bytes([0, hi, mid, lo]))
+    }
+
+    /// Read HP, Attack, Defense, Speed, Special Attack, and Special Defense effort values, in that order.
+    pub fn evs(&self, side: Side, slot: u8) -> Result<[u8; 6]> {
+        self.party(side, slot)?;
+        let prefix = side.names().2;
+        self.emu.read(&format!("{prefix}Mon{slot}EVs"))
+    }
+
+    /// Get the friendship value in a party record.
+    pub fn happiness(&self, side: Side, slot: u8) -> Result<u8> {
+        self.party(side, slot)?;
+        let prefix = side.names().2;
+        self.emu.byte(&format!("{prefix}Mon{slot}Happiness"))
+    }
+
+    /// Get the amount in the wallet. Use `finish` before you check a prize.
+    pub fn money(&self) -> Result<u32> {
+        let [hi, mid, lo] = self.emu.read("wMoney")?;
+        Ok(u32::from_be_bytes([0, hi, mid, lo]))
+    }
+
+    /// Supply the next return bytes for `BattleRandom` for one turn or the battle exit.
+    /// The game supplies subsequent values. Unused bytes cause an error.
+    pub fn rolls(&mut self, bytes: impl IntoIterator<Item = u8>) -> &mut Self {
+        self.choices.rolls.extend(bytes);
+        self
+    }
+
+    /// Set the next result of `BattleRandomRange` for this limit. The upper limit is exclusive.
+    /// The game can make other random choices first. This value has priority over `rolls`.
+    pub fn roll_in(&mut self, limit: u8, value: u8) -> &mut Self {
+        self.choices.ranges.push_back((limit, value));
+        self
+    }
+
+    /// Set one random byte for the critical capture check.
+    pub fn critical_capture_roll(&mut self, value: u8) -> &mut Self {
+        self.choices.critical_capture.push_back(value);
+        self
+    }
+
+    /// Set the random bytes for the shake checks after a ball throw.
+    /// The game skips these checks for a guaranteed capture.
+    pub fn shake_rolls(&mut self, bytes: impl IntoIterator<Item = u8>) -> &mut Self {
+        self.choices.shakes.extend(bytes);
+        self
+    }
+
+    fn finish_as(&mut self, outcome: crate::Outcome) -> Result<()> {
         ensure!(!self.failed, "cannot continue a failed battle");
         ensure!(!self.finished, "battle exit already complete");
-        let outcome = self.state.outcome;
         ensure!(
             outcome != crate::Outcome::InProgress,
             "the battle is still in progress"
@@ -600,6 +659,8 @@ impl Battle {
             crate::Outcome::Won => "victory.png",
             crate::Outcome::Caught => "capture.png",
             crate::Outcome::Escaped => "escape.png",
+            crate::Outcome::Fled => "fled.png",
+            crate::Outcome::OutOfBalls => "out-of-balls.png",
             crate::Outcome::Lost => "loss.png",
             crate::Outcome::InProgress => unreachable!(),
         };
@@ -636,7 +697,7 @@ impl Battle {
     }
 }
 
-impl Drop for Battle {
+impl<S> Drop for Battle<S> {
     fn drop(&mut self) {
         if std::thread::panicking() && !self.failed {
             let note = artifacts::capture(

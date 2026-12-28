@@ -17,18 +17,19 @@ pub(crate) struct Choices {
     pub critical_capture: VecDeque<u8>,
     pub shakes: VecDeque<u8>,
     pub replacements: [VecDeque<u8>; 2],
+    pub contest: VecDeque<bool>,
     pub offers: VecDeque<Option<u8>>,
 }
 
 impl Choices {
-    pub(super) fn check_ranges(&self) -> Result<()> {
+    pub(crate) fn check_ranges(&self) -> Result<()> {
         for &(limit, value) in &self.ranges {
             ensure!(value < limit, "roll {value} is outside 0..{limit}");
         }
         Ok(())
     }
 
-    pub(super) fn handle_roll(
+    pub(crate) fn handle_roll(
         &mut self,
         emu: &mut Emulator,
         limit: Option<u8>,
@@ -54,7 +55,7 @@ impl Choices {
         Ok(())
     }
 
-    pub(super) fn learn(
+    pub(crate) fn learn(
         &mut self,
         emu: &mut Emulator,
         deadline: u64,
@@ -66,7 +67,8 @@ impl Choices {
             .select(emu, deadline, trace)
     }
 
-    pub(super) fn check_used(&self) -> Result<()> {
+    pub(crate) fn check_used(&self) -> Result<()> {
+        ensure!(self.contest.is_empty(), "unused contest choice");
         ensure!(self.offers.is_empty(), "the game did not offer a switch");
         ensure!(self.ai_moves.is_empty(), "unused AI move rolls");
         ensure!(self.ai_switches.is_empty(), "unused AI switch rolls");

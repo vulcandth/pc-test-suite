@@ -29,7 +29,10 @@ pub(crate) fn finish(
     let learn = emu.breakpoint("ForgetMove")?;
     for phase in ["DoBattle", "ExitBattle", "Script_reloadmapafterbattle"] {
         if phase == "DoBattle" {
-            if matches!(outcome, Outcome::Caught | Outcome::Escaped) {
+            if matches!(
+                outcome,
+                Outcome::Caught | Outcome::Escaped | Outcome::Fled | Outcome::OutOfBalls
+            ) {
                 continue;
             }
         } else {

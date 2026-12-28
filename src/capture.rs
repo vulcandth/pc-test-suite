@@ -1,6 +1,6 @@
 //! The game checks the Pokédex, the capture rate, and each shake of the ball.
 use crate::{Emulator, Species, artifacts::Trace, form};
-use anyhow::{Result, ensure};
+use anyhow::{Context, Result, ensure};
 use vibe_emu_core::debug::Register;
 
 /// The entries for one species and form.
@@ -8,6 +8,12 @@ use vibe_emu_core::debug::Register;
 pub struct Registration {
     pub seen: bool,
     pub caught: bool,
+}
+
+pub(crate) fn register(emu: &mut Emulator, species: Species, form: u8) -> Result<()> {
+    select(emu, species, form)?;
+    emu.call("SetSeenAndCaughtMon")?;
+    Ok(())
 }
 
 fn select(emu: &mut Emulator, species: Species, form: u8) -> Result<()> {
@@ -66,8 +72,7 @@ impl Collection {
             ensure!(cpu.f & 0x10 != 0, "cannot add the Catch Charm");
         }
         for &species in &self.species {
-            select(emu, species, form::PLAIN)?;
-            emu.call("SetSeenAndCaughtMon")?;
+            register(emu, species, form::PLAIN)?;
         }
         if self.target {
             let species = emu.byte("wOTPartyMon1Species")?;
@@ -159,4 +164,63 @@ fn check(
         "game crash during a capture check"
     );
     Ok((value, emu.gb.inspect().cpu().a))
+}
+
+pub(crate) const HOOKS: &[&str] = &[
+    "GetPokeBallWobble.Function",
+    "GetPokeBallWobble.checkwobble",
+    "CheckCriticalCapture",
+];
+
+/// One throw can reach several game routines. Keep all the values for the same throw.
+#[derive(Default)]
+pub(crate) struct Throw {
+    pub rate: Option<u8>,
+    pub capture: Option<Capture>,
+}
+
+impl Throw {
+    pub fn handle(
+        &mut self,
+        label: &str,
+        emu: &mut Emulator,
+        choices: &mut crate::turn::Choices,
+        deadline: u64,
+        trace: &mut Trace,
+    ) -> Result<()> {
+        match label {
+            "CheckCriticalCapture" => {
+                let value = emu.byte("wFinalCatchRate")?;
+                trace.log.push_str(&format!(
+                    "Catch rate: {value}, base {}, time {}, environment {}, battle type {}, turn {}\n",
+                    emu.byte("wEnemyMonCatchRate")?, emu.byte("wTimeOfDay")?,
+                    emu.byte("wEnvironment")?, emu.byte("wBattleType")?, emu.byte("wTotalBattleTurns")?,
+                ));
+                self.rate = Some(value);
+                self.capture = Some(crate::Capture::start(
+                    emu,
+                    deadline,
+                    trace,
+                    choices.critical_capture.pop_front(),
+                )?);
+            }
+            "GetPokeBallWobble.Function" => {
+                let record = self.capture.as_mut().context("unexpected ball animation")?;
+                if emu.byte("wThrownBallWobbleCount")? & 0x10 != 0 {
+                    record.critical = true;
+                    trace.log.push_str("Critical capture selected\n");
+                }
+                emu.gb.step();
+            }
+            "GetPokeBallWobble.checkwobble" => {
+                self.capture
+                    .as_mut()
+                    .context("unexpected ball shake")?
+                    .shake(emu, deadline, trace, choices.shakes.pop_front())?;
+            }
+
+            _ => unreachable!(),
+        }
+        Ok(())
+    }
 }

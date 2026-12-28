@@ -160,6 +160,28 @@ The test stops before the game loads a map.
 | [Item transfers](../tests/battles/exit/restoration.rs) | Thief can put a wild item into the last available Bag slot. A full pocket prevents the transfer. | [Game change log](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/CHANGELOG.md#L244), [Thief](https://bulbapedia.bulbagarden.net/wiki/Thief_(move)) |
 | [Item restoration](../tests/battles/exit/restoration.rs) | A lost Metal Coat returns. A berry that the holder ate stays absent. | [Item backup](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/home/battle.asm#L287-L323), [berry rule](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L3156-L3174) |
 
+## Special wild battles
+
+| Tests | Expected result | Reference |
+| --- | --- | --- |
+| [Escape rolls](../tests/battles/wild/speed.rs) | A roll at the limit succeeds. The next consecutive attempt adds 30. | [Crystal escape code](https://github.com/pret/pokecrystal/blob/master/engine/battle/core.asm#L3590-L3648) |
+| [Roaming opponents](../tests/battles/wild/roaming.rs) | A trap or sleep can prevent escape. Damage remains after escape. | [Roaming Pokémon](https://bulbapedia.bulbagarden.net/wiki/Roaming_Pok%C3%A9mon#Generation_II) |
+| [Unidentified ghosts](../tests/battles/wild/ghost.rs) | The player cannot attack. A visible Gastly can attack and receive attacks. | [Pokémon Tower](https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_Tower) |
+| [Roar and Teleport](../tests/battles/wild/restrictions.rs) | Roar removes the target. Teleport removes the user. Special battle rules can prevent both effects. | [Roar](https://bulbapedia.bulbagarden.net/wiki/Roar_(move)), [Teleport](https://bulbapedia.bulbagarden.net/wiki/Teleport_(move)), [battle types](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/constants/battle_constants.asm#L151-L155) |
+| [Contest](../tests/battles/contest.rs) | Only one member enters. The Pokédex records both catches. The player keeps one entry. | [Bug-Catching Contest](https://bulbapedia.bulbagarden.net/wiki/Bug-Catching_Contest) |
+| [Safari](../tests/battles/safari.rs) | Bait reduces the rate. A rock increases the rate. The timers change the escape limit. | [Generation I Safari rules](https://bulbapedia.bulbagarden.net/wiki/Kanto_Safari_Zone#Generation_I) |
+
+The [general escape guide](https://bulbapedia.bulbagarden.net/wiki/Escape) includes the current attempt in the bonus.
+The Crystal code adds the bonus after a failure.
+The tests use the Crystal rule.
+For Speed values of 50 and 150, the first limit is 43.
+The second limit is 73.
+
+The [Polished Crystal record](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/core.asm#L8435-L8465) also stores status.
+Bad poison becomes ordinary poison.
+The [game ball table](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/items/poke_balls.asm#L223-L233) gives the Safari Ball a factor of 2.
+The Park Ball has a factor of 1.5.
+
 ## Types, status, and abilities
 
 The [type tests](../tests/battles/type_chart.rs) use the [Generation VI type chart](https://pokemondb.net/type).

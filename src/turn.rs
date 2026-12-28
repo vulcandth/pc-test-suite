@@ -42,9 +42,7 @@ const BAG_HOOKS: &[&str] = &[
     "PartyMenuSelect",
     "BattleMenu_SafariBall.UseItem",
     "BattleMenu_SafariBall.run",
-    "GetPokeBallWobble.Function",
-    "GetPokeBallWobble.checkwobble",
-    "CheckCriticalCapture",
+    "BugContest_SetCaughtContestMon",
 ];
 
 const HOOKS: &[&str] = &[
@@ -54,6 +52,8 @@ const HOOKS: &[&str] = &[
     "ResolveFaints.won",
     "LostBattle",
     "CheckOpponentForfeit",
+    "WildFled_EnemyFled_LinkBattleCanceled",
+    "SetBattleDraw",
     "AIChooseMove",
     "_AIChooseMove.ChooseMove",
     "AI_MaybeSwitch",
@@ -92,6 +92,10 @@ pub(crate) fn execute(
         before.outcome
     );
     choices.check_ranges()?;
+    ensure!(
+        choices.refusals.is_empty() || emu.byte("wBattleType")? != 6,
+        "a contest has no Bag menu"
+    );
     let previous = emu.byte("hBattleTurn")?;
     let player_move = validate(emu, &before, Side::Player, player)?;
     if let Some(action) = choices.retry_run {
@@ -108,9 +112,15 @@ pub(crate) fn execute(
     let mut opponent_action = None;
     emu.set("hBattleTurn", previous)?;
     emu.jump("BattleTurn")?;
-    let item_turn = matches!(player, Action::Item(_)) || !choices.refusals.is_empty();
+    let item_turn =
+        matches!(player, Action::Item(_) | Action::ParkBall) || !choices.refusals.is_empty();
     let menu_hooks = if item_turn { BAG_HOOKS } else { &[] };
-    let labels = HOOKS.iter().chain(menu_hooks).copied();
+    let ball_hooks = if item_turn {
+        crate::capture::HOOKS
+    } else {
+        &[]
+    };
+    let labels = HOOKS.iter().chain(menu_hooks).chain(ball_hooks).copied();
     let mut points = labels
         .clone()
         .map(|label| emu.breakpoint(label))
@@ -124,8 +134,8 @@ pub(crate) fn execute(
     let mut forfeit_prompt = None;
     let mut bag = crate::bag::Menu::default();
     let mut caught = false;
-    let mut catch_rate = None;
-    let mut capture = None;
+    let mut escape = Outcome::Escaped;
+    let mut ball = crate::capture::Throw::default();
     let mut enemy_chosen = false;
     let mut range = None;
     let mut move_chosen = false;
@@ -140,7 +150,7 @@ pub(crate) fn execute(
         }
         if hit == RETURN && emu.byte("wBattleMode")? == 1 && emu.byte("wBattleResult")? & 0xf == 2 {
             first.get_or_insert(Side::Player);
-            break Outcome::Escaped;
+            break escape;
         }
         ensure!(
             hit != RETURN,
@@ -154,7 +164,33 @@ pub(crate) fn execute(
             .context("unexpected turn breakpoint")?;
         last = label;
         match label {
+            "BattleTurn" if player == Action::ParkBall && emu.byte("wParkBallsRemaining")? == 0 => {
+                // The next turn checks the number of balls before the first decision.
+                ensure!(
+                    escape != Outcome::OutOfBalls,
+                    "the game continued without Park Balls"
+                );
+                escape = Outcome::OutOfBalls;
+                emu.gb.step();
+            }
             "BattleTurn" => break Outcome::InProgress,
+            "WildFled_EnemyFled_LinkBattleCanceled" => {
+                escape = Outcome::Fled;
+                emu.gb.step();
+            }
+            "SetBattleDraw" => {
+                let player_turn = emu.byte("hBattleTurn")? == 0;
+                let movement = emu.byte(if player_turn {
+                    "wCurPlayerMove"
+                } else {
+                    "wCurEnemyMove"
+                })?;
+                // Roar sends the target away. Teleport removes the user.
+                if player_turn == (movement == Move::ROAR.id()) {
+                    escape = Outcome::Fled;
+                }
+                emu.gb.step();
+            }
             // Stop before reward dialogue or overworld scripts can modify state.
             "WinTrainerBattle" | "ResolveFaints.won" => break Outcome::Won,
             "LostBattle" => {
@@ -180,7 +216,12 @@ pub(crate) fn execute(
                         emu.set("wCurEnemyMoveNum", enemy_move.unwrap_or(0xff))?;
                     }
                     Action::Switch(n) => emu.set("wEnemySwitchTarget", n)?,
-                    Action::Continue | Action::Run | Action::Forfeit | Action::Item(_) => {
+                    Action::Continue
+                    | Action::Run
+                    | Action::Forfeit
+                    | Action::Fight
+                    | Action::ParkBall
+                    | Action::Item(_) => {
                         unreachable!()
                     }
                 }
@@ -242,6 +283,10 @@ pub(crate) fn execute(
                     "unexpected player selection"
                 );
                 player_chosen = true;
+                if player == Action::ParkBall {
+                    emu.jump("BattleMenu_Pack")?;
+                    continue;
+                }
                 if let Action::Item(choice) = player {
                     bag.open(emu, choice, false)?;
                     continue;
@@ -259,41 +304,35 @@ pub(crate) fn execute(
                 }
                 emu.jump("BattleMenu_Fight")?;
             }
-            "CheckCriticalCapture" => {
-                let value = emu.byte("wFinalCatchRate")?;
-                trace.log.push_str(&format!(
-                    "Catch rate: {value}, base {}, time {}, environment {}, battle type {}, turn {}\n",
-                    emu.byte("wEnemyMonCatchRate")?, emu.byte("wTimeOfDay")?,
-                    emu.byte("wEnvironment")?, emu.byte("wBattleType")?, emu.byte("wTotalBattleTurns")?,
-                ));
-                catch_rate = Some(value);
-                capture = Some(crate::Capture::start(
-                    emu,
-                    deadline,
-                    trace,
-                    choices.critical_capture.pop_front(),
-                )?);
+            name if crate::capture::HOOKS.contains(&name) => {
+                ball.handle(name, emu, choices, deadline, trace)?;
             }
-            "GetPokeBallWobble.Function" => {
-                let record = capture.as_mut().context("unexpected ball animation")?;
-                if emu.byte("wThrownBallWobbleCount")? & 0x10 != 0 {
-                    record.critical = true;
-                    trace.log.push_str("Critical capture selected\n");
+            "BugContest_SetCaughtContestMon" => {
+                if emu.byte("wContestMonSpecies")? != 0 {
+                    let replace = choices.contest.pop_front().context(
+                        "choose keep_entry or replace_entry for a second contest capture",
+                    )?;
+                    let yes_no = emu.breakpoint("YesNoBox")?;
+                    let crash = emu.breakpoint("Crash")?;
+                    ensure!(
+                        crate::messages::until(emu, &[yes_no, crash], deadline, trace)? == yes_no,
+                        "game crash before contest choice"
+                    );
+                    trace.checkpoint(emu, "contest-offer.png");
+                    trace
+                        .log
+                        .push_str(&format!("Replace contest entry: {replace}\n"));
+                    emu.ret(u8::from(replace), if replace { 0 } else { 0x10 })?;
+                } else {
+                    emu.gb.step();
                 }
-                emu.gb.step();
-            }
-            "GetPokeBallWobble.checkwobble" => {
-                capture.as_mut().context("unexpected ball shake")?.shake(
-                    emu,
-                    deadline,
-                    trace,
-                    choices.shakes.pop_front(),
-                )?;
             }
             "BattlePack" => bag.select_item(emu)?,
             "PartyMenuSelect" => bag.open_party(emu)?,
             "BattleMenu_SafariBall.UseItem" => {
-                bag.accepted()?;
+                if player != Action::ParkBall {
+                    bag.accepted()?;
+                }
                 emu.gb.step();
             }
             "BattleMenu_SafariBall.run" => {
@@ -415,15 +454,18 @@ pub(crate) fn execute(
         "turn did not reach both actions and residual effects"
     );
     ensure!(
-        after.turns == before.turns.saturating_add(1),
+        after.turns
+            == before
+                .turns
+                .saturating_add(if outcome == Outcome::OutOfBalls { 2 } else { 1 }),
         "unexpected engine turn count {}",
         after.turns
     );
     Ok(Turn {
         opponent_action,
         before,
-        catch_rate,
-        capture,
+        catch_rate: ball.rate,
+        capture: ball.capture,
         messages: trace.messages.clone(),
         after_first: after_first.unwrap_or(after),
         before_residual: before_residual.unwrap_or(after),

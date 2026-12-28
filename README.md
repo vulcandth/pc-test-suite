@@ -108,6 +108,9 @@ For platform information, refer to the [game installation instructions](https://
 | `cargo battle level::` | Check experience, effort values, and new moves. |
 | `cargo battle exit::` | Check forfeits, party data, and rewards. |
 | `cargo battle wild::` | Check wild battles and escape. |
+| `cargo battle wild::roaming::` | Check escape decisions and the saved HP and status. |
+| `cargo battle contest::` | Check Park Balls and the contest entry. |
+| `cargo battle safari::` | Check Safari Balls, bait, rocks, and escape. |
 | `cargo battle bag::potion::` | Check the use of a Potion. |
 | `cargo battle capture::` | Check ball throws, captures, and PC boxes. |
 | `cargo battle capture::critical::` | Check the critical capture limits and the Catch Charm. |
@@ -200,6 +203,8 @@ An emulator error during battle setup or a turn also starts this procedure.
 | `before.png`, `after-first.png`, `before-residual.png` | The display at the start of the turn, after the first action, and before the final effects. |
 | `before-evolution.png`, `evolution.png` | The display before the evolution check and the last message image before the name change. |
 | `switch-offer.png` | The display when the trainer offers a switch. |
+| `contest-offer.png` | The display when the player can change the contest entry. |
+| `fled.png`, `out-of-balls.png` | The display before battle exit when the target leaves or the contest balls are empty. |
 | `victory.png`, `loss.png`, `capture.png`, `escape.png` | The display before `finish` completes the battle. |
 
 The test software saves only the images that are available.

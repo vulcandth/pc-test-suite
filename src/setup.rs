@@ -10,6 +10,37 @@ use vibe_emu_core::{
 pub(crate) enum Encounter {
     Trainer(crate::Trainer),
     Wild(WildLocation),
+    Special(WildKind),
+    Contest(u8),
+    Safari(u8),
+}
+
+impl Encounter {
+    pub(crate) fn is_wild(self) -> bool {
+        !matches!(self, Self::Trainer(_))
+    }
+
+    // The values correspond to wBattleType in constants/battle_constants.asm.
+    pub(crate) fn battle_type(self) -> u8 {
+        match self {
+            Self::Trainer(_) => 0,
+            Self::Wild(WildLocation::Fishing) => 3,
+            Self::Wild(_) => 0,
+            Self::Special(kind) => kind as u8,
+            Self::Contest(_) => 6,
+            Self::Safari(_) => 7,
+        }
+    }
+}
+
+/// Select a wild battle type that has special rules for attacks, capture, or escape.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(u8)]
+pub enum WildKind {
+    Roaming = 5,
+    Ghost = 8,
+    Trap = 11,
+    Legendary = 14,
 }
 
 /// Select the conditions of a wild encounter.
@@ -29,6 +60,7 @@ pub(crate) struct Settings<'a> {
     pub encounter: Encounter,
     pub bag: &'a [(crate::Item, u8)],
     pub collection: &'a crate::capture::Collection,
+    pub entry: Option<&'a Mon>,
 }
 
 pub(crate) fn initialize(
@@ -45,6 +77,7 @@ pub(crate) fn initialize(
         encounter,
         bag,
         collection,
+        entry,
     } = settings;
     // The game initializes the hardware and the stack before the title sequence.
     emu.run_to("CrystalIntroSequence", 600)?;
@@ -61,7 +94,7 @@ pub(crate) fn initialize(
     emu.write("wPlayerID", &[0x12, 0x34])?;
     // The character map uses @ as the terminator for the name PC.
     emu.write("wPlayerName", &[0x8f, 0x82, 0x53])?;
-    if matches!(encounter, Encounter::Wild(_)) {
+    if encounter.is_wild() {
         // A blank cartridge has no free box slots until the game creates them.
         emu.set("wCurBox", 0)?;
         emu.call("InitializeBoxes")?;
@@ -75,9 +108,22 @@ pub(crate) fn initialize(
         if rules.format == crate::BattleFormat::Inverse {
             10
         } else {
-            0
+            encounter.battle_type()
         },
     )?;
+    match encounter {
+        Encounter::Contest(balls) => {
+            emu.set("wParkBallsRemaining", balls)?;
+            if let Some(member) = entry {
+                populate(emu, "wContestMon", member)?;
+                crate::capture::register(emu, member.species, member.form)?;
+            } else {
+                emu.set("wContestMonSpecies", 0)?;
+            }
+        }
+        Encounter::Safari(balls) => emu.set("wSafariBallsRemaining", balls)?,
+        _ => {}
+    }
     if let Encounter::Trainer(class) = encounter {
         emu.set("wBattleScriptFlags", 0x81)?; // Script_loadtrainer
         emu.set("wBattleMode", 2)?;
@@ -124,7 +170,12 @@ pub(crate) fn initialize(
     emu.set("wCurDay", rules.day as u8)?;
     emu.set("wOvercastRandomDay", rules.day as u8)?;
     collection.prepare(emu)?;
-    if let Encounter::Wild(location) = encounter {
+    if encounter.is_wild() {
+        let location = if let Encounter::Wild(location) = encounter {
+            location
+        } else {
+            WildLocation::Land
+        };
         // The route and cave values come from constants/map_data_constants.asm.
         if rules.map.is_none() {
             emu.set(
@@ -133,20 +184,26 @@ pub(crate) fn initialize(
             )?;
         }
         match location {
-            WildLocation::Land => (),
+            WildLocation::Land | WildLocation::Fishing => (),
             WildLocation::Cave => ensure!(
                 emu.byte("wEnvironment")? == 5,
                 "the selected map is not a cave"
             ),
-            WildLocation::Fishing => emu.set("wBattleType", 3)?,
             WildLocation::Surf => emu.set("wPlayerState", 4)?,
+        }
+        if encounter == Encounter::Special(WildKind::Roaming) {
+            prepare_roamer(emu, rules.map.unwrap_or(crate::map::ROUTE_42))?;
         }
         wild_opponent(emu)?;
         emu.call("LoadTileMapToTempTileMap")?;
     }
     emu.write("wRNGState", &seed.to_be_bytes())?;
     emu.begin("DoBattle")?;
-    let turn = emu.breakpoint("BattleTurn")?;
+    let turn = emu.breakpoint(if matches!(encounter, Encounter::Safari(_)) {
+        "SafariBattleTurn"
+    } else {
+        "BattleTurn"
+    })?;
     let crash = emu.breakpoint("Crash")?;
     let deadline = emu.gb.elapsed_dots() + 1800 * crate::emulator::FRAME;
     let hit = crate::messages::until(emu, &[turn, crash], deadline, trace)?;
@@ -155,6 +212,26 @@ pub(crate) fn initialize(
         "game crash before turn 1 at {}",
         emu.location()
     );
+    Ok(())
+}
+
+// The first slot represents the specified target. The game uses one byte for its HP.
+fn prepare_roamer(emu: &mut Emulator, location: crate::Map) -> Result<()> {
+    for label in ["Species", "Level", "Form", "Personality", "Status"] {
+        emu.set(
+            &format!("wRoamMon1{label}"),
+            emu.byte(&format!("wOTPartyMon1{label}"))?,
+        )?;
+    }
+    emu.write("wRoamMon1DVs", &emu.read::<3>("wOTPartyMon1DVs")?)?;
+    emu.set(
+        "wRoamMon1HP",
+        u8::try_from(emu.word("wOTPartyMon1HP")?)
+            .context("a roaming opponent needs at most 255 HP")?,
+    )?;
+    emu.write("wRoamMon1MapGroup", &location.id().to_be_bytes())?;
+    emu.write("wRoamMon2MapGroup", &[255; 2])?;
+    emu.write("wRoamMon3MapGroup", &[255; 2])?;
     Ok(())
 }
 
@@ -222,7 +299,9 @@ fn populate(emu: &mut Emulator, slot: &str, mon: &Mon) -> Result<()> {
     emu.set(&format!("{slot}Species"), species)?;
     emu.set(&format!("{slot}Item"), mon.item.id())?;
     emu.write(&format!("{slot}ID"), &emu.read::<2>("wPlayerID")?)?;
-    emu.write(&format!("{slot}OT"), &emu.read::<8>("wPlayerName")?)?;
+    if slot != "wContestMon" {
+        emu.write(&format!("{slot}OT"), &emu.read::<8>("wPlayerName")?)?;
+    }
     emu.set(&format!("{slot}Level"), mon.level)?;
     emu.set(&format!("{slot}Happiness"), mon.happiness)?;
     emu.set(&format!("{slot}Status"), mon.status.encode()?)?;
@@ -257,11 +336,13 @@ fn populate(emu: &mut Emulator, slot: &str, mon: &Mon) -> Result<()> {
 
     // Use the game routines for names, experience, and stats.
     // The game uses the form, nature, and effort values for the calculation.
-    emu.call("GetPartyPokemonName")?;
-    emu.write(
-        &format!("{slot}Nickname"),
-        &emu.read::<11>("wStringBuffer1")?,
-    )?;
+    if slot != "wContestMon" {
+        emu.call("GetPartyPokemonName")?;
+        emu.write(
+            &format!("{slot}Nickname"),
+            &emu.read::<11>("wStringBuffer1")?,
+        )?;
+    }
     let minimum = experience_at(emu, mon.level)?;
     let experience = if let Some(points) = mon.xp_to_next {
         let next = experience_at(emu, mon.level + 1)?;

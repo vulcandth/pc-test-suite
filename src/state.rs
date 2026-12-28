@@ -53,7 +53,12 @@ pub enum Outcome {
     InProgress,
     Won,
     Lost,
+    /// The player left the battle.
     Escaped,
+    /// The wild target left the battle.
+    Fled,
+    /// The game ended the contest encounter after the last Park Ball.
+    OutOfBalls,
     Caught,
 }
 

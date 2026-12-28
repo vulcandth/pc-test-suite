@@ -20,7 +20,10 @@ mod team;
 mod turn;
 
 pub use bag::{ItemUse, use_item};
-pub use battle::{Battle, BattleBuilder, BattleStyle, Evolution, TimeOfDay};
+pub use battle::{
+    Battle, BattleBuilder, BattleStyle, Evolution, Roamer, SafariAction, SafariBattle, SafariState,
+    SafariTurn, TimeOfDay,
+};
 pub use capture::{Capture, Registration};
 pub use dex::{
     Ability, Item, Map, Move, Nature, Species, Trainer, Type, ability, item, map, moves, nature,
@@ -41,7 +44,7 @@ pub use emulator::Emulator;
 pub use messages::Messages;
 pub use rom::{Rom, Symbol};
 pub use rules::{BattleFormat, Effort, Experience, Forecast, Weekday};
-pub use setup::WildLocation;
+pub use setup::{WildKind, WildLocation};
 pub use state::{Active, Member, Outcome, Side, Stat, State, Weather};
 pub use team::{Mon, Status, Team, mon};
 pub use turn::{Action, Turn, switch};
@@ -50,13 +53,15 @@ pub use turn::{Action, Turn, switch};
 pub mod prelude {
     pub use crate::{
         Ability, Action,
-        Action::{Auto, Continue, Forfeit, Run},
+        Action::{Auto, Continue, Fight, Forfeit, ParkBall, Run},
         Battle, BattleFormat, BattleStyle, Capture, Effort, Evolution, Experience, Forecast, Item,
-        ItemUse, Map, Messages, Mon, Move, Outcome, Registration, Result, Side,
+        ItemUse, Map, Messages, Mon, Move, Outcome, Registration, Result, Roamer, SafariAction,
+        SafariBattle, SafariState, SafariTurn, Side,
         Side::{Opponent, Player},
         Species, Stat,
         Stat::*,
-        Status, TimeOfDay, Trainer, Weather, Weekday, WildLocation, ability, form, item, map, mon,
+        Status, TimeOfDay, Trainer, Weather, Weekday, WildKind, WildLocation, ability, form, item,
+        map, mon,
         moves::*,
         nature,
         species::*,

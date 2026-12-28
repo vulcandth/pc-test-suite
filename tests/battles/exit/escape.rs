@@ -86,10 +86,10 @@ fn teleport_cannot_escape_a_trainer() -> Result<()> {
 }
 
 #[test]
-fn roar_ends_a_wild_battle() -> Result<()> {
+fn roar_makes_the_wild_target_flee() -> Result<()> {
     let mut b = wild(mon(EEVEE, [ROAR]))?;
     b.turn(ROAR, SPLASH)?;
-    assert_eq!(b.state().outcome, Outcome::Escaped);
+    assert_eq!(b.state().outcome, Outcome::Fled);
     Ok(())
 }
 
