@@ -221,7 +221,8 @@ impl Active {
             encore_turns: byte("EncoreCount")? & 15,
             disable_turns: byte("DisableCount")? & 15,
             perish_count: byte("PerishCount")?,
-            wrap_turns: byte("WrapCount")?,
+            // The next bit tracks Binding Band at the time the move hit.
+            wrap_turns: byte("WrapCount")? & 7,
             turns_taken: byte("TurnsTaken")?,
             substatus: emu.read(&format!("{prefix}SubStatus1"))?,
             stages: stages.map(|v| v as i8 - 7),

@@ -38,6 +38,9 @@ jobs:
           JOBS=$(nproc) bash scripts/build-rom.sh
           cargo run --locked --bin sync_ids -- .local/polishedcrystal --check
 
+      - name: Verify one full turn before running the suite
+        run: cargo battle actions::tackle_damages_the_target -- --exact
+
       - name: Run battles in vibe-emu-core
         run: cargo battle
 

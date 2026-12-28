@@ -52,12 +52,14 @@ fn parse_symbols(input: &str) -> Result<HashMap<String, Symbol>> {
         }
         let mut words = line.split_whitespace();
         let invalid = || format!("invalid .sym line {}: {line}", i + 1);
-        let (b, a) = words
-            .next()
-            .unwrap()
-            .split_once(':')
-            .with_context(invalid)?;
+        let value = words.next().unwrap();
         let name = words.next().with_context(invalid)?;
+        let Some((b, a)) = value.split_once(':') else {
+            // RGBDS also emits exported constants (value name). They do
+            // not refer to memory and must never become breakpoints.
+            u32::from_str_radix(value, 16).with_context(invalid)?;
+            continue;
+        };
         let symbol = Symbol {
             bank: u16::from_str_radix(b, 16).with_context(invalid)?,
             address: u16::from_str_radix(a, 16).with_context(invalid)?,
@@ -257,6 +259,15 @@ mod tests {
             map["Battle.loop"].breakpoint().unwrap(),
             map["B"].breakpoint().unwrap()
         );
+    }
+
+    #[test]
+    fn exported_constants_are_not_memory_addresses() {
+        let map =
+            parse_symbols("00:1111 Move\n00 SCENE_AZALEATOWN_NOOP\nffffffff Negative").unwrap();
+        assert_eq!(map.len(), 1);
+        assert_eq!(map["Move"].address, 0x1111);
+        assert!(parse_symbols("00:1111 Move\ngarbage Name").is_err());
     }
 
     #[test]
