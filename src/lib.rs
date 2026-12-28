@@ -3,11 +3,13 @@
 
 pub use anyhow::Result;
 
+mod ai;
 mod artifacts;
 mod bag;
 mod battle;
 pub mod dex;
 mod emulator;
+mod learn;
 mod messages;
 mod rom;
 mod setup;
@@ -16,9 +18,10 @@ mod team;
 mod turn;
 
 pub use bag::{ItemUse, use_item};
-pub use battle::{Battle, BattleBuilder, Evolution, TimeOfDay};
+pub use battle::{Battle, BattleBuilder, BattleStyle, Evolution, TimeOfDay};
 pub use dex::{
-    Ability, Item, Move, Nature, Species, Type, ability, item, moves, nature, species, types,
+    Ability, Item, Move, Nature, Species, Trainer, Type, ability, item, moves, nature, species,
+    trainer, types,
 };
 /// The values for regional forms come from the game constants.
 pub mod form {
@@ -43,15 +46,15 @@ pub use turn::{Action, Turn, switch};
 pub mod prelude {
     pub use crate::{
         Ability, Action,
-        Action::{Continue, Run},
-        Battle, Evolution, Item, ItemUse, Messages, Mon, Move, Outcome, Result, Side,
+        Action::{Auto, Continue, Forfeit, Run},
+        Battle, BattleStyle, Evolution, Item, ItemUse, Messages, Mon, Move, Outcome, Result, Side,
         Side::{Opponent, Player},
-        Stat,
+        Species, Stat,
         Stat::*,
-        Status, TimeOfDay, Weather, WildLocation, ability, form, item, mon,
+        Status, TimeOfDay, Trainer, Weather, WildLocation, ability, form, item, mon,
         moves::*,
         nature,
         species::*,
-        switch, types, use_item,
+        switch, trainer, types, use_item,
     };
 }

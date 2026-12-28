@@ -8,7 +8,7 @@ use vibe_emu_core::{
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Encounter {
-    Trainer,
+    Trainer(crate::Trainer),
     Wild(WildLocation),
 }
 
@@ -25,6 +25,7 @@ pub(crate) struct Settings<'a> {
     pub seed: u32,
     pub evolution: Option<Evolution>,
     pub time: TimeOfDay,
+    pub style: crate::BattleStyle,
     pub encounter: Encounter,
     pub bag: &'a [(crate::Item, u8)],
     pub caught_before: bool,
@@ -40,6 +41,7 @@ pub(crate) fn initialize(
         seed,
         evolution,
         time,
+        style,
         encounter,
         bag,
         caught_before,
@@ -47,7 +49,7 @@ pub(crate) fn initialize(
     // The game initializes the hardware and the stack before the title sequence.
     emu.run_to("CrystalIntroSequence", 600)?;
     emu.set("wOptions1", 0x0f)?; // instant text, A/B autoscroll, battle scene off
-    emu.set("wOptions2", 0)?; // Set battle style
+    emu.set("wOptions2", style as u8)?;
     emu.set("wOptions3", 4)?; // no nickname prompt after a capture
     emu.set("wInitialOptions", 0x83)?; // natures, abilities, physical/special split
     // Bits 0 and 1 select the modern EV limit. Bit 2 stops experience gain.
@@ -66,11 +68,12 @@ pub(crate) fn initialize(
     emu.call("ClearBattleRAM")?;
     crate::bag::prepare(emu, bag)?;
     emu.set("wBattleType", 0)?;
-    if encounter == Encounter::Trainer {
+    if let Encounter::Trainer(class) = encounter {
+        emu.set("wBattleScriptFlags", 0x81)?; // Script_loadtrainer
         emu.set("wBattleMode", 2)?;
-        emu.set("wOtherTrainerClass", 33)?; // Youngster
+        emu.set("wOtherTrainerClass", class.id())?;
         emu.set("wOtherTrainerID", 1)?;
-        emu.set("wTrainerClass", 33)?;
+        emu.set("wTrainerClass", class.id())?;
         emu.set("wCurOTMon", 0xff)?;
         emu.call("GetTrainerAttributes")?;
     }
@@ -83,7 +86,7 @@ pub(crate) fn initialize(
                 .with_context(|| format!("setting up {slot} ({:?})", mon.species))?;
         }
     }
-    if encounter == Encounter::Trainer {
+    if matches!(encounter, Encounter::Trainer(_)) {
         // The usual trainer loader uses the level of the last opponent for the prize.
         let last = teams[1].0.last().context("trainer has no party")?;
         emu.set("wCurPartyLevel", last.level)?;
@@ -254,10 +257,7 @@ fn populate(emu: &mut Emulator, slot: &str, mon: &Mon) -> Result<()> {
     emu.call("CalcPkmnStats")?;
     let max_hp = emu.word(&max)?;
     let hp = mon.hp.unwrap_or(max_hp);
-    ensure!(
-        (1..=max_hp).contains(&hp),
-        "starting HP {hp} outside 1..={max_hp}"
-    );
+    ensure!(hp <= max_hp, "starting HP {hp} exceeds {max_hp}");
     emu.write(&format!("{slot}HP"), &hp.to_be_bytes())?;
     Ok(())
 }

@@ -9,6 +9,8 @@ The first snapshot includes the effects of the abilities that operate at entry.
 A team can be one `Mon`, an array, or a vector.
 A team has one to six members.
 The first slot is 1.
+The first member must have at least 1 HP.
+Use `.hp(0)` for a reserve that has fainted.
 Each member has one to four different moves.
 The test software permits a move that the species cannot usually learn.
 
@@ -35,6 +37,69 @@ For example, `item::LEFTOVERS` specifies the held item Leftovers.
 The order for DVs and EVs is HP, Attack, Defense, Speed, Special Attack, and Special Defense.
 The limit is 252 EVs for one stat and 510 EVs for the member.
 The ability must be available for the species and form.
+
+## Opponent decisions
+
+Specify a move or a switch for a fixed opponent action.
+Use `Auto` to let the game select the action.
+This option applies to one turn.
+Use `b.trainer_items()?` to check the two item slots of a trainer.
+
+```rust
+let mut b = Battle::builder(
+    mon(MEW, [SPLASH]),
+    mon(EEVEE, [DRAGON_RAGE]).hp(1),
+)
+.trainer(trainer::FALKNER)
+.start()?;
+
+let t = b.turn(SPLASH, Auto)?;
+assert_eq!(t.opponent_action, Some(use_item(item::SUPER_POTION).into()));
+assert_eq!(b.trainer_items()?, [item::NO_ITEM; 2]);
+```
+
+The default trainer class is `trainer::YOUNGSTER`.
+The class sets the trainer items, decision rules, and prize rate.
+The test specifies the team.
+The [trainer tests](../tests/battles/ai.rs) also check move restrictions, status conditions, and switches.
+
+Use `ai_move_rolls` to control the final choice between available moves.
+The game uses the low two bits of the byte to select a candidate.
+A rejected candidate requires another roll.
+Use `ai_switch_rolls` for a voluntary trainer switch.
+These controls apply only to `Auto`.
+An unused value causes an error.
+
+```rust
+let mut b = Battle::wild(mon(MEW, [SPLASH]), mon(EEVEE, [TACKLE, LEER]))?;
+let t = b.ai_move_rolls([3, 1]).turn(SPLASH, Auto)?;
+assert_eq!(t.opponent_action, Some(LEER.into()));
+```
+
+The first roll selects an empty slot.
+The second roll selects Leer.
+
+## Switch offers
+
+Use `.style(BattleStyle::Switch)` or `.style(BattleStyle::Predict)` before `.start()`.
+The default is `BattleStyle::Set`.
+Only Switch gives the name of the next opponent in the prompt.
+The [style tests](../tests/battles/switches/style.rs) show each option.
+
+```rust
+let mut b = Battle::builder(
+    [mon(MEW, [QUICK_ATTACK]), mon(EEVEE, [TACKLE])],
+    [mon(MAGIKARP, [SPLASH]).hp(1), mon(SNORLAX, [SPLASH])],
+)
+.style(BattleStyle::Predict)
+.start()?;
+b.switch_on_offer(2).turn(QUICK_ATTACK, SPLASH)?;
+assert_eq!(b.player().slot, 2);
+```
+
+Use `b.decline_switch()` to require a prompt and answer No.
+If you omit the choice, the test software answers No to a switch offer.
+Use `send_in` for a required replacement.
 
 ## Ability tests
 
@@ -103,7 +168,21 @@ assert_eq!(t.after.outcome, Outcome::Escaped);
 The `Run` action is available to the player in a wild battle.
 A successful attempt ends the battle before the opponent can attack.
 A failed Speed check gives the opponent an action.
+Use `b.expect_run_refusal().turn(SPLASH, TACKLE)?;` if a trap must prevent escape.
+The game must permit a new choice in the same turn.
 Refer to [the wild battle tests](../tests/battles/wild.rs).
+
+## Battle results
+
+Use `b.turn(Forfeit, TACKLE)?;` to confirm a trainer battle forfeit.
+Use `b.decline_forfeit().turn(SPLASH, TACKLE)?;` to answer No and continue.
+The [forfeit tests](../tests/battles/exit/forfeit.rs) check the prompt and both answers.
+
+Use `b.finish()?;` once after a win, loss, capture, or escape.
+This call completes the battle.
+It stops before the game loads a map or starts the blackout script.
+Examine the final party with `b.party(Player, 1)?`.
+The last turn keeps its original snapshots.
 
 ## Held items
 
@@ -208,6 +287,7 @@ The snapshots stay the same after subsequent turns.
 | --- | --- |
 | `t.number` | The turn number. The first turn is 1. |
 | `t.first` | The side that acts first. |
+| `t.opponent_action` | The opponent decision before the first action. An early exit can give `None`. |
 | `t.catch_rate` | The modified rate before the capture checks. If the game skips these checks, the value is `None`. |
 | `t.before` | The state before either action. |
 | `t.after_first` | The state before the second action. |
@@ -282,7 +362,8 @@ Use `b.experience(Player, 1)?` to get the XP of a party member.
 
 ### Rewards and effort values
 
-Use the `evolution` option to enable experience points and effort values.
+Use the `evolution` option to enable experience points.
+A member can get effort values when experience points are off.
 The [training tests](../tests/battles/items/power_bracer.rs) use Magikarp for the basic yield of one Speed effort value.
 The [prize tests](../tests/battles/items/amulet_coin.rs) compare wallet amounts before and after a victory.
 
@@ -292,6 +373,27 @@ The [prize tests](../tests/battles/items/amulet_coin.rs) compare wallet amounts 
 | `b.happiness(Player, 1)?` | Friendship of the first member |
 | `b.evs(Player, 1)?` | Effort values in the same order as `mon(...).evs(...)` |
 | `b.money()?` | Wallet amount |
+
+### New moves
+
+The game puts a new move into the first empty slot.
+If all four slots contain moves, specify the old move and the new move.
+
+```rust
+let player = mon(SQUIRTLE, [QUICK_ATTACK, LEER, TACKLE, SPLASH])
+    .level(6)
+    .xp_to_next(1);
+let mut b = Battle::builder(player, mon(MAGIKARP, [SPLASH]).level(5).hp(1))
+    .evolution(Evolution::AfterBattle)
+    .start()?;
+b.replace_move(TACKLE, WATER_GUN).turn(QUICK_ATTACK, SPLASH)?;
+assert_eq!(b.party(Player, 1)?.moves[2], WATER_GUN);
+```
+
+Use `b.decline_move(WATER_GUN)` to keep the four moves.
+For two prompts, specify both choices in order.
+The game must offer the specified move.
+Refer to the [level tests](../tests/battles/level/moves.rs).
 
 ## Message tests
 
@@ -381,9 +483,9 @@ Refer to the [Thunder Wave tests](../tests/battles/moves/thunder_wave.rs) for th
 
 ## Limits
 
-The test software supplies the menu selections and the opponent actions.
+The test software supplies the menu selections.
 The tests select the item and the party slot without manual cursor movement.
-They do not check the trainer decision logic, the pocket display, or map events.
-The game uses the Set battle style, abilities, natures, and separate physical and special moves.
+They do not check the pocket display or map events.
+The default game options include abilities, natures, and separate physical and special moves.
 The test software sets automatic text advance and stops battle scene animations.
 An error stops the battle. Start a new battle after an error.

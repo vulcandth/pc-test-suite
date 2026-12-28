@@ -17,6 +17,19 @@ pub enum Evolution {
     DuringBattle,
 }
 
+/// Select the prompt when a trainer sends the next member into battle.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+#[repr(u8)]
+pub enum BattleStyle {
+    /// The game does not offer a switch.
+    #[default]
+    Set = 0,
+    /// The prompt gives the name of the next opponent.
+    Switch = 1 << 6,
+    /// The prompt does not give the name of the next opponent.
+    Predict = 1 << 7,
+}
+
 /// The game uses this value for time limits on evolution.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(u8)]
@@ -37,6 +50,7 @@ pub struct BattleBuilder {
     frame_budget: u32,
     evolution: Option<Evolution>,
     time: TimeOfDay,
+    style: BattleStyle,
     encounter: setup::Encounter,
     caught_before: bool,
     rom: Option<Arc<Rom>>,
@@ -47,6 +61,18 @@ impl BattleBuilder {
     /// Enable experience points. Select when the game can check for evolution.
     pub fn evolution(mut self, timing: Evolution) -> Self {
         self.evolution = Some(timing);
+        self
+    }
+
+    /// Set the battle style for trainer replacements.
+    pub fn style(mut self, style: BattleStyle) -> Self {
+        self.style = style;
+        self
+    }
+
+    /// Select a trainer class for its decisions, items, and prize. The default is Youngster.
+    pub fn trainer(mut self, class: crate::Trainer) -> Self {
+        self.encounter = setup::Encounter::Trainer(class);
         self
     }
 
@@ -129,8 +155,8 @@ impl BattleBuilder {
             self.seed, self.teams[0], self.teams[1]
         ));
         trace.log.push_str(&format!(
-            "Encounter: {:?}\nEvolution: {:?}\nTime: {:?}\n",
-            self.encounter, self.evolution, self.time
+            "Encounter: {:?}\nStyle: {:?}\nEvolution: {:?}\nTime: {:?}\n",
+            self.encounter, self.style, self.evolution, self.time
         ));
         trace.log.push_str(&format!(
             "Bag: {:?}\nCaught before: {}\n",
@@ -143,6 +169,7 @@ impl BattleBuilder {
                 seed: self.seed,
                 evolution: self.evolution,
                 time: self.time,
+                style: self.style,
                 encounter: self.encounter,
                 bag: &self.bag,
                 caught_before: self.caught_before,
@@ -193,7 +220,8 @@ impl Battle {
             frame_budget: 1800,
             evolution: None,
             time: TimeOfDay::Morning,
-            encounter: setup::Encounter::Trainer,
+            style: BattleStyle::Set,
+            encounter: setup::Encounter::Trainer(crate::trainer::YOUNGSTER),
             caught_before: false,
             rom: None,
             artifacts: env::var_os("PC_ARTIFACTS")
@@ -310,6 +338,36 @@ impl Battle {
         self
     }
 
+    /// Supply random bytes for the opponent's move selection with `Auto`.
+    /// The game can reject a roll if the move is unavailable.
+    pub fn ai_move_rolls(&mut self, bytes: impl IntoIterator<Item = u8>) -> &mut Self {
+        self.choices.ai_moves.extend(bytes);
+        self
+    }
+
+    /// Supply a random byte for each optional trainer switch.
+    pub fn ai_switch_rolls(&mut self, bytes: impl IntoIterator<Item = u8>) -> &mut Self {
+        self.choices.ai_switches.extend(bytes);
+        self
+    }
+
+    /// Read the two items available to the trainer.
+    pub fn trainer_items(&self) -> Result<[crate::Item; 2]> {
+        crate::ai::items(&self.emu)
+    }
+
+    /// Select Run in a wild battle. The game must permit another choice in the same turn.
+    pub fn expect_run_refusal(&mut self) -> &mut Self {
+        self.choices.retry_run = Some(Action::Run);
+        self
+    }
+
+    /// Select Run in a trainer battle. Answer No before the next action.
+    pub fn decline_forfeit(&mut self) -> &mut Self {
+        self.choices.retry_run = Some(Action::Forfeit);
+        self
+    }
+
     /// Try an item before the turn. The game must refuse it and keep the quantity.
     pub fn expect_refusal(&mut self, selection: crate::ItemUse) -> &mut Self {
         self.choices.refusals.push_back(selection);
@@ -327,6 +385,36 @@ impl Battle {
     /// Each call supplies one choice. The game must use all choices in this turn.
     pub fn choose_move(&mut self, movement: crate::Move) -> &mut Self {
         self.choices.menu_moves.push_back(movement);
+        self
+    }
+
+    /// Replace one move when the game offers a fifth move.
+    pub fn replace_move(&mut self, old: crate::Move, new_move: crate::Move) -> &mut Self {
+        self.choices.learning.push_back(crate::learn::Choice {
+            new_move,
+            replace: Some(old),
+        });
+        self
+    }
+
+    /// Decline a fifth move. The game must offer this move in the next turn or battle exit.
+    pub fn decline_move(&mut self, new_move: crate::Move) -> &mut Self {
+        self.choices.learning.push_back(crate::learn::Choice {
+            new_move,
+            replace: None,
+        });
+        self
+    }
+
+    /// Accept the next switch offer. Give the party slot to send into battle.
+    pub fn switch_on_offer(&mut self, slot: u8) -> &mut Self {
+        self.choices.offers.push_back(Some(slot));
+        self
+    }
+
+    /// Require a switch offer. Keep the active member.
+    pub fn decline_switch(&mut self) -> &mut Self {
+        self.choices.offers.push_back(None);
         self
     }
 
@@ -373,20 +461,29 @@ impl Battle {
         }
     }
 
-    /// Complete the victory sequence, evolution checks, and post-battle abilities after a win.
+    /// Complete the battle and let the game select the applicable post-battle effects.
     /// Use `party` to examine the result. The last turn keeps its original snapshots.
     pub fn finish(&mut self) -> Result<()> {
         ensure!(!self.failed, "cannot continue a failed battle");
         ensure!(!self.finished, "battle exit already complete");
+        let outcome = self.state.outcome;
         ensure!(
-            self.state.outcome == crate::Outcome::Won,
-            "finish requires a victory"
+            outcome != crate::Outcome::InProgress,
+            "the battle is still in progress"
         );
-        self.trace.log.push_str("Finish: victory\n");
+        self.trace.log.push_str(&format!("Finish: {outcome:?}\n"));
         self.trace.start_messages("Finish");
-        self.trace.checkpoint(&self.emu, "victory.png");
+        let image = match outcome {
+            crate::Outcome::Won => "victory.png",
+            crate::Outcome::Caught => "capture.png",
+            crate::Outcome::Escaped => "escape.png",
+            crate::Outcome::Lost => "loss.png",
+            crate::Outcome::InProgress => unreachable!(),
+        };
+        self.trace.checkpoint(&self.emu, image);
         let result = turn::finish(
             &mut self.emu,
+            outcome,
             &mut self.choices,
             self.frame_budget,
             &mut self.trace,

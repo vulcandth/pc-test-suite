@@ -69,7 +69,12 @@ The tests do not need a boot ROM, a save state, or a change to the game source.
 | [emulator](src/emulator.rs) | The emulator stops at breakpoints in specified banks. It can read RAM, call game routines, and save display images. |
 | [setup](src/setup.rs) | The game initializes the hardware. At `CrystalIntroSequence`, the test software prepares both teams. |
 | [team](src/team.rs) | This module checks the data for each member before the battle. |
-| [turn](src/turn.rs) | The game checks each selection. The test software supplies the actions at the menu and trainer routines. |
+| [turn](src/turn.rs) | The test software starts a turn and records the results. |
+| [actions](src/turn/actions.rs) | The game checks selections and offers switches. |
+| [choices](src/turn/choices.rs) | This module keeps the choices and random values for one turn or the exit. |
+| [AI](src/ai.rs) | This module reads the opponent decision after the game checks the items and switches. |
+| [move menu](src/learn.rs) | The game can replace a move or keep all four moves. |
+| [exit](src/turn/exit.rs) | This module continues to the map script after the battle. |
 | [state](src/state.rs) | This module reads the party records, active members, and field data. |
 | [battle](src/battle.rs) | The `Battle` type gives access to the actions, snapshots, and results. |
 | [messages](src/messages.rs) | This module reads the message text after the game inserts the names and the numbers. |
@@ -82,9 +87,14 @@ The test software then starts `DoBattle`.
 The game uses `CheckLockedIn`, `CheckUsableMove`, and `UserCanSwitch` to check the actions.
 
 The usual stop point is `BattleTurn`, `WinTrainerBattle`, or `LostBattle`.
-A wild victory stops at `ResolveFaints.won`. Escape stops at the return from `DoBattle`.
-After a victory, `finish` continues until `DoBattle` returns.
-Then it calls `ExitBattle`. This routine includes item restoration and the evolution check.
+A wild victory stops at `ResolveFaints.won`.
+After an escape or a capture, `DoBattle` returns.
+For a win or a loss, `finish` continues until `DoBattle` returns.
+
+The game then runs `ExitBattle`.
+This routine restores items and checks for evolution if applicable.
+The `Script_reloadmapafterbattle` routine selects the post-battle abilities or the blackout script.
+The test stops before the map change or the blackout script.
 
 The default limit for a turn is 1800 emulator frames.
 For a longer turn, use `.frame_budget(3600)` before `.start()`.

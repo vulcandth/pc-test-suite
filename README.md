@@ -97,6 +97,10 @@ For platform information, refer to the [game installation instructions](https://
 | `cargo battle moves::tackle::` | Select all the Tackle tests. |
 | `cargo battle moves::` | Select the tests in the move modules. |
 | `cargo battle items::leftovers::` | Select the Leftovers tests. |
+| `cargo battle ai::` | Check trainer decisions, items, and switches. |
+| `cargo battle switches::style::` | Check the Set, Switch, and Predict options. |
+| `cargo battle level::` | Check experience, effort values, and new moves. |
+| `cargo battle exit::` | Check forfeits, party data, and rewards. |
 | `cargo battle wild::` | Check wild battles and escape. |
 | `cargo battle bag::potion::` | Check the use of a Potion. |
 | `cargo battle capture::` | Check ball throws and captures. |
@@ -150,6 +154,7 @@ fn switching_clears_an_attack_boost() -> Result<()> {
 
 The first argument of `turn` is the player action.
 The second argument is the opponent action.
+Use `Auto` for this argument to let the [game select the action](docs/tests.md#opponent-decisions).
 The game sets the action order.
 The emulator stops before the next turn or at the battle result.
 
@@ -185,7 +190,8 @@ An emulator error during battle setup or a turn also starts this procedure.
 | `message-01.png` to `message-10.png` | Up to ten recent display images with changes in the text area. |
 | `before.png`, `after-first.png`, `before-residual.png` | The display at the start of the turn, after the first action, and before the final effects. |
 | `before-evolution.png`, `evolution.png` | The display before the evolution check and the last message image before the name change. |
-| `victory.png` | The display before the victory sequence. |
+| `switch-offer.png` | The display when the trainer offers a switch. |
+| `victory.png`, `loss.png`, `capture.png`, `escape.png` | The display before `finish` completes the battle. |
 
 The test software saves only the images that are available.
 It uses a temporary copy of the emulator for `settled.png`.

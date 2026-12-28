@@ -1,6 +1,6 @@
 # Separate regression tests
 
-**69 checks failed on [reference game 8d20fd09](https://github.com/Rangi42/polishedcrystal/commit/8d20fd096ae09a194410e4d2201492b62acdd194).**
+**74 checks failed on [reference game 8d20fd09](https://github.com/Rangi42/polishedcrystal/commit/8d20fd096ae09a194410e4d2201492b62acdd194).**
 Each row in a failure table shows one failed check.
 The **Expected** column gives the rule that the test checks.
 The **Actual** column gives the result from the reference game.
@@ -25,6 +25,8 @@ Results from other builds have a separate label.
 | [Level Ball](#level-ball) | 6 | Two catch rate increases start at higher levels than the reference thresholds. |
 | [Timer Ball](#timer-ball) | 1 | After 82 complete turns the catch rate decreases from 60 to 1. |
 | [Lure Ball](#lure-ball) | 1 | The rod bonus is five times the usual rate. PolishedDex specifies four times. |
+| [Trainer potions](#trainer-potions) | 2 | A trainer restores 50 HP with Super Potion and 200 HP with Hyper Potion. |
+| [Trainer switch choices](#trainer-switch-choices) | 3 | The trainer selects a weak reserve or misses a switch to a better reserve. |
 | [Leech Seed](#leech-seed) | 2 | The recipient gets less HP than the target loses. The game rule needs confirmation. |
 | [Held items after evolution](#held-items-after-evolution) | 24 | The active record or the backup keeps the item. Some items return after victory. |
 
@@ -350,6 +352,63 @@ The intended multiplier needs confirmation.
 The [ball routine](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/items/poke_balls.asm#L296-L303) specifies a multiplier of five.
 [Sun and Moon](https://bulbapedia.bulbagarden.net/wiki/Lure_Ball#Effect) also use five. Sword and Shield use four.
 This difference can be a documentation error.
+
+## Trainer potions
+
+Each [trainer test](../tests/battles/ai/items.rs) starts at 1 HP. The player uses Splash.
+The [item descriptions](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/data/items/descriptions.asm#L440-L448) specify the HP increase for each item.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Falkner uses Super Potion on Eevee. | 61 HP after a 60 HP increase. | 51 HP after a 50 HP increase. | [8d20fd09][game-8d20fd09] <!-- test ai::items::the_super_potion_restores_sixty_hp --> <!-- observed 51, expected 61 --> |
+| Whitney uses Hyper Potion on Snorlax. | 121 HP after a 120 HP increase. | 201 HP after a 200 HP increase. | [8d20fd09][game-8d20fd09] <!-- test ai::items::the_hyper_potion_restores_120_hp --> <!-- observed 201, expected 121 --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| The player uses a [Super Potion](../tests/battles/bag/super_potion.rs) at 10 HP. | The member has 70 HP. |
+| The player uses a [Hyper Potion](../tests/battles/bag/hyper_potion.rs) at 10 HP. | The member has 130 HP. |
+| The opponent uses Max Potion on Snorlax. | Snorlax has full HP. |
+| Falkner and Whitney have a member at full HP. | Each trainer selects Dragon Rage. |
+
+The [trainer decision](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/ai/items.asm#L357-L369) sets the correct increase.
+The [item routine](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/ai/items.asm#L525-L533) then replaces 60 with 50 and 120 with 200.
+
+**Local check**
+
+A test build of [8d20fd09][game-8d20fd09] omitted only the two replacement instructions.
+All 32 selected tests passed on that build.
+The selection included all trainer item tests and the four Bag groups for these medicines.
+
+## Trainer switch choices
+
+The [replacement tests](../tests/battles/ai/switches.rs) give both reserves Tackle.
+The first opponent faints. One reserve resists the attack. The other reserve has a double weakness.
+The [type chart](https://pokemondb.net/type) gives these type effects.
+
+The voluntary switch test uses Cal against Charizard. Parasect has Tackle. Golem has Rock Slide.
+The seed selects the random values for the decision.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Charmander defeats Eevee with Ember. | Golem enters from slot 3. | Parasect enters from slot 2. | [8d20fd09][game-8d20fd09] <!-- test ai::switches::fire_selects_resistant_golem_in_slot_three --> <!-- observed PARASECT, expected GOLEM --> |
+| Squirtle defeats Eevee with Water Gun. | Parasect enters from slot 3. | Golem enters from slot 2. | [8d20fd09][game-8d20fd09] <!-- test ai::switches::water_selects_resistant_parasect_in_slot_three --> <!-- observed GOLEM, expected PARASECT --> |
+| Cal can switch before the attack. The seed is 1. | Cal selects Golem in slot 2. | Parasect uses Tackle. | [8d20fd09][game-8d20fd09] <!-- test ai::switches::switches_out_of_a_double_weakness_for_a_resistant_target --> <!-- observed Some(Move(TACKLE)), expected Some(Switch(2)) --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| Golem is in slot 2 after Ember. | Golem enters the battle. |
+| Parasect is in slot 2 after Water Gun. | Parasect enters the battle. |
+| Cal has the same team. The seed is 2. | Parasect uses Tackle. |
+| Cal has two Parasect with Tackle. The seed is 1. | The first Parasect stays in battle. |
+
+The [switch routine](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/ai/switch.asm#L48-L65) reads the types from `wBaseType` after a call to `GetAbility`.
+[GetAbility](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/home/pokemon.asm#L240-L284) keeps the previous base data.
+The score can use the wrong types for a reserve.
+
+**Local check**
+
+A test build of [8d20fd09][game-8d20fd09] used `GetBaseData` for the species and form of each candidate.
+All 41 selected AI tests for switches, moves, and status passed on that build.
 
 ## Leech Seed
 

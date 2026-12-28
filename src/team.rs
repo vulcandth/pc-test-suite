@@ -126,7 +126,8 @@ impl Mon {
         self
     }
 
-    /// Set the initial HP. The game calculates the maximum HP.
+    /// Set the initial HP. Use 0 for a reserve that has fainted.
+    /// The game calculates the maximum HP.
     pub fn hp(mut self, hp: u16) -> Self {
         self.hp = Some(hp);
         self
@@ -146,7 +147,10 @@ impl Mon {
             ensure!(points > 0, "xp_to_next must be positive");
         }
         ensure!((1..=31).contains(&self.form), "form must be 1..=31");
-        ensure!(self.hp != Some(0), "starting HP must be positive");
+        ensure!(
+            self.hp != Some(0) || self.status == Status::Healthy,
+            "a fainted member cannot have a status condition"
+        );
         ensure!(
             self.dvs.iter().all(|&dv| dv <= 15),
             "each DV must be 0..=15"
@@ -214,6 +218,7 @@ impl Team {
             (1..=6).contains(&self.0.len()),
             "each team needs 1..=6 members"
         );
+        ensure!(self.0[0].hp != Some(0), "the lead must have at least 1 HP");
         for mon in &self.0 {
             mon.validate()?;
         }
@@ -230,6 +235,18 @@ mod tests {
     #[test]
     fn supports_six_party_members() {
         assert!(Team::from(vec![mon(EEVEE, [TACKLE]); 6]).validate().is_ok());
+    }
+
+    #[test]
+    fn a_reserve_can_start_at_zero_hp() {
+        let team = Team::from([mon(EEVEE, [TACKLE]), mon(MEW, [SPLASH]).hp(0)]);
+        assert!(team.validate().is_ok());
+    }
+
+    #[test]
+    fn a_fainted_lead_is_invalid() {
+        let team = Team::from([mon(EEVEE, [TACKLE]).hp(0), mon(MEW, [SPLASH])]);
+        assert!(team.validate().is_err());
     }
 
     #[test]

@@ -1,40 +1,26 @@
-//! The test supplies both actions. The game calculates the results and the effects at the end of the turn.
+//! The game calculates turn order, action results, and effects at the end of the turn.
 use crate::{
     Emulator, Move, Outcome, Side, State,
     emulator::{FRAME, RETURN},
     state::party,
 };
 use anyhow::{Context, Result, bail, ensure};
-use std::collections::VecDeque;
-use vibe_emu_core::debug::Register;
+mod actions;
+mod choices;
+mod exit;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Action {
-    Move(Move),
-    /// Change the active member. The first slot is 1.
-    Switch(u8),
-    /// Use an item from the Bag.
-    Item(crate::ItemUse),
-    /// Try to escape from a wild battle.
-    Run,
-    /// Let the game continue a move or complete a recharge.
-    Continue,
-}
-
-impl From<Move> for Action {
-    fn from(movement: Move) -> Self {
-        Self::Move(movement)
-    }
-}
-
-pub fn switch(slot: u8) -> Action {
-    Action::Switch(slot)
-}
+pub(crate) use actions::validate;
+pub use actions::{Action, switch};
+use actions::{offer, replace};
+pub(crate) use choices::Choices;
+pub(crate) use exit::finish;
 
 /// This record contains the results of one turn. Subsequent turns do not change these snapshots.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Turn {
     pub number: u32,
+    /// The opponent decision at the start of combat. An early exit can prevent this decision.
+    pub opponent_action: Option<Action>,
     /// The game calculates this value before the capture checks. A value of 255 guarantees success.
     pub catch_rate: Option<u8>,
     /// The game displays these messages in this turn.
@@ -47,187 +33,6 @@ pub struct Turn {
     /// If a move ends the battle, this field contains the final state.
     pub before_residual: State,
     pub after: State,
-}
-
-#[derive(Default, Debug)]
-pub(crate) struct Choices {
-    pub rolls: VecDeque<u8>,
-    pub ranges: VecDeque<(u8, u8)>,
-    pub menu_moves: VecDeque<Move>,
-    pub refusals: VecDeque<crate::ItemUse>,
-    pub shakes: VecDeque<u8>,
-    pub replacements: [VecDeque<u8>; 2],
-}
-
-impl Choices {
-    fn check_ranges(&self) -> Result<()> {
-        for &(limit, value) in &self.ranges {
-            ensure!(value < limit, "roll {value} is outside 0..{limit}");
-        }
-        Ok(())
-    }
-
-    fn handle_roll(
-        &mut self,
-        emu: &mut Emulator,
-        limit: Option<u8>,
-        trace: &mut crate::artifacts::Trace,
-    ) -> Result<()> {
-        let selected = self
-            .ranges
-            .iter()
-            .position(|&(bound, _)| Some(bound) == limit);
-        let value = match selected {
-            Some(index) => self.ranges.remove(index).map(|(_, value)| value),
-            None => self.rolls.pop_front(),
-        };
-        if let Some(value) = value {
-            trace
-                .log
-                .push_str(&format!("BattleRandom: {value}, limit {limit:?}\n"));
-            emu.set("hRandomSub", value)?;
-            emu.ret(value, if value == 0 { 0x80 } else { 0 })?;
-        } else {
-            emu.gb.step();
-        }
-        Ok(())
-    }
-
-    fn check_used(&self) -> Result<()> {
-        ensure!(self.refusals.is_empty(), "unused Bag refusal");
-        ensure!(
-            self.shakes.is_empty(),
-            "{} unused shake rolls",
-            self.shakes.len()
-        );
-        ensure!(
-            self.rolls.is_empty(),
-            "{} unused BattleRandom overrides",
-            self.rolls.len()
-        );
-        ensure!(
-            self.ranges.is_empty(),
-            "unused BattleRandomRange values (limit, value): {:?}",
-            self.ranges
-        );
-        ensure!(
-            self.menu_moves.is_empty(),
-            "unused move menu choices: {:?}",
-            self.menu_moves
-        );
-        ensure!(
-            self.replacements.iter().all(VecDeque::is_empty),
-            "unused replacement choice"
-        );
-        Ok(())
-    }
-}
-
-fn check_switch(emu: &Emulator, side: Side, slot: u8) -> Result<()> {
-    ensure!(
-        slot != side.slot(emu)?,
-        "{side:?} slot {slot} is already active"
-    );
-    ensure!(
-        !party(emu, side, slot)?.fainted(),
-        "{side:?} slot {slot} has fainted"
-    );
-    Ok(())
-}
-
-fn replace(emu: &mut Emulator, side: Side, choices: &mut Choices) -> Result<()> {
-    let (_, prefix, team) = side.names();
-    let slot = if let Some(next) = choices.replacements[side as usize].pop_front() {
-        check_switch(emu, side, next)?;
-        next
-    } else {
-        let active = side.slot(emu)?;
-        let count = emu.byte(&format!("{team}Count"))?;
-        let mut next = None;
-        for n in 1..=count {
-            if n != active && !party(emu, side, n)?.fainted() {
-                next = Some(n);
-                break;
-            }
-        }
-        next.with_context(|| format!("no replacement on {side:?} team"))?
-    };
-    emu.set(&format!("{prefix}SwitchTarget"), slot)?;
-    emu.ret(slot, 0)
-}
-
-// The validation routines are in the same bank as BattleTurn.
-// CheckUsableMove gets the slot index in register A. Its first slot is 0.
-pub(crate) fn validate(
-    emu: &mut Emulator,
-    state: &State,
-    side: Side,
-    action: Action,
-) -> Result<Option<u8>> {
-    emu.set("hBattleTurn", side as u8)?;
-    let locked = emu.call("CheckLockedIn")?.a != 0;
-    if locked {
-        ensure!(
-            action == Action::Continue,
-            "{side:?} is locked into a move, use Continue"
-        );
-        return Ok(None);
-    }
-    match action {
-        Action::Continue => bail!("{side:?} is not locked into a move"),
-        Action::Item(selection) => {
-            ensure!(side == Side::Player, "only the player can use the Bag");
-            selection.validate(emu)?;
-            Ok(None)
-        }
-        Action::Run => {
-            ensure!(
-                side == Side::Player && emu.byte("wBattleMode")? == 1,
-                "Run requires a player in a wild battle"
-            );
-            Ok(None)
-        }
-        Action::Switch(slot) => {
-            check_switch(emu, side, slot)?;
-            ensure!(
-                emu.call("UserCanSwitch")?.f & 0x80 != 0,
-                "{side:?} is trapped"
-            );
-            Ok(None)
-        }
-        Action::Move(Move::STRUGGLE) => {
-            ensure!(
-                emu.call("CheckUsableMoves")?.a != 0,
-                "{side:?} has usable moves, cannot use Struggle"
-            );
-            Ok(None)
-        }
-        Action::Move(movement) => {
-            let active = state.active(side);
-            let slot = active
-                .moves
-                .iter()
-                .position(|&m| m == movement && m != Move::NO_MOVE)
-                .with_context(|| {
-                    format!("{side:?} {:?} does not know {movement:?}", active.species)
-                })? as u8;
-            emu.register(Register::AF, u16::from(slot) << 8);
-            let reason = emu.call("CheckUsableMove")?.a;
-            if reason != 0 {
-                let description = match reason {
-                    1 => "no PP left",
-                    2 => "disabled",
-                    3 => "Choice item lock",
-                    4 => "Assault Vest",
-                    5 => "Encore",
-                    6 => "Gorilla Tactics",
-                    _ => "unknown restriction",
-                };
-                bail!("{side:?} cannot use {movement:?}: {description} ({reason})");
-            }
-            Ok(Some(slot))
-        }
-    }
 }
 
 const BAG_HOOKS: &[&str] = &[
@@ -245,16 +50,24 @@ const HOOKS: &[&str] = &[
     "WinTrainerBattle",
     "ResolveFaints.won",
     "LostBattle",
+    "CheckOpponentForfeit",
     "AIChooseMove",
+    "_AIChooseMove.ChooseMove",
     "AI_MaybeSwitch",
+    "SwitchOften",
+    "SwitchSometimes",
+    "SwitchRarely",
     "AI_TryItem",
     "BattleMenu.loop",
+    "VerticalMenu",
     "DoMenuJoypadLoop",
     "MoveSelectionScreen.place_textbox_start_over",
+    "OfferSwitch",
     "GetPlayerSwitchTarget",
     "GetEnemySwitchTarget",
     "BattleTurn.do_move",
     "HandleBetweenTurnEffects",
+    "ForgetMove",
     "TryToEvolve",
     "UpdateSpeciesNameIfNotNicknamed",
     "BattleRandomRange.loop2",
@@ -278,7 +91,18 @@ pub(crate) fn execute(
     choices.check_ranges()?;
     let previous = emu.byte("hBattleTurn")?;
     let player_move = validate(emu, &before, Side::Player, player)?;
+    if let Some(action) = choices.retry_run {
+        validate(emu, &before, Side::Player, action)?;
+    }
     let enemy_move = validate(emu, &before, Side::Opponent, opponent)?;
+    let auto = opponent == Action::Auto;
+    let expects_choice = if auto {
+        emu.call("CheckLockedIn")?.a == 0
+    } else {
+        opponent != Action::Continue
+    };
+    let trainer_items = crate::ai::items(emu)?;
+    let mut opponent_action = None;
     emu.set("hBattleTurn", previous)?;
     emu.jump("BattleTurn")?;
     let item_turn = matches!(player, Action::Item(_)) || !choices.refusals.is_empty();
@@ -294,6 +118,7 @@ pub(crate) fn execute(
     let mut after_first = None;
     let mut before_residual = None;
     let mut player_chosen = false;
+    let mut forfeit_prompt = None;
     let mut bag = crate::bag::Menu::default();
     let mut caught = false;
     let mut catch_rate = None;
@@ -309,9 +134,7 @@ pub(crate) fn execute(
             first.get_or_insert(Side::Player);
             break Outcome::Caught;
         }
-        let escape = player == Action::Run
-            || matches!(player, Action::Item(choice) if choice.item == crate::item::POKE_DOLL);
-        if hit == RETURN && escape && emu.byte("wBattleResult")? & 3 == 2 {
+        if hit == RETURN && emu.byte("wBattleMode")? == 1 && emu.byte("wBattleResult")? & 0xf == 2 {
             first.get_or_insert(Side::Player);
             break Outcome::Escaped;
         }
@@ -330,7 +153,12 @@ pub(crate) fn execute(
             "BattleTurn" => break Outcome::InProgress,
             // Stop before reward dialogue or overworld scripts can modify state.
             "WinTrainerBattle" | "ResolveFaints.won" => break Outcome::Won,
-            "LostBattle" => break Outcome::Lost,
+            "LostBattle" => {
+                if player == Action::Forfeit {
+                    first.get_or_insert(Side::Player);
+                }
+                break Outcome::Lost;
+            }
             "Crash" => bail!("game crash, code {}", emu.gb.inspect().cpu().a),
             "AIChooseMove" => {
                 ensure!(
@@ -339,18 +167,68 @@ pub(crate) fn execute(
                 );
                 enemy_chosen = true;
                 match opponent {
+                    Action::Auto => {
+                        emu.gb.step();
+                        continue;
+                    }
                     Action::Move(m) => {
                         emu.set("wCurEnemyMove", m.id())?;
                         emu.set("wCurEnemyMoveNum", enemy_move.unwrap_or(0xff))?;
                     }
                     Action::Switch(n) => emu.set("wEnemySwitchTarget", n)?,
-                    Action::Continue | Action::Run | Action::Item(_) => unreachable!(),
+                    Action::Continue | Action::Run | Action::Forfeit | Action::Item(_) => {
+                        unreachable!()
+                    }
                 }
                 emu.ret(0, 0x80)?;
             }
+            "_AIChooseMove.ChooseMove" => {
+                if let Some(value) = choices.ai_moves.pop_front() {
+                    crate::ai::roll(crate::ai::Roll::Move, emu, value, deadline, trace)?;
+                } else {
+                    emu.gb.step();
+                }
+            }
+            "SwitchOften" | "SwitchSometimes" | "SwitchRarely" => {
+                if let Some(value) = choices.ai_switches.pop_front() {
+                    crate::ai::roll(crate::ai::Roll::Switch, emu, value, deadline, trace)?;
+                } else {
+                    emu.gb.step();
+                }
+            }
+            "CheckOpponentForfeit" => {
+                let selected = crate::ai::selected(emu, trainer_items, enemy_chosen)?;
+                trace
+                    .log
+                    .push_str(&format!("Opponent decision: {selected:?}\n"));
+                opponent_action = Some(selected);
+                emu.gb.step();
+            }
+            "AI_MaybeSwitch" | "AI_TryItem" if auto => {
+                emu.gb.step();
+            }
             "AI_MaybeSwitch" | "AI_TryItem" => emu.ret(0, 0x80)?,
+            "VerticalMenu" => {
+                if let Some(accept) = forfeit_prompt.take() {
+                    trace.log.push_str(&format!("Confirm forfeit: {accept}\n"));
+                    emu.set("wMenuCursorY", if accept { 2 } else { 1 })?;
+                    emu.ret(1, 0)?;
+                } else {
+                    emu.gb.step();
+                }
+            }
             "BattleMenu.loop" => {
                 bag.returned(emu, trace)?;
+                if let Some(action) = choices.retry_run.take() {
+                    trace
+                        .log
+                        .push_str(&format!("Expect another choice after {action:?}\n"));
+                    if action == Action::Forfeit {
+                        forfeit_prompt = Some(false);
+                    }
+                    emu.jump("BattleMenu_Run")?;
+                    continue;
+                }
                 if let Some(choice) = choices.refusals.pop_front() {
                     bag.open(emu, choice, true)?;
                     continue;
@@ -364,7 +242,10 @@ pub(crate) fn execute(
                     bag.open(emu, choice, false)?;
                     continue;
                 }
-                if player == Action::Run {
+                if matches!(player, Action::Run | Action::Forfeit) {
+                    if player == Action::Forfeit {
+                        forfeit_prompt = Some(true);
+                    }
                     emu.jump("BattleMenu_Run")?;
                     continue;
                 }
@@ -444,7 +325,13 @@ pub(crate) fn execute(
                 emu.ret(1, 0)?;
             }
             "MoveSelectionScreen.place_textbox_start_over" => bail!("game rejected {player:?}"),
+            "OfferSwitch" => offer(emu, choices, deadline, trace)?,
             "GetPlayerSwitchTarget" => replace(emu, Side::Player, choices)?,
+            "GetEnemySwitchTarget"
+                if auto && choices.replacements[Side::Opponent as usize].is_empty() =>
+            {
+                emu.gb.step();
+            }
             "GetEnemySwitchTarget" => replace(emu, Side::Opponent, choices)?,
             "BattleTurn.do_move" => {
                 let side = if emu.byte("hBattleTurn")? == 0 {
@@ -479,6 +366,7 @@ pub(crate) fn execute(
                 before_residual = Some(state);
                 emu.gb.step();
             }
+            "ForgetMove" => choices.learn(emu, deadline, trace)?,
             "TryToEvolve" => {
                 trace.log.push_str("Evolution during battle\n");
                 trace.checkpoint(emu, "before-evolution.png");
@@ -502,8 +390,11 @@ pub(crate) fn execute(
     };
     choices.check_used()?;
     ensure!(
-        player_chosen == (player != Action::Continue)
-            && enemy_chosen == (opponent != Action::Continue),
+        forfeit_prompt.is_none(),
+        "the game skipped the forfeit prompt"
+    );
+    ensure!(
+        player_chosen == (player != Action::Continue) && enemy_chosen == expects_choice,
         "game did not request both expected decisions"
     );
     ensure!(
@@ -521,6 +412,7 @@ pub(crate) fn execute(
         after.turns
     );
     Ok(Turn {
+        opponent_action,
         before,
         catch_rate,
         messages: trace.messages.clone(),
@@ -530,68 +422,4 @@ pub(crate) fn execute(
         number,
         first: first.context("game skipped move order")?,
     })
-}
-
-// The game stops at the trainer or wild victory routine. Continue to the return from DoBattle.
-// StartBattle calls ExitBattle next. The map script then runs the post-battle abilities.
-pub(crate) fn finish(
-    emu: &mut Emulator,
-    choices: &mut Choices,
-    frame_budget: u32,
-    trace: &mut crate::artifacts::Trace,
-) -> Result<()> {
-    let crash = emu.breakpoint("Crash")?;
-    let check = emu.breakpoint("EvolveAfterBattle")?;
-    let evolve = emu.breakpoint("TryToEvolve")?;
-    let evolved = emu.breakpoint("UpdateSpeciesNameIfNotNicknamed")?;
-    let random = emu.breakpoint("BattleRandom")?;
-    let range_start = emu.breakpoint("BattleRandomRange.loop2")?;
-    choices.check_ranges()?;
-    let mut range = None;
-    let mut checked = false;
-    for phase in ["victory", "ExitBattle", "RunPostBattleAbilities"] {
-        if phase != "victory" {
-            trace.log.push_str(&format!("Call {phase}\n"));
-            emu.begin(phase)?;
-        }
-        let deadline = emu.gb.elapsed_dots() + FRAME * u64::from(frame_budget);
-        loop {
-            let hit = crate::messages::until(
-                emu,
-                &[RETURN, crash, check, evolve, evolved, random, range_start],
-                deadline,
-                trace,
-            )
-            .with_context(|| format!("completing {phase}"))?;
-            if hit == RETURN {
-                break;
-            }
-            if hit == crash {
-                bail!("game crash in {phase}, code {}", emu.gb.inspect().cpu().a);
-            }
-            if hit == random {
-                choices.handle_roll(emu, range.take(), trace)?;
-                continue;
-            }
-            if hit == range_start {
-                range = Some(emu.gb.inspect().cpu().b);
-            } else if hit == check {
-                checked = true;
-                trace.log.push_str("Post-battle evolution check\n");
-            } else if hit == evolved {
-                trace.evolved();
-            } else {
-                trace.log.push_str("Evolution after battle\n");
-                trace.checkpoint(emu, "before-evolution.png");
-            }
-            emu.gb.step();
-        }
-    }
-    choices.check_used()?;
-    ensure!(checked, "game skipped the post-battle evolution check");
-    ensure!(
-        emu.byte("wBattleMode")? == 0,
-        "game did not exit battle mode"
-    );
-    Ok(())
 }

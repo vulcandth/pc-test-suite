@@ -1,0 +1,184 @@
+//! Validate the selected action and supply the party menu choices.
+use super::Choices;
+use crate::{Emulator, Move, Side, State, state::party};
+use anyhow::{Context, Result, bail, ensure};
+use vibe_emu_core::debug::Register;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Action {
+    Move(Move),
+    /// Let the game select the opponent action.
+    Auto,
+    /// Change the active member. The first slot is 1.
+    Switch(u8),
+    /// Use an item from the Bag.
+    Item(crate::ItemUse),
+    /// Try to escape from a wild battle.
+    Run,
+    /// Confirm a trainer battle forfeit.
+    Forfeit,
+    /// Let the game continue a move or complete a recharge.
+    Continue,
+}
+
+impl From<Move> for Action {
+    fn from(movement: Move) -> Self {
+        Self::Move(movement)
+    }
+}
+
+pub fn switch(slot: u8) -> Action {
+    Action::Switch(slot)
+}
+
+fn check_switch(emu: &Emulator, side: Side, slot: u8) -> Result<()> {
+    ensure!(
+        slot != side.slot(emu)?,
+        "{side:?} slot {slot} is already active"
+    );
+    ensure!(
+        !party(emu, side, slot)?.fainted(),
+        "{side:?} slot {slot} has fainted"
+    );
+    Ok(())
+}
+
+pub(super) fn replace(emu: &mut Emulator, side: Side, choices: &mut Choices) -> Result<()> {
+    let (_, prefix, team) = side.names();
+    let slot = if let Some(next) = choices.replacements[side as usize].pop_front() {
+        check_switch(emu, side, next)?;
+        next
+    } else {
+        let active = side.slot(emu)?;
+        let count = emu.byte(&format!("{team}Count"))?;
+        let mut next = None;
+        for n in 1..=count {
+            if n != active && !party(emu, side, n)?.fainted() {
+                next = Some(n);
+                break;
+            }
+        }
+        next.with_context(|| format!("no replacement on {side:?} team"))?
+    };
+    emu.set(&format!("{prefix}SwitchTarget"), slot)?;
+    emu.ret(slot, 0)
+}
+
+// The validation routines are in the same bank as BattleTurn.
+// CheckUsableMove gets the slot index in register A. Its first slot is 0.
+pub(crate) fn validate(
+    emu: &mut Emulator,
+    state: &State,
+    side: Side,
+    action: Action,
+) -> Result<Option<u8>> {
+    emu.set("hBattleTurn", side as u8)?;
+    let locked = emu.call("CheckLockedIn")?.a != 0;
+    if locked && action != Action::Auto {
+        ensure!(
+            action == Action::Continue,
+            "{side:?} is locked into a move, use Continue"
+        );
+        return Ok(None);
+    }
+    match action {
+        Action::Auto => {
+            ensure!(side == Side::Opponent, "Auto is only for the opponent");
+            Ok(None)
+        }
+        Action::Continue => bail!("{side:?} is not locked into a move"),
+        Action::Item(selection) => {
+            ensure!(side == Side::Player, "only the player can use the Bag");
+            selection.validate(emu)?;
+            Ok(None)
+        }
+        Action::Forfeit => {
+            ensure!(
+                side == Side::Player && emu.byte("wBattleMode")? == 2,
+                "Forfeit requires a player in a trainer battle"
+            );
+            Ok(None)
+        }
+        Action::Run => {
+            ensure!(
+                side == Side::Player && emu.byte("wBattleMode")? == 1,
+                "Run requires a player in a wild battle"
+            );
+            Ok(None)
+        }
+        Action::Switch(slot) => {
+            check_switch(emu, side, slot)?;
+            ensure!(
+                emu.call("UserCanSwitch")?.f & 0x80 != 0,
+                "{side:?} is trapped"
+            );
+            Ok(None)
+        }
+        Action::Move(Move::STRUGGLE) => {
+            ensure!(
+                emu.call("CheckUsableMoves")?.a != 0,
+                "{side:?} has usable moves, cannot use Struggle"
+            );
+            Ok(None)
+        }
+        Action::Move(movement) => {
+            let active = state.active(side);
+            let slot = active
+                .moves
+                .iter()
+                .position(|&m| m == movement && m != Move::NO_MOVE)
+                .with_context(|| {
+                    format!("{side:?} {:?} does not know {movement:?}", active.species)
+                })? as u8;
+            emu.register(Register::AF, u16::from(slot) << 8);
+            let reason = emu.call("CheckUsableMove")?.a;
+            if reason != 0 {
+                let description = match reason {
+                    1 => "no PP left",
+                    2 => "disabled",
+                    3 => "Choice item lock",
+                    4 => "Assault Vest",
+                    5 => "Encore",
+                    6 => "Gorilla Tactics",
+                    _ => "unknown restriction",
+                };
+                bail!("{side:?} cannot use {movement:?}: {description} ({reason})");
+            }
+            Ok(Some(slot))
+        }
+    }
+}
+
+pub(super) fn offer(
+    emu: &mut Emulator,
+    choices: &mut Choices,
+    deadline: u64,
+    trace: &mut crate::artifacts::Trace,
+) -> Result<()> {
+    let selection = choices.offers.pop_front().flatten();
+    let crash = emu.breakpoint("Crash")?;
+    let prompt = emu.breakpoint("YesNoBox")?;
+    ensure!(
+        crate::messages::until(emu, &[prompt, crash], deadline, trace)? == prompt,
+        "game crash before switch offer"
+    );
+    trace
+        .log
+        .push_str(&format!("Switch offer: {selection:?}\n"));
+    trace.checkpoint(emu, "switch-offer.png");
+    let Some(slot) = selection else {
+        emu.set("wMenuCursorY", 2)?;
+        return emu.ret(0, 0x10);
+    };
+    check_switch(emu, Side::Player, slot)?;
+    emu.set("wMenuCursorY", 1)?;
+    emu.ret(1, 0)?;
+    let menu = emu.breakpoint("DoMenuJoypadLoop")?;
+    ensure!(
+        crate::messages::until(emu, &[menu, crash], deadline, trace)? == menu,
+        "game crash before party choice"
+    );
+    emu.set("wMenuCursorY", slot)?;
+    emu.set("hJoyLast", 1)?;
+    emu.ret(1, 0)
+}

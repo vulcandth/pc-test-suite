@@ -22,6 +22,7 @@ fn main() -> Result<()> {
         ("ability", "NUM_ABILITIES", "ability", "Ability", "u8"),
         ("nature", "NUM_NATURES", "nature", "Nature", "u8"),
         ("type", "NUM_TYPES", "types", "Type", "u8"),
+        ("trainer", "NUM_TRAINER_CLASSES", "trainer", "Trainer", "u8"),
     ] {
         let file = Path::new(&path).join(format!("constants/{source}_constants.asm"));
         let input =
@@ -32,7 +33,12 @@ fn main() -> Result<()> {
         } else {
             BTreeMap::new()
         };
-        let ids = constants(&input, end).with_context(|| file.display().to_string())?;
+        let ids = if source == "trainer" {
+            trainers(&input, end)
+        } else {
+            constants(&input, end)
+        }
+        .with_context(|| file.display().to_string())?;
         for &(id, symbol) in &ids {
             if let Some(standard) = aliases.remove(symbol) {
                 writeln!(output, "    {standard} = {id} => {symbol},")?;
@@ -173,6 +179,45 @@ fn conditional_names_stop_at_the_last_move() {
         standard_moves(source).unwrap(),
         BTreeMap::from([("A", "B")])
     );
+}
+
+// Class 0 is a placeholder. Class numbers after the last trainer select pictures only.
+fn trainers<'a>(source: &'a str, end: &str) -> Result<Vec<(u16, &'a str)>> {
+    let mut index = 0;
+    let mut ids = vec![];
+    for line in source.lines() {
+        let mut words = line.split(';').next().unwrap().split_whitespace();
+        match words.next() {
+            Some("DEF") if words.next() == Some(end) => {
+                ensure!(!ids.is_empty(), "no trainer classes");
+                return Ok(ids);
+            }
+            Some("trainerclass") => {
+                let symbol = words.next().context("missing trainer class")?;
+                ensure!(words.next().is_none(), "invalid trainer class");
+                if index == 0 {
+                    ensure!(symbol == "TRAINER_NONE", "unexpected trainer class at zero");
+                } else {
+                    ids.push((index, symbol));
+                }
+                index += 1;
+            }
+            Some("if" | "else" | "endc") => bail!("conditional trainer class"),
+            _ => {}
+        }
+    }
+    bail!("no {end}")
+}
+
+#[test]
+fn trainer_classes_exclude_zero_and_pictures() {
+    let source = "trainerclass TRAINER_NONE\ntrainerclass CAL\nconst A\ntrainerclass CARRIE\nDEF TOTAL EQU 2\ntrainerclass PIC";
+    assert_eq!(
+        trainers(source, "TOTAL").unwrap(),
+        [(1, "CAL"), (2, "CARRIE")]
+    );
+    assert!(trainers(source, "MISSING").is_err());
+    assert!(trainers("trainerclass CAL\nDEF TOTAL EQU 1", "TOTAL").is_err());
 }
 
 fn constants<'a>(source: &'a str, end: &str) -> Result<Vec<(u16, &'a str)>> {

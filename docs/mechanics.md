@@ -88,6 +88,56 @@ For a flinch, the target must act last.
 The two tests select the last value that causes the effect and the first value that prevents it.
 For an effect with a 100% chance, a control can use Shield Dust.
 
+## Trainer decisions and switches
+
+Use [AI tests](../tests/battles/ai.rs) for a decision that the game makes.
+Use a fixed opponent action to isolate the effect of a move.
+The [class data](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/data/trainers/attributes.asm) specifies the available items and the decision rules.
+The 149 classes in the [class list](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/constants/trainer_constants.asm) are available to a test.
+
+| Test group | Expected result | Reference |
+| --- | --- | --- |
+| [Move selection](../tests/battles/ai/moves.rs) | A move with zero PP is unavailable. With no usable move, the opponent uses Struggle. | [Struggle](https://bulbapedia.bulbagarden.net/wiki/Struggle_(move)), [Assault Vest](https://bulbapedia.bulbagarden.net/wiki/Assault_Vest) |
+| [Status conditions](../tests/battles/ai/status.rs) | A trainer avoids Thunder Wave against an Electric type and Will-O-Wisp against a Fire type. | [Game features](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/FEATURES.md#L177) |
+| [Trainer medicine](../tests/battles/ai/items.rs) | The trainer uses one item in place of an attack. The HP increase must agree with the item description. | [Super Potion](https://www.polisheddex.app/items/superpotion), [Hyper Potion](https://www.polisheddex.app/items/hyperpotion) |
+| [Opponent switches](../tests/battles/ai/switches.rs) | With the same attack, the better reserve resists the last move. The reserve order must not change that choice. | [Type chart](https://pokemondb.net/type), [Parasect](https://www.polisheddex.app/pokemon/parasect), [Golem](https://www.polisheddex.app/pokemon/golem) |
+| [Player switches](../tests/battles/switches/style.rs) | Set omits the prompt. Predict hides the next opponent. Switch gives its name. | [Game options](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/CHANGELOG.md#L868), [switch rules](https://bulbapedia.bulbagarden.net/wiki/Switching) |
+| [Fainted reserves](../tests/battles/bench.rs) | A member with zero HP cannot enter the battle. After Revive, the member can enter. | [Revive](https://www.polisheddex.app/items/revive) |
+
+For the known differences, see [trainer potions](regressions.md#trainer-potions) and [trainer switch choices](regressions.md#trainer-switch-choices).
+
+## Experience and new moves
+
+The [experience tests](../tests/battles/level/experience.rs) use level 5 [Magikarp](https://www.polisheddex.app/pokemon/magikarp).
+Its base experience is 20.
+With the default XP formula, a wild knockout gives 14 points.
+The [trainer bonus](https://bulbapedia.bulbagarden.net/wiki/Experience) increases this amount to 21.
+One [Exp. Share](https://www.polisheddex.app/items/expshare) on the bench gives its holder 10 points.
+
+The [effort tests](../tests/battles/level/effort.rs) use the [modern limits](https://bulbapedia.bulbagarden.net/wiki/Effort_values).
+They check the last available point and the first point above each limit.
+The maximum is 252 points for one stat and 510 points for one member.
+
+The [new move tests](../tests/battles/level/moves.rs) use [Squirtle](https://www.polisheddex.app/pokemon/squirtle) and [Bulbasaur](https://www.polisheddex.app/pokemon/bulbasaur).
+Squirtle can learn Water Gun at level 7.
+Bulbasaur can learn PoisonPowder and Sleep Powder at level 13.
+The tests check both offers, the selected slots, and the PP of each move.
+
+## Battle results
+
+The [exit tests](../tests/battles/exit.rs) check the party after each result.
+The [map script](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/overworld/scripting.asm#L1260-L1292) selects the next operation.
+The test stops before the game loads a map.
+
+| Test group | Expected result | Reference |
+| --- | --- | --- |
+| [Escape](../tests/battles/exit/escape.rs) | A failed Speed check costs one turn. A trap permits another choice. | [Escape](https://bulbapedia.bulbagarden.net/wiki/Escape), [Mean Look](https://bulbapedia.bulbagarden.net/wiki/Mean_Look_(move)) |
+| [Forfeit](../tests/battles/exit/forfeit.rs) | A trainer forfeit gives a loss. If the player declines, the same turn continues. | [Game change log](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/CHANGELOG.md#L906) |
+| [Capture](../tests/battles/exit/rewards.rs) | A capture can give experience and permit evolution. Escape gives no experience. | [Game features](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/FEATURES.md#L38) |
+| [Natural Cure](../tests/battles/exit/rewards.rs) | The active member loses its burn after victory or capture. Illuminate has no such effect. | [Natural Cure](https://bulbapedia.bulbagarden.net/wiki/Natural_Cure_(Ability)) |
+| [Item transfers](../tests/battles/exit/items.rs) | Thief can put a wild item into the last available Bag slot. A full pocket prevents the transfer. | [Game change log](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/CHANGELOG.md#L244), [Thief](https://bulbapedia.bulbagarden.net/wiki/Thief_(move)) |
+| [Item restoration](../tests/battles/exit/items.rs) | A lost Metal Coat returns. A berry that the holder ate stays absent. | [Item backup](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/home/battle.asm#L287-L323), [berry rule](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L3156-L3174) |
+
 ## Types, status, and abilities
 
 The [type tests](../tests/battles/type_chart.rs) use the [Generation VI type chart](https://pokemondb.net/type).

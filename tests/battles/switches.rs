@@ -1,5 +1,6 @@
 mod recall;
 mod replacement;
+mod style;
 
 use pc_test_suite::prelude::*;
 
