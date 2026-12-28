@@ -296,6 +296,30 @@ This value is an input to the shake checks.
 It is not a percentage.
 At full HP, a healthy [Eevee](https://www.polisheddex.app/pokemon/eevee) has a base catch rate of 45 and a usual modified rate of 15.
 
+The [HP and status tests](../tests/battles/capture/rate.rs) use the [capture formula](https://www.dragonflycave.com/mechanics/gen-vi-vii-capturing).
+For a Poké Ball, multiply the base rate by `(3 × maximum HP − 2 × current HP) / (3 × maximum HP)`.
+Multiply this result by 2.5 for sleep or freeze.
+Use 1.5 for burn, poison, or paralysis.
+Round down to an integer.
+The game limits the result to the range from 1 to 255.
+
+The [shake tests](../tests/battles/capture/shakes.rs) use [Magikarp](https://www.polisheddex.app/pokemon/magikarp) with full HP.
+Its base rate is 255 and its modified rate is 85.
+The [game formula](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle_anims/pokeball_wobble.asm) gives a limit of 208 for each shake.
+The tests compare rolls of 207 and 208.
+They also check each message when the target escapes.
+
+The [critical capture tests](../tests/battles/capture/critical.rs) use one [shake check](https://bulbapedia.bulbagarden.net/wiki/Catch_rate#Critical_capture) for a critical capture and four for a normal capture.
+The [game thresholds](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/items/poke_balls.asm#L127-L185) use lower species counts than the standard games.
+The tests check both sides of the five limits and the effect of the [Catch Charm](https://www.polisheddex.app/items/catchcharm).
+See the differences for [maximum HP](regressions.md#maximum-hp-in-the-catch-rate) and [the rate limit](regressions.md#critical-capture-at-the-rate-limit).
+
+The [storage tests](../tests/battles/capture/storage.rs) check the [transfer to a PC box](https://bulbapedia.bulbagarden.net/wiki/Caught_Pok%C3%A9mon).
+With a full party, the [box](https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_Storage_System) restores HP and PP and removes status conditions.
+With one party slot free, the new member keeps its HP, PP, and status.
+Both records keep the held item.
+The [Pokédex tests](../tests/battles/capture/pokedex.rs) check the seen and caught flags for each form.
+
 Use the [game change log](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/CHANGELOG.md#L770-L771) for the Timer Ball and Nest Ball formulas.
 [PolishedDex](https://www.polisheddex.app/tools/catchrate) gives the general effects of HP and status.
 See the [regression report](regressions.md#dusk-ball) for the five balls with different results.

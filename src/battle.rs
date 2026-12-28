@@ -52,7 +52,7 @@ pub struct BattleBuilder {
     time: TimeOfDay,
     style: BattleStyle,
     encounter: setup::Encounter,
-    caught_before: bool,
+    collection: crate::capture::Collection,
     rom: Option<Arc<Rom>>,
     artifacts: PathBuf,
 }
@@ -158,7 +158,19 @@ impl BattleBuilder {
 
     /// Add the wild opponent to the list of species that the player caught before this battle.
     pub fn caught_before(mut self) -> Self {
-        self.caught_before = true;
+        self.collection.target = true;
+        self
+    }
+
+    /// Register the plain form of each species as seen and caught.
+    pub fn caught_species(mut self, entries: impl IntoIterator<Item = crate::Species>) -> Self {
+        self.collection.species.extend(entries);
+        self
+    }
+
+    /// Give the player the Catch Charm before battle.
+    pub fn catch_charm(mut self) -> Self {
+        self.collection.charm = true;
         self
     }
 
@@ -226,7 +238,7 @@ impl BattleBuilder {
             );
         }
         ensure!(
-            !self.caught_before || matches!(self.encounter, setup::Encounter::Wild(_)),
+            !self.collection.target || matches!(self.encounter, setup::Encounter::Wild(_)),
             "caught_before requires a wild battle"
         );
         ensure!(self.seed != 0, "use a nonzero game RNG seed");
@@ -245,8 +257,8 @@ impl BattleBuilder {
             self.encounter, self.style, self.rules, self.time
         ));
         trace.log.push_str(&format!(
-            "Bag: {:?}\nCaught before: {}\n",
-            self.bag, self.caught_before
+            "Bag: {:?}\nCollection: {:?}\n",
+            self.bag, self.collection
         ));
         let state = setup::initialize(
             &mut emu,
@@ -258,7 +270,7 @@ impl BattleBuilder {
                 style: self.style,
                 encounter: self.encounter,
                 bag: &self.bag,
-                caught_before: self.caught_before,
+                collection: &self.collection,
             },
             &mut trace,
         )
@@ -278,6 +290,7 @@ impl BattleBuilder {
             number: 0,
             failed: false,
             finished: false,
+            storage: matches!(self.encounter, setup::Encounter::Wild(_)),
         })
     }
 }
@@ -294,6 +307,7 @@ pub struct Battle {
     number: u32,
     failed: bool,
     finished: bool,
+    storage: bool,
 }
 
 impl Battle {
@@ -308,7 +322,7 @@ impl Battle {
             time: TimeOfDay::Morning,
             style: BattleStyle::Set,
             encounter: setup::Encounter::Trainer(crate::trainer::YOUNGSTER),
-            caught_before: false,
+            collection: crate::capture::Collection::default(),
             rom: None,
             artifacts: env::var_os("PC_ARTIFACTS")
                 .map_or_else(|| PathBuf::from("artifacts"), PathBuf::from),
@@ -369,6 +383,23 @@ impl Battle {
         let mut emu = self.emu.fork()?;
         turn::validate(&mut emu, &self.state, side, action.into())?;
         Ok(())
+    }
+
+    /// Read a PC box after a wild encounter. The first box and the first slot are 1.
+    /// An empty slot gives `None`. The game checks the record in a copy of the emulator.
+    pub fn boxed(&self, box_number: u8, slot: u8) -> Result<Option<Member>> {
+        ensure!(self.storage, "PC boxes require a wild encounter");
+        crate::capture::boxed(&self.emu, box_number, slot)
+    }
+
+    /// Check the plain form of one species in the Pokédex.
+    pub fn pokedex(&self, species: crate::Species) -> Result<crate::Registration> {
+        self.pokedex_form(species, crate::form::PLAIN)
+    }
+
+    /// Check one form without a change to the battle.
+    pub fn pokedex_form(&self, species: crate::Species, form: u8) -> Result<crate::Registration> {
+        crate::capture::registration(&self.emu, species, form)
     }
 
     /// Count the specified item in all pockets of the Bag.
@@ -457,6 +488,12 @@ impl Battle {
     /// Try an item before the turn. The game must refuse it and keep the quantity.
     pub fn expect_refusal(&mut self, selection: crate::ItemUse) -> &mut Self {
         self.choices.refusals.push_back(selection);
+        self
+    }
+
+    /// Set one random byte for the critical capture check.
+    pub fn critical_capture_roll(&mut self, value: u8) -> &mut Self {
+        self.choices.critical_capture.push_back(value);
         self
     }
 

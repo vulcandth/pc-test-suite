@@ -23,6 +23,8 @@ pub struct Turn {
     pub opponent_action: Option<Action>,
     /// The game calculates this value before the capture checks. A value of 255 guarantees success.
     pub catch_rate: Option<u8>,
+    /// The critical capture and shake checks. No value if the game prevents the throw.
+    pub capture: Option<crate::Capture>,
     /// The game displays these messages in this turn.
     pub messages: crate::Messages,
     pub first: Side,
@@ -40,6 +42,7 @@ const BAG_HOOKS: &[&str] = &[
     "PartyMenuSelect",
     "BattleMenu_SafariBall.UseItem",
     "BattleMenu_SafariBall.run",
+    "GetPokeBallWobble.Function",
     "GetPokeBallWobble.checkwobble",
     "CheckCriticalCapture",
 ];
@@ -122,6 +125,7 @@ pub(crate) fn execute(
     let mut bag = crate::bag::Menu::default();
     let mut caught = false;
     let mut catch_rate = None;
+    let mut capture = None;
     let mut enemy_chosen = false;
     let mut range = None;
     let mut move_chosen = false;
@@ -263,24 +267,28 @@ pub(crate) fn execute(
                     emu.byte("wEnvironment")?, emu.byte("wBattleType")?, emu.byte("wTotalBattleTurns")?,
                 ));
                 catch_rate = Some(value);
+                capture = Some(crate::Capture::start(
+                    emu,
+                    deadline,
+                    trace,
+                    choices.critical_capture.pop_front(),
+                )?);
+            }
+            "GetPokeBallWobble.Function" => {
+                let record = capture.as_mut().context("unexpected ball animation")?;
+                if emu.byte("wThrownBallWobbleCount")? & 0x10 != 0 {
+                    record.critical = true;
+                    trace.log.push_str("Critical capture selected\n");
+                }
                 emu.gb.step();
             }
             "GetPokeBallWobble.checkwobble" => {
-                if let Some(roll) = choices.shakes.pop_front() {
-                    let random = emu.breakpoint("Random")?;
-                    let crash = emu.breakpoint("Crash")?;
-                    ensure!(
-                        emu.until(&[random, crash], deadline)? == random,
-                        "game crash before a shake check"
-                    );
-                    trace.log.push_str(&format!(
-                        "Shake: {roll}, limit {}\n",
-                        emu.gb.inspect().cpu().b
-                    ));
-                    emu.ret(roll, 0)?;
-                } else {
-                    emu.gb.step();
-                }
+                capture.as_mut().context("unexpected ball shake")?.shake(
+                    emu,
+                    deadline,
+                    trace,
+                    choices.shakes.pop_front(),
+                )?;
             }
             "BattlePack" => bag.select_item(emu)?,
             "PartyMenuSelect" => bag.open_party(emu)?,
@@ -415,6 +423,7 @@ pub(crate) fn execute(
         opponent_action,
         before,
         catch_rate,
+        capture,
         messages: trace.messages.clone(),
         after_first: after_first.unwrap_or(after),
         before_residual: before_residual.unwrap_or(after),

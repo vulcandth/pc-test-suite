@@ -81,6 +81,7 @@ The tests do not need a boot ROM, a save state, or a change to the game source.
 | --- | --- |
 | [rom](src/rom.rs) | The loader checks the game title, code, and move data against the symbol file. |
 | [emulator](src/emulator.rs) | The emulator stops at breakpoints in specified banks. It can read RAM, call game routines, and save display images. |
+| [capture](src/capture.rs) | This module records the critical capture and shake checks. It also reads PC boxes and the Pokédex. |
 | [setup](src/setup.rs) | The game initializes the hardware. At `CrystalIntroSequence`, the test software prepares both teams. |
 | [rules](src/rules.rs) | This module sets the initial game options for both teams. |
 | [team](src/team.rs) | This module checks the data for each member before the battle. |

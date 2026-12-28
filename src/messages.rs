@@ -144,17 +144,7 @@ impl Page {
 // address, so check the stack pointer as well. All breakpoints are read-only.
 fn print(emu: &mut Emulator, deadline: u64, trace: &mut Trace) -> Result<()> {
     let cpu = emu.gb.inspect().cpu();
-    let mut return_to = [0; 2];
-    emu.gb.inspect().read(cpu.sp, &mut return_to);
-    let address = u16::from_le_bytes(return_to);
-    let done = Breakpoint {
-        address,
-        bank: emu
-            .gb
-            .inspect()
-            .rom_mapping(address)
-            .context("invalid speech box return address")?,
-    };
+    let done = emu.caller()?;
     let more = emu.breakpoint("ContText")?;
     let paragraph = emu.breakpoint("Paragraph")?;
     let crash = emu.breakpoint("Crash")?;

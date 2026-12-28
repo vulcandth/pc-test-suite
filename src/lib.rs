@@ -7,6 +7,7 @@ mod ai;
 mod artifacts;
 mod bag;
 mod battle;
+mod capture;
 pub mod dex;
 mod emulator;
 mod learn;
@@ -20,6 +21,7 @@ mod turn;
 
 pub use bag::{ItemUse, use_item};
 pub use battle::{Battle, BattleBuilder, BattleStyle, Evolution, TimeOfDay};
+pub use capture::{Capture, Registration};
 pub use dex::{
     Ability, Item, Map, Move, Nature, Species, Trainer, Type, ability, item, map, moves, nature,
     species, trainer, types,
@@ -49,8 +51,8 @@ pub mod prelude {
     pub use crate::{
         Ability, Action,
         Action::{Auto, Continue, Forfeit, Run},
-        Battle, BattleFormat, BattleStyle, Effort, Evolution, Experience, Forecast, Item, ItemUse,
-        Map, Messages, Mon, Move, Outcome, Result, Side,
+        Battle, BattleFormat, BattleStyle, Capture, Effort, Evolution, Experience, Forecast, Item,
+        ItemUse, Map, Messages, Mon, Move, Outcome, Registration, Result, Side,
         Side::{Opponent, Player},
         Species, Stat,
         Stat::*,

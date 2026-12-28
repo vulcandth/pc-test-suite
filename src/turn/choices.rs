@@ -14,6 +14,7 @@ pub(crate) struct Choices {
     pub learning: VecDeque<crate::learn::Choice>,
     pub refusals: VecDeque<crate::ItemUse>,
     pub retry_run: Option<Action>,
+    pub critical_capture: VecDeque<u8>,
     pub shakes: VecDeque<u8>,
     pub replacements: [VecDeque<u8>; 2],
     pub offers: VecDeque<Option<u8>>,
@@ -77,8 +78,12 @@ impl Choices {
         ensure!(self.refusals.is_empty(), "unused Bag refusal");
         ensure!(self.retry_run.is_none(), "unused Run menu choice");
         ensure!(
+            self.critical_capture.is_empty(),
+            "unused critical capture rolls"
+        );
+        ensure!(
             self.shakes.is_empty(),
-            "{} unused shake rolls",
+            "unused shake rolls: {}",
             self.shakes.len()
         );
         ensure!(

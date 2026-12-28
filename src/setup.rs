@@ -28,7 +28,7 @@ pub(crate) struct Settings<'a> {
     pub style: crate::BattleStyle,
     pub encounter: Encounter,
     pub bag: &'a [(crate::Item, u8)],
-    pub caught_before: bool,
+    pub collection: &'a crate::capture::Collection,
 }
 
 pub(crate) fn initialize(
@@ -44,7 +44,7 @@ pub(crate) fn initialize(
         style,
         encounter,
         bag,
-        caught_before,
+        collection,
     } = settings;
     // The game initializes the hardware and the stack before the title sequence.
     emu.run_to("CrystalIntroSequence", 600)?;
@@ -61,6 +61,11 @@ pub(crate) fn initialize(
     emu.write("wPlayerID", &[0x12, 0x34])?;
     // The character map uses @ as the terminator for the name PC.
     emu.write("wPlayerName", &[0x8f, 0x82, 0x53])?;
+    if matches!(encounter, Encounter::Wild(_)) {
+        // A blank cartridge has no free box slots until the game creates them.
+        emu.set("wCurBox", 0)?;
+        emu.call("InitializeBoxes")?;
+    }
     emu.call("ClearBattleRAM")?;
     crate::bag::prepare(emu, bag)?;
     emu.set("wInBattleTowerBattle", u8::from(tower))?;
@@ -118,6 +123,7 @@ pub(crate) fn initialize(
     // Keep the daily weather table stable. The game still checks map and weekday rules.
     emu.set("wCurDay", rules.day as u8)?;
     emu.set("wOvercastRandomDay", rules.day as u8)?;
+    collection.prepare(emu)?;
     if let Encounter::Wild(location) = encounter {
         // The route and cave values come from constants/map_data_constants.asm.
         if rules.map.is_none() {
@@ -134,12 +140,6 @@ pub(crate) fn initialize(
             ),
             WildLocation::Fishing => emu.set("wBattleType", 3)?,
             WildLocation::Surf => emu.set("wPlayerState", 4)?,
-        }
-        if caught_before {
-            let species = emu.byte("wOTPartyMon1Species")?;
-            let form = emu.byte("wOTPartyMon1Form")? & 0x3f;
-            emu.register(Register::BC, u16::from_be_bytes([form, species]));
-            emu.call("SetSeenAndCaughtMon")?;
         }
         wild_opponent(emu)?;
         emu.call("LoadTileMapToTempTileMap")?;

@@ -109,7 +109,9 @@ For platform information, refer to the [game installation instructions](https://
 | `cargo battle exit::` | Check forfeits, party data, and rewards. |
 | `cargo battle wild::` | Check wild battles and escape. |
 | `cargo battle bag::potion::` | Check the use of a Potion. |
-| `cargo battle capture::` | Check ball throws and captures. |
+| `cargo battle capture::` | Check ball throws, captures, and PC boxes. |
+| `cargo battle capture::critical::` | Check the critical capture limits and the Catch Charm. |
+| `cargo battle capture::rate::` | Check the effects of HP and status. |
 | `cargo battle growl` | Select tests with `growl` in the name. |
 | `cargo battle messages::` | Check the text in the battle and evolution messages. |
 | `cargo battle evolution::` | Check evolution during and after a battle. |

@@ -1,6 +1,6 @@
 # Separate regression tests
 
-**74 checks failed on [reference game 8d20fd09](https://github.com/Rangi42/polishedcrystal/commit/8d20fd096ae09a194410e4d2201492b62acdd194).**
+**79 checks failed on [reference game 8d20fd09](https://github.com/Rangi42/polishedcrystal/commit/8d20fd096ae09a194410e4d2201492b62acdd194).**
 Each row in a failure table shows one failed check.
 The **Expected** column gives the rule that the test checks.
 The **Actual** column gives the result from the reference game.
@@ -27,6 +27,8 @@ Results from other builds have a separate label.
 | [Lure Ball](#lure-ball) | 1 | The rod bonus is five times the usual rate. PolishedDex specifies four times. |
 | [Trainer potions](#trainer-potions) | 2 | A trainer restores 50 HP with Super Potion and 200 HP with Hyper Potion. |
 | [Trainer switch choices](#trainer-switch-choices) | 3 | The trainer selects a weak reserve or misses a switch to a better reserve. |
+| [Maximum HP in the catch rate](#maximum-hp-in-the-catch-rate) | 3 | An odd maximum above 255 can increase the rate. A fourth shake succeeds when it must fail. |
+| [Critical capture at the rate limit](#critical-capture-at-the-rate-limit) | 2 | The critical capture limit can increase after the catch rate reaches 255. The catch still succeeds. |
 | [Leech Seed](#leech-seed) | 2 | The recipient gets less HP than the target loses. The game rule needs confirmation. |
 | [Held items after evolution](#held-items-after-evolution) | 24 | The active record or the backup keeps the item. Some items return after victory. |
 
@@ -409,6 +411,62 @@ The score can use the wrong types for a reserve.
 
 A test build of [8d20fd09][game-8d20fd09] used `GetBaseData` for the species and form of each candidate.
 All 41 selected AI tests for switches, moves, and status passed on that build.
+
+## Maximum HP in the catch rate
+
+The [capture tests](../tests/battles/capture/rate.rs) use a Poké Ball on a healthy level 100 target with 1 HP.
+[Snorlax](https://www.polisheddex.app/pokemon/snorlax) has a base catch rate of 25.
+[Blissey](https://www.polisheddex.app/pokemon/blissey) has a base catch rate of 30.
+For these tests, the [formula](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/items/poke_balls.asm#L1-L8) is `floor((3 × maximum HP − 2) × base rate / (3 × maximum HP))`.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Snorlax has 461 maximum HP. | The rate is 24. | The rate is 25. | [8d20fd09][game-8d20fd09] <!-- test capture::rate::one_hp_with_an_odd_maximum_above_255_stays_below_the_base_rate --> <!-- observed Some(25), expected Some(24) --> |
+| Snorlax has 461 maximum HP. The four rolls are 0, 0, 0, and 164. | The fourth check fails at the limit of 164. The battle continues. | The limit is 165. The game catches Snorlax. | [8d20fd09][game-8d20fd09] <!-- test capture::rate::odd_maximum_rejects_the_first_bad_shake --> <!-- observed Caught, expected InProgress --> |
+| Blissey has 651 maximum HP. | The rate is 29. | The rate is 30. | [8d20fd09][game-8d20fd09] <!-- test capture::rate::one_hp_with_a_maximum_of_651_uses_the_full_divisor --> <!-- observed Some(30), expected Some(29) --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| Snorlax has 462 maximum HP. The last roll is 164. | The rate is 24. Snorlax escapes from the ball. |
+| Snorlax has 461 or 462 maximum HP. The last roll is 163. | The game catches Snorlax. |
+| Blissey has 652 maximum HP. | The rate is 29. |
+| Snorlax has 235 maximum HP. | The rate is 24. |
+
+The [division step](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/items/poke_balls.asm#L86-L111) reduces the maximum HP to one byte before division.
+For 461 HP, it uses 230 as half of 461.
+For 651 HP, it uses 162 as one quarter of 651.
+
+A separate test build used the full maximum HP for division.
+It kept the result in the same memory location as the original divider.
+All 68 rate, shake, and critical capture checks in that comparison passed.
+The reference game has no change.
+
+## Critical capture at the rate limit
+
+The [critical capture tests](../tests/battles/capture/critical.rs) use an Ultra Ball and a level 50 Magikarp with 95 maximum HP.
+The player has 31 species in the Pokédex and has no Catch Charm.
+The [game multiplier](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/items/poke_balls.asm#L127-L185) gives a critical capture limit of `floor(255 / 12) = 21`.
+A roll must be less than this limit.
+In all these tests, the game catches Magikarp without a random shake check.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Magikarp has 68 HP. The final catch rate is 255. | The critical capture limit is 21. | The critical capture limit is 22. | [8d20fd09][game-8d20fd09] <!-- test capture::critical::the_limit_above_the_rate_cap_stays_at_21 --> <!-- observed 22, expected 21 --> |
+| Magikarp has 68 HP. The critical capture roll is 21. | The game selects a normal capture. | The game selects a critical capture. | [8d20fd09][game-8d20fd09] <!-- test capture::critical::roll_21_is_not_critical_at_68_hp --> <!-- observed assertion failed: !c.critical --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| Magikarp has 71 HP. | The final catch rate is 255. The critical capture limit is 21. |
+| Magikarp has 69 HP. The critical capture roll is 21. | The game selects a normal capture. |
+| Magikarp has 68 or 71 HP. | The game skips all random shake checks. |
+
+At 68 HP, the calculation gives 266 before the limit of 255.
+The [critical capture routine](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/items/poke_balls.asm#L127-L137) puts the final rate three bytes after the start of the input for multiplication.
+The previous result stays in that input.
+
+A separate test build put the final rate in `hMultiplicand` before the critical capture check.
+All 46 critical capture and shake checks passed in that build.
+The reference game has no change.
 
 ## Leech Seed
 

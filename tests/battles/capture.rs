@@ -1,4 +1,13 @@
+mod critical;
+mod pokedex;
+mod rate;
+mod shakes;
+mod storage;
 use pc_test_suite::prelude::*;
+
+fn lead() -> Mon {
+    mon(MEW, [SPLASH])
+}
 
 #[test]
 fn a_master_ball_catches_a_wild_target() -> Result<()> {

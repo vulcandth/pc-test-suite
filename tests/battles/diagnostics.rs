@@ -323,3 +323,54 @@ fn a_cave_encounter_reports_an_outdoor_map() -> Result<()> {
     assert!(format!("{error:#}").contains("selected map is not a cave"));
     Ok(())
 }
+
+#[test]
+fn a_non_ball_action_rejects_a_critical_capture_roll() -> Result<()> {
+    let mut b = Battle::builder(mon(EEVEE, [SPLASH]), mon(MAGIKARP, [SPLASH]))
+        .wild()
+        .artifacts(scratch())
+        .start()?;
+    let e = b
+        .critical_capture_roll(15)
+        .turn(SPLASH, SPLASH)
+        .unwrap_err();
+    assert!(format!("{e:#}").contains("unused critical capture rolls"));
+    Ok(())
+}
+
+#[test]
+fn a_failed_first_shake_rejects_an_extra_roll() -> Result<()> {
+    let mut b = Battle::builder(mon(EEVEE, [SPLASH]), mon(MAGIKARP, [SPLASH]))
+        .wild()
+        .bag([(item::POKE_BALL, 1)])
+        .artifacts(scratch())
+        .start()?;
+    let e = b
+        .shake_rolls([255, 0])
+        .turn(use_item(item::POKE_BALL), SPLASH)
+        .unwrap_err();
+    assert!(format!("{e:#}").contains("unused shake rolls: 1"));
+    Ok(())
+}
+
+#[test]
+fn a_failed_shake_report_includes_the_values_and_the_message() -> Result<()> {
+    let path = failed_probe("capture report", |root| {
+        let mut b = Battle::builder(mon(EEVEE, [SPLASH]), mon(MAGIKARP, [SPLASH]))
+            .wild()
+            .bag([(item::POKE_BALL, 1)])
+            .artifacts(root)
+            .start()?;
+        b.critical_capture_roll(9)
+            .shake_rolls([207, 208])
+            .turn(use_item(item::POKE_BALL), SPLASH)?;
+        panic!("capture report");
+    })?;
+    let trace = fs::read_to_string(path.join("trace.txt"))?;
+    assert!(trace.contains("limit 0, roll 9"));
+    assert!(trace.contains("Shake 1: limit 208, roll 207"));
+    assert!(trace.contains("Shake 2: limit 208, roll 208"));
+    let report = fs::read_to_string(path.join("failure.txt"))?;
+    assert!(report.contains("It appeared to be caught!"));
+    Ok(())
+}

@@ -341,6 +341,58 @@ Use no shake rolls for a guaranteed capture.
 The game uses separate random values for critical captures and for battle moves.
 An unused value causes an error.
 
+### Critical captures
+
+Use `.caught_species([EEVEE, PIKACHU])` to register the plain form of each species before the battle.
+Use `.catch_charm()` to give the player the Catch Charm.
+Use `b.critical_capture_roll(0)` to specify the roll for the critical capture check.
+The game calculates the limit.
+A roll below the limit gives a critical capture.
+
+```rust
+let mut b = Battle::builder(mon(MEW, [SPLASH]), mon(MAGIKARP, [SPLASH]))
+    .wild()
+    .caught_species(Species::ALL[..31].iter().copied())
+    .bag([(item::POKE_BALL, 1)])
+    .start()?;
+let t = b.critical_capture_roll(6)
+    .shake_rolls([207])
+    .turn(use_item(item::POKE_BALL), SPLASH)?;
+let capture = t.capture.expect("ball throw");
+assert!(capture.critical);
+assert_eq!(capture.shake_rolls, [207]);
+assert_eq!(t.after.outcome, Outcome::Caught);
+```
+
+The `capture` field is `None` if the game prevents the throw.
+It includes the critical capture roll, the shake rolls, and their limits for each throw.
+The trace includes the values from the game and the values from the test.
+See [the replay test](../tests/battles/capture/shakes.rs).
+
+### The party, PC boxes, and the Pokédex
+
+For a full party, use `b.boxed(1, 1)?` to read the first slot of Box 1.
+Box numbers and slot numbers start at 1.
+An empty slot gives `None`.
+The test software uses a separate copy of the emulator for this check.
+
+```rust
+let mut b = Battle::builder(vec![mon(MEW, [SPLASH]); 6], mon(EEVEE, [SPLASH]))
+    .wild()
+    .bag([(item::MASTER_BALL, 1)])
+    .start()?;
+assert!(!b.pokedex(EEVEE)?.caught);
+let t = b.turn(use_item(item::MASTER_BALL), SPLASH)?;
+t.messages.assert_has("Eevee was sent to Box 1.");
+b.finish()?;
+assert!(b.pokedex(EEVEE)?.caught);
+assert_eq!(b.boxed(1, 1)?.expect("Box 1").species, EEVEE);
+```
+
+Use `b.pokedex(EEVEE)?.seen` for the seen flag.
+For a regional form, use `b.pokedex_form(VULPIX, form::ALOLAN)?.caught`.
+See [the PC tests](../tests/battles/capture/storage.rs) and [the Pokédex tests](../tests/battles/capture/pokedex.rs).
+
 ## Turn sequence
 
 Each `turn` call specifies one action for each side.

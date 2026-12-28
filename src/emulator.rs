@@ -77,6 +77,21 @@ impl Emulator {
         self.rom.symbol(label)?.breakpoint()
     }
 
+    /// Get the return address for a routine in the current ROM bank.
+    pub(crate) fn caller(&self) -> Result<Breakpoint> {
+        let mut bytes = [0; 2];
+        self.gb
+            .inspect()
+            .read(self.gb.inspect().cpu().sp, &mut bytes);
+        let address = u16::from_le_bytes(bytes);
+        let bank = self
+            .gb
+            .inspect()
+            .rom_mapping(address)
+            .context("invalid return address")?;
+        Ok(Breakpoint { address, bank })
+    }
+
     pub(crate) fn until(&mut self, points: &[Breakpoint], deadline: u64) -> Result<Breakpoint> {
         self.until_with_frames(points, deadline, |_| {})
     }

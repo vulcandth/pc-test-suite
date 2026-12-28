@@ -13,7 +13,7 @@ jobs:
   battles:
     name: ${{ matrix.target }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 55
     strategy:
       fail-fast: false
       matrix:
