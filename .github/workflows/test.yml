@@ -62,7 +62,8 @@ jobs:
 
       - name: Check evolution and item consumption on PR 1785
         if: matrix.target == 'evolution-pr-1785'
-        run: cargo battle evolution:: -- --include-ignored
+        run: |
+          cargo battle evolution:: -- --include-ignored
 
       - name: Save failure screenshots and traces
         if: failure()
