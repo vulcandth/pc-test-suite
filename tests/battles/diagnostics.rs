@@ -666,3 +666,43 @@ fn the_report_separates_damage_from_healing() -> Result<()> {
     assert!(report.contains("HP 100 -> 60, after items 70"), "{report}");
     Ok(())
 }
+
+fn reject_opening(ability: Ability, slot: u8, expected: &str) -> Result<()> {
+    let team = [
+        mon(TENTACOOL, [SPLASH])
+            .ability(ability)
+            .item(item::EJECT_PACK),
+        mon(MAGIKARP, [SPLASH]).hp(0),
+        mon(EEVEE, [SPLASH]),
+    ];
+    let foe = mon(GYARADOS, [SPLASH]).ability(ability::INTIMIDATE);
+    let result = Battle::builder(team, foe)
+        .send_in(Player, slot)
+        .artifacts(scratch())
+        .start();
+    let Err(error) = result else {
+        panic!("the opening selection must fail")
+    };
+    assert!(format!("{error:#}").contains(expected), "{error:#}");
+    Ok(())
+}
+
+#[test]
+fn an_opening_switch_rejects_the_active_slot() -> Result<()> {
+    reject_opening(ability::LIQUID_OOZE, 1, "already active")
+}
+
+#[test]
+fn an_opening_switch_rejects_a_fainted_reserve() -> Result<()> {
+    reject_opening(ability::LIQUID_OOZE, 2, "has fainted")
+}
+
+#[test]
+fn an_opening_switch_rejects_an_empty_slot() -> Result<()> {
+    reject_opening(ability::LIQUID_OOZE, 4, "outside 1..=3")
+}
+
+#[test]
+fn an_opening_switch_cannot_carry_over_to_turn_one() -> Result<()> {
+    reject_opening(ability::CLEAR_BODY, 3, "unused replacement choice")
+}

@@ -155,12 +155,16 @@ impl Mon {
                 .find(|entry| entry.0 == movement)
                 .map(|entry| entry.1)
         };
+        ensure!(
+            (1..=63).contains(&base),
+            "{movement:?} has invalid base PP {base}"
+        );
         let ups = value(&self.pp_ups).unwrap_or(0);
         // Two bits store the PP Up count. A move with 40 base PP can have 61 PP.
         let maximum = base + (base / 5).min(7) * ups;
         let amount = value(&self.pp).unwrap_or(maximum);
         ensure!(
-            base > 0 && amount <= maximum && maximum <= 63,
+            amount <= maximum && maximum <= 63,
             "{movement:?} has {maximum} maximum PP, got {amount}"
         );
         Ok(amount | (ups << 6))
@@ -310,6 +314,14 @@ mod tests {
     fn a_pp_override_cannot_exceed_the_increased_limit() {
         let user = mon(EEVEE, [SPLASH]).pp_ups(SPLASH, 2).pp(SPLASH, 55);
         assert!(user.initial_pp(SPLASH, 40).is_err());
+    }
+
+    #[test]
+    fn a_bad_rom_value_cannot_overflow_the_pp_calculation() {
+        let user = mon(EEVEE, [SPLASH]).pp_ups(SPLASH, 3);
+        for base in [0, 64, 255] {
+            assert!(user.initial_pp(SPLASH, base).is_err());
+        }
     }
 
     #[test]

@@ -203,6 +203,70 @@ Use `b.decline_switch()` to require a prompt and answer No.
 If you omit the choice, the test software answers No to a switch offer.
 Use `send_in` for a required replacement.
 
+### Select a replacement before turn 1
+
+Intimidate can activate an Eject Pack before the first turn.
+Use `send_in` on the builder to select the replacement.
+The game must request this replacement before turn 1.
+If you omit this selection, the first available reserve enters the battle.
+
+```rust
+let team = [
+    mon(TENTACOOL, [SPLASH]).ability(ability::LIQUID_OOZE).item(item::EJECT_PACK),
+    mon(MAGIKARP, [SPLASH]),
+    mon(EEVEE, [SPLASH]),
+];
+let foe = mon(GYARADOS, [SPLASH]).ability(ability::INTIMIDATE);
+let mut b = Battle::builder(team, foe).send_in(Player, 3).start()?;
+assert_eq!(b.player().slot, 3);
+assert_eq!(b.party(Player, 1)?.item, item::NO_ITEM);
+b.messages().assert_contains("Eject Pack activated!");
+assert_eq!(b.turn(SPLASH, SPLASH)?.number, 1);
+```
+
+For a replacement during a turn, use `send_in` on the battle.
+Use `party` to check the previous member.
+Use `slot` to identify the new member if both have the same species.
+
+```rust
+let mut b = Battle::new(
+    [mon(MEW, [FOCUS_ENERGY, BATON_PASS]), mon(MEW, [SPLASH])],
+    mon(SNORLAX, [SPLASH]),
+)?;
+b.turn(FOCUS_ENERGY, SPLASH)?;
+let t = b.send_in(Player, 2).turn(BATON_PASS, SPLASH)?;
+assert_eq!(t.before.player.slot, 1);
+assert_eq!(t.after.player.slot, 2);
+assert!(t.after.player.focused());
+```
+
+### Check temporary effects
+
+| Method or field | Result |
+| --- | --- |
+| `cursed()`, `seeded()` | Curse from a Ghost type or Leech Seed affects the member. |
+| `confused()`, `confusion_turns` | The flag and the count for confusion. The count is 0 after confusion ends. |
+| `minimized()`, `identified()` | The effects of Minimize and Foresight. Check Evasion separately with `stage(Evasion)`. |
+| `unburdened()`, `flash_fire_active()` | The boost from Unburden or Flash Fire is active. |
+| `mean_look()` | This member used Mean Look to prevent the other member from leaving. |
+| `wrap_turns` | The count for Wrap, Fire Spin, or Whirlpool on this member. |
+
+Use `check_action` on the target to check the result of a trap.
+An ability, a held item, or the Ghost type can permit a switch.
+
+```rust
+let player = [
+    mon(EEVEE, [SPLASH]).ability(ability::ADAPTABILITY),
+    mon(MAGIKARP, [SPLASH]),
+];
+let mut b = Battle::new(player, mon(GASTLY, [MEAN_LOOK]))?;
+b.check_action(Player, switch(2))?;
+b.turn(SPLASH, MEAN_LOOK)?;
+assert!(b.opponent().mean_look());
+let error = b.check_action(Player, switch(2)).unwrap_err();
+assert!(error.to_string().contains("trapped"));
+```
+
 ## Ability tests
 
 Use [one module for each ability](abilities.md).

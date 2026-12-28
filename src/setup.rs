@@ -61,6 +61,7 @@ pub(crate) struct Settings<'a> {
     pub bag: &'a [(crate::Item, u8)],
     pub collection: &'a crate::capture::Collection,
     pub entry: Option<&'a Mon>,
+    pub opening: [std::collections::VecDeque<u8>; 2],
 }
 
 pub(crate) fn initialize(
@@ -78,6 +79,7 @@ pub(crate) fn initialize(
         bag,
         collection,
         entry,
+        opening,
     } = settings;
     // The game initializes the hardware and the stack before the title sequence.
     emu.run_to("CrystalIntroSequence", 600)?;
@@ -206,13 +208,35 @@ pub(crate) fn initialize(
     })?;
     let crash = emu.breakpoint("Crash")?;
     let deadline = emu.gb.elapsed_dots() + 1800 * crate::emulator::FRAME;
-    let hit = crate::messages::until(emu, &[turn, crash], deadline, trace)?;
-    ensure!(
-        hit == turn,
-        "game crash before turn 1 at {}",
-        emu.location()
-    );
-    Ok(())
+    let player = emu.breakpoint("GetPlayerSwitchTarget")?;
+    let opponent = emu.breakpoint("GetEnemySwitchTarget")?;
+    let mut choices = crate::turn::Choices {
+        replacements: opening,
+        ..Default::default()
+    };
+    loop {
+        let hit = crate::messages::until(emu, &[turn, crash, player, opponent], deadline, trace)?;
+        if hit == turn {
+            return choices
+                .check_used()
+                .context("checking replacements before turn 1");
+        }
+        ensure!(
+            hit != crash,
+            "game crash before turn 1 at {}",
+            emu.location()
+        );
+        let side = if hit == player {
+            crate::Side::Player
+        } else {
+            crate::Side::Opponent
+        };
+        trace.log.push_str(&format!(
+            "Opening switch: {side:?}, choices {:?}\n",
+            choices.replacements
+        ));
+        crate::turn::replace(emu, side, &mut choices)?;
+    }
 }
 
 // The first slot represents the specified target. The game uses one byte for its HP.

@@ -1,6 +1,6 @@
 # Separate regression tests
 
-**207 checks failed on [reference game 8d20fd09](https://github.com/Rangi42/polishedcrystal/commit/8d20fd096ae09a194410e4d2201492b62acdd194).**
+**270 checks failed on [reference game 8d20fd09](https://github.com/Rangi42/polishedcrystal/commit/8d20fd096ae09a194410e4d2201492b62acdd194).**
 Each row in a failure table shows one failed check.
 The **Expected** column gives the rule that the test checks.
 The **Actual** column gives the result from the reference game.
@@ -52,6 +52,16 @@ Results from other builds have a separate label.
 | [Struggle recoil](#struggle-recoil) | 4 | Struggle removes 1 HP too few at two fractional values. |
 | [Choice items from Trick](#choice-items-from-trick) | 12 | A new Choice item locks the holder to a move from before the exchange. |
 | [Rage before the next action](#rage-before-the-next-action) | 2 | Rage ends before a faster hit on the next turn. |
+| [Bad poison after Baton Pass](#bad-poison-after-baton-pass) | 4 | The replacement takes twice the first damage from bad poison. |
+| [A trap after the opponent leaves](#a-trap-after-the-opponent-leaves) | 6 | A trap stays active after the opponent uses Baton Pass. |
+| [Binding moves against a substitute](#binding-moves-against-a-substitute) | 6 | The move does no damage to the substitute. |
+| [Move history after Baton Pass](#move-history-after-baton-pass) | 5 | The game assigns the last opponent move to the replacement. |
+| [Switch items and a substitute](#switch-items-and-a-substitute) | 12 | A hit on the substitute uses the switch item. |
+| [Eject Button after a switch move](#eject-button-after-a-switch-move) | 12 | The attacker switches and the holder keeps the Eject Button. |
+| [Red Card after a switch move](#red-card-after-a-switch-move) | 8 | A voluntary switch replaces the forced switch. Snorlax keeps the Red Card. |
+| [Suction Cups and the Eject Button](#suction-cups-and-the-eject-button) | 2 | The ability of the attacker prevents the holder from leaving. |
+| [Red Card before recoil and recovery](#red-card-before-recoil-and-recovery) | 4 | The attacker loses or recovers HP before the forced switch. |
+| [Eject Pack after an Attack boost](#eject-pack-after-an-attack-boost) | 4 | The pack stays inactive when the lower stage is zero or positive. |
 | [Leech Seed](#leech-seed) | 2 | The recipient gets less HP than the target loses. The game rule needs confirmation. |
 | [Held items after evolution](#held-items-after-evolution) | 24 | The active record or the backup keeps the item. Some items return after victory. |
 
@@ -1107,6 +1117,288 @@ Confirm the intended rule for this game.
 The game clears Rage during [player selection](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/core.asm#L528-L534) and [opponent selection](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/core.asm#L5880-L5887).
 A separate build cleared Rage at the start of the next move.
 All 22 Rage tests in this group passed in that build.
+
+## Bad poison after Baton Pass
+
+The [tests](../tests/battles/switches/status.rs) start with bad poison on Mew and Magikarp.
+Mew uses Splash on turn 1 and Baton Pass on turn 2.
+Magikarp must start with a new [poison count](https://github.com/smogon/pokemon-showdown/blob/master/data/conditions.ts#L136-L160).
+The [switch rule](https://bulbapedia.bulbagarden.net/wiki/Poison_(status_condition)#Generation_III_and_IV) resets the count.
+The first loss is 1/16 of maximum HP, rounded down.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Player uses Baton Pass. Check the count. | The count is 1. | The count is 2. | [8d20fd09][game-8d20fd09] <!-- test switches::status::player_baton_pass_starts_a_new_toxic_count --> <!-- observed 2, expected 1 --> |
+| Player uses Baton Pass. Check the HP loss. | Magikarp loses 5 HP. | Magikarp loses 10 HP. | [8d20fd09][game-8d20fd09] <!-- test switches::status::player_baton_pass_starts_at_one_sixteenth_after_poison --> <!-- observed 10, expected 5 --> |
+| Opponent uses Baton Pass. Check the count. | The count is 1. | The count is 2. | [8d20fd09][game-8d20fd09] <!-- test switches::status::opponent_baton_pass_starts_a_new_toxic_count --> <!-- observed 2, expected 1 --> |
+| Opponent uses Baton Pass. Check the HP loss. | Magikarp loses 5 HP. | Magikarp loses 10 HP. | [8d20fd09][game-8d20fd09] <!-- test switches::status::opponent_baton_pass_starts_at_one_sixteenth_after_poison --> <!-- observed 10, expected 5 --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| Mew has bad poison. Use a normal switch. | The count is 1. Magikarp loses 5 HP. |
+| Mew is healthy. Use Baton Pass. | The count is 1. Magikarp loses 5 HP. |
+| Magikarp is healthy. Mew has bad poison. Use Baton Pass. | Magikarp stays healthy and loses no HP. |
+
+[Baton Pass](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/core.asm#L1199-L1230) skips the reset of the [player count](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/core.asm#L3265-L3273) and the [opponent count](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/core.asm#L3083-L3092).
+The [damage routine](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/endturn.asm#L606-L640) then increases the previous count.
+A separate build reset this count on entry.
+All 50 status and transfer tests passed in that build.
+
+## A trap after the opponent leaves
+
+In the [tests](../tests/battles/switches/traps.rs), the opponent traps Eevee on turn 1.
+The opponent then uses Baton Pass.
+The [binding effect](https://bulbapedia.bulbagarden.net/wiki/Bound#Generation_II) must end when its source leaves.
+The HP check measures only the loss at the end of turn 2.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Wrap. Check the next switch. | The player can switch. | The game refuses the switch. | [8d20fd09][game-8d20fd09] <!-- test switches::traps::player_wrap_ends_when_the_source_uses_baton_pass --> <!-- observed false, expected true --> |
+| Wrap. Check the HP loss. | Eevee loses no HP. | Eevee loses 16 HP. | [8d20fd09][game-8d20fd09] <!-- test switches::traps::player_wrap_damage_ends_when_the_source_uses_baton_pass --> <!-- observed 16, expected 0 --> |
+| Fire Spin. Check the next switch. | The player can switch. | The game refuses the switch. | [8d20fd09][game-8d20fd09] <!-- test switches::traps::player_fire_spin_ends_when_the_source_uses_baton_pass --> <!-- observed false, expected true --> |
+| Fire Spin. Check the HP loss. | Eevee loses no HP. | Eevee loses 16 HP. | [8d20fd09][game-8d20fd09] <!-- test switches::traps::player_fire_spin_damage_ends_when_the_source_uses_baton_pass --> <!-- observed 16, expected 0 --> |
+| Whirlpool. Check the next switch. | The player can switch. | The game refuses the switch. | [8d20fd09][game-8d20fd09] <!-- test switches::traps::player_whirlpool_ends_when_the_source_uses_baton_pass --> <!-- observed false, expected true --> |
+| Whirlpool. Check the HP loss. | Eevee loses no HP. | Eevee loses 16 HP. | [8d20fd09][game-8d20fd09] <!-- test switches::traps::player_whirlpool_damage_ends_when_the_source_uses_baton_pass --> <!-- observed 16, expected 0 --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| The player sets the trap and uses Baton Pass. | The opponent can switch and loses no HP at the end of the turn. |
+| The opponent sets the trap and uses a normal switch. | The player can switch. |
+| The opponent sets the trap and uses U-turn. | The player loses no HP at the end of the turn. |
+| The opponent sets the trap and stays in battle. | The game refuses the switch. |
+
+The [player routine](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/core.asm#L3206-L3211) clears the trap on the opponent.
+The [opponent routine](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/core.asm#L1400-L1425) does not clear the trap on the player.
+A separate build also cleared the trap on the player when the opponent sent out a replacement.
+All 96 trap tests in this group passed in that build.
+
+## Binding moves against a substitute
+
+The [tests](../tests/battles/switches/binding.rs) use Machop with No Guard.
+Mew creates a substitute before the attack.
+The [substitute](https://bulbapedia.bulbagarden.net/wiki/Substitute_(doll)#Effects) must take the [direct damage](https://pokemon.neoseeker.com/wiki/Substitute).
+It must prevent the trap.
+The failed checks count direct hits only.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Player uses Substitute before Wrap. | One hit damages the substitute. | No hit occurs. The move fails. | [8d20fd09][game-8d20fd09] <!-- test switches::binding::player_wrap_damages_the_substitute --> <!-- observed 0, expected 1 --> |
+| Player uses Substitute before Fire Spin. | One hit damages the substitute. | No hit occurs. The move fails. | [8d20fd09][game-8d20fd09] <!-- test switches::binding::player_fire_spin_damages_the_substitute --> <!-- observed 0, expected 1 --> |
+| Player uses Substitute before Whirlpool. | One hit damages the substitute. | No hit occurs. The move fails. | [8d20fd09][game-8d20fd09] <!-- test switches::binding::player_whirlpool_damages_the_substitute --> <!-- observed 0, expected 1 --> |
+| Opponent uses Substitute before Wrap. | One hit damages the substitute. | No hit occurs. The move fails. | [8d20fd09][game-8d20fd09] <!-- test switches::binding::opponent_wrap_damages_the_substitute --> <!-- observed 0, expected 1 --> |
+| Opponent uses Substitute before Fire Spin. | One hit damages the substitute. | No hit occurs. The move fails. | [8d20fd09][game-8d20fd09] <!-- test switches::binding::opponent_fire_spin_damages_the_substitute --> <!-- observed 0, expected 1 --> |
+| Opponent uses Substitute before Whirlpool. | One hit damages the substitute. | No hit occurs. The move fails. | [8d20fd09][game-8d20fd09] <!-- test switches::binding::opponent_whirlpool_damages_the_substitute --> <!-- observed 0, expected 1 --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| Use Splash in place of Substitute. | One hit damages Mew and starts the trap. |
+| Check only the trap after a hit attempt against the substitute. | The trap count stays at 0. |
+| Use Crobat with Infiltrator. | Mew loses HP from the trap behind the substitute. |
+| Create a substitute after the trap starts. | The new substitute releases Mew. |
+
+An [early check](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L2192-L2210) stops the move before the direct hit.
+A separate build removed this check for binding moves.
+The [later check](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L5866-L5881) prevented the trap after the hit.
+All 72 binding tests passed in that build.
+
+## Move history after Baton Pass
+
+In the [tests](../tests/battles/switches/history.rs), the opponent uses Baton Pass before the player acts.
+The replacement has not used a move.
+[Disable](https://bulbapedia.bulbagarden.net/wiki/Disable_(move)#Effect) and [Encore](https://bulbapedia.bulbagarden.net/wiki/Encore_(move)#Effect) must fail.
+[Sketch](https://bulbapedia.bulbagarden.net/wiki/Sketch_(move)#Effect) must stay in the move list.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Disable against Mew. Baton Pass is in slot 2. | No move has a restriction. | The game applies Disable to Baton Pass. | [8d20fd09][game-8d20fd09] <!-- test switches::history::opponent_disable_cannot_select_the_previous_members_baton_pass --> <!-- observed Some(BATON_PASS), expected None --> |
+| Disable against Eevee. Baton Pass is in slot 1. | No move has a restriction. | The game applies Disable to Baton Pass. | [8d20fd09][game-8d20fd09] <!-- test switches::history::opponent_a_different_slot_cannot_inherit_disable --> <!-- observed Some(BATON_PASS), expected None --> |
+| Encore against Mew. Baton Pass is in slot 2. | No move has a restriction. | The game applies Encore to Baton Pass. | [8d20fd09][game-8d20fd09] <!-- test switches::history::opponent_encore_cannot_select_the_previous_members_baton_pass --> <!-- observed Some(BATON_PASS), expected None --> |
+| Encore against Eevee. Baton Pass is in slot 1. | No move has a restriction. | The game applies Encore to Baton Pass. | [8d20fd09][game-8d20fd09] <!-- test switches::history::opponent_a_different_slot_cannot_inherit_encore --> <!-- observed Some(BATON_PASS), expected None --> |
+| Sketch against Eevee. Eevee knows only Tackle. | Smeargle keeps Sketch. | Smeargle learns Baton Pass. | [8d20fd09][game-8d20fd09] <!-- test switches::history::opponent_sketch_cannot_copy_a_departing_members_baton_pass --> <!-- observed BATON_PASS, expected SKETCH --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| The player uses Baton Pass first. | Disable and Encore have no effect. Smeargle keeps Sketch. |
+| The opponent uses U-turn or Volt Switch first. | Disable and Encore have no effect. Smeargle keeps Sketch. |
+| The opponent uses Splash and stays in battle. | Sketch copies Splash. |
+| Eevee does not know Baton Pass. | Disable and Encore have no effect. |
+
+The [player routine](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/core.asm#L3199-L3206) clears both last moves.
+The [normal opponent reset](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/core.asm#L3072-L3078) also clears them.
+Baton Pass skips that reset.
+[Disable and Encore](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/move_effects/encore_disable.asm#L19-L37) and [Sketch](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/move_effects/sketch.asm#L21-L33) read the old value.
+A separate build cleared the last opponent move on entry.
+All 52 move history tests passed in that build.
+
+## Switch items and a substitute
+
+The [tests](../tests/battles/switches/activation.rs) start with a substitute that has 43 HP.
+The attack damages only the substitute.
+The holder must keep the [Red Card](https://bulbapedia.bulbagarden.net/wiki/Red_Card#Effect) or [Eject Button](https://bulbapedia.bulbagarden.net/wiki/Eject_Button#Effect).
+The Red Card can force the attacker to switch.
+The Eject Button can cause the holder to switch.
+The first column identifies the attacker.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Player uses Tackle. Check the Eject Button. | The holder keeps the Eject Button. | The holder loses the Eject Button. | [8d20fd09][game-8d20fd09] <!-- test switches::activation::player_eject_button_does_not_activate_on_a_substitute --> <!-- observed NO_ITEM, expected EJECT_BUTTON --> |
+| Player uses Seismic Toss for 42 HP. Check the Eject Button. | The holder stays in slot 1. | Slot 2 replaces the holder. | [8d20fd09][game-8d20fd09] <!-- test switches::activation::player_eject_button_does_not_switch_with_one_substitute_hp_left --> <!-- observed 2, expected 1 --> |
+| Player uses Seismic Toss for 43 HP. Check the Eject Button. | The holder stays in slot 1. | Slot 2 replaces the holder. | [8d20fd09][game-8d20fd09] <!-- test switches::activation::player_eject_button_does_not_switch_when_the_substitute_breaks --> <!-- observed 2, expected 1 --> |
+| Player uses Tackle. Check the Red Card. | The holder keeps the Red Card. | The holder loses the Red Card. | [8d20fd09][game-8d20fd09] <!-- test switches::activation::player_red_card_does_not_activate_on_a_substitute --> <!-- observed NO_ITEM, expected RED_CARD --> |
+| Player uses Seismic Toss for 42 HP. Check the Red Card. | The attacker stays in slot 1. | Slot 2 replaces the attacker. | [8d20fd09][game-8d20fd09] <!-- test switches::activation::player_red_card_does_not_switch_with_one_substitute_hp_left --> <!-- observed 2, expected 1 --> |
+| Player uses Seismic Toss for 43 HP. Check the Red Card. | The attacker stays in slot 1. | Slot 2 replaces the attacker. | [8d20fd09][game-8d20fd09] <!-- test switches::activation::player_red_card_does_not_switch_when_the_substitute_breaks --> <!-- observed 2, expected 1 --> |
+| Opponent uses Tackle. Check the Eject Button. | The holder keeps the Eject Button. | The holder loses the Eject Button. | [8d20fd09][game-8d20fd09] <!-- test switches::activation::opponent_eject_button_does_not_activate_on_a_substitute --> <!-- observed NO_ITEM, expected EJECT_BUTTON --> |
+| Opponent uses Seismic Toss for 42 HP. Check the Eject Button. | The holder stays in slot 1. | Slot 2 replaces the holder. | [8d20fd09][game-8d20fd09] <!-- test switches::activation::opponent_eject_button_does_not_switch_with_one_substitute_hp_left --> <!-- observed 2, expected 1 --> |
+| Opponent uses Seismic Toss for 43 HP. Check the Eject Button. | The holder stays in slot 1. | Slot 2 replaces the holder. | [8d20fd09][game-8d20fd09] <!-- test switches::activation::opponent_eject_button_does_not_switch_when_the_substitute_breaks --> <!-- observed 2, expected 1 --> |
+| Opponent uses Tackle. Check the Red Card. | The holder keeps the Red Card. | The holder loses the Red Card. | [8d20fd09][game-8d20fd09] <!-- test switches::activation::opponent_red_card_does_not_activate_on_a_substitute --> <!-- observed NO_ITEM, expected RED_CARD --> |
+| Opponent uses Seismic Toss for 42 HP. Check the Red Card. | The attacker stays in slot 1. | Slot 2 replaces the attacker. | [8d20fd09][game-8d20fd09] <!-- test switches::activation::opponent_red_card_does_not_switch_with_one_substitute_hp_left --> <!-- observed 2, expected 1 --> |
+| Opponent uses Seismic Toss for 43 HP. Check the Red Card. | The attacker stays in slot 1. | Slot 2 replaces the attacker. | [8d20fd09][game-8d20fd09] <!-- test switches::activation::opponent_red_card_does_not_switch_when_the_substitute_breaks --> <!-- observed 2, expected 1 --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| Tackle hits the holder directly. | The item activates. |
+| Crobat has Infiltrator. Seismic Toss hits the holder directly. | The item activates. The substitute takes no damage. |
+| The holder faints from the hit. | The holder keeps the item. |
+| There is no live replacement. | The holder keeps the item. |
+
+The [item check](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L3770-L3781) does not test which target took the damage.
+A separate build skipped this check for hits on a substitute.
+All 56 activation tests passed in that build.
+
+## Eject Button after a switch move
+
+In the [tests](../tests/battles/switches/precedence.rs), Octillery hits Snorlax with a switch move.
+Snorlax survives.
+Both teams have one reserve.
+The [Eject Button](https://bulbapedia.bulbagarden.net/wiki/Eject_Button#Effect) must activate and replace Snorlax.
+The tests use the [Generation VII item rules](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/CHANGELOG.md#L752) for Octillery.
+Confirm the intended rule for the attacker.
+
+Generation IX permits both members to switch.
+The holder must switch under either rule.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Player uses U-turn. Check the item. | Snorlax uses the Eject Button. | Snorlax keeps the Eject Button. | [8d20fd09][game-8d20fd09] <!-- test switches::precedence::player_eject_button_is_consumed_after_u_turn --> <!-- observed EJECT_BUTTON, expected NO_ITEM --> |
+| Player uses U-turn. Check the holder. | Slot 2 replaces Snorlax. | Snorlax stays in battle. | [8d20fd09][game-8d20fd09] <!-- test switches::precedence::player_eject_button_replaces_the_target_after_u_turn --> <!-- observed 1, expected 2 --> |
+| Player uses U-turn. Check the attacker. | Octillery stays in battle. | Slot 2 replaces Octillery. | [8d20fd09][game-8d20fd09] <!-- test switches::precedence::player_eject_button_keeps_the_u_turn_user_in_battle --> <!-- observed 2, expected 1 --> |
+| Player uses Volt Switch. Check the item. | Snorlax uses the Eject Button. | Snorlax keeps the Eject Button. | [8d20fd09][game-8d20fd09] <!-- test switches::precedence::player_eject_button_is_consumed_after_volt_switch --> <!-- observed EJECT_BUTTON, expected NO_ITEM --> |
+| Player uses Volt Switch. Check the holder. | Slot 2 replaces Snorlax. | Snorlax stays in battle. | [8d20fd09][game-8d20fd09] <!-- test switches::precedence::player_eject_button_replaces_the_target_after_volt_switch --> <!-- observed 1, expected 2 --> |
+| Player uses Volt Switch. Check the attacker. | Octillery stays in battle. | Slot 2 replaces Octillery. | [8d20fd09][game-8d20fd09] <!-- test switches::precedence::player_eject_button_keeps_the_volt_switch_user_in_battle --> <!-- observed 2, expected 1 --> |
+| Opponent uses U-turn. Check the item. | Snorlax uses the Eject Button. | Snorlax keeps the Eject Button. | [8d20fd09][game-8d20fd09] <!-- test switches::precedence::opponent_eject_button_is_consumed_after_u_turn --> <!-- observed EJECT_BUTTON, expected NO_ITEM --> |
+| Opponent uses U-turn. Check the holder. | Slot 2 replaces Snorlax. | Snorlax stays in battle. | [8d20fd09][game-8d20fd09] <!-- test switches::precedence::opponent_eject_button_replaces_the_target_after_u_turn --> <!-- observed 1, expected 2 --> |
+| Opponent uses U-turn. Check the attacker. | Octillery stays in battle. | Slot 2 replaces Octillery. | [8d20fd09][game-8d20fd09] <!-- test switches::precedence::opponent_eject_button_keeps_the_u_turn_user_in_battle --> <!-- observed 2, expected 1 --> |
+| Opponent uses Volt Switch. Check the item. | Snorlax uses the Eject Button. | Snorlax keeps the Eject Button. | [8d20fd09][game-8d20fd09] <!-- test switches::precedence::opponent_eject_button_is_consumed_after_volt_switch --> <!-- observed EJECT_BUTTON, expected NO_ITEM --> |
+| Opponent uses Volt Switch. Check the holder. | Slot 2 replaces Snorlax. | Snorlax stays in battle. | [8d20fd09][game-8d20fd09] <!-- test switches::precedence::opponent_eject_button_replaces_the_target_after_volt_switch --> <!-- observed 1, expected 2 --> |
+| Opponent uses Volt Switch. Check the attacker. | Octillery stays in battle. | Slot 2 replaces Octillery. | [8d20fd09][game-8d20fd09] <!-- test switches::precedence::opponent_eject_button_keeps_the_volt_switch_user_in_battle --> <!-- observed 2, expected 1 --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| Octillery uses Tackle. | Slot 2 replaces Snorlax. |
+| U-turn or Volt Switch misses. | Both members stay in battle. Snorlax keeps the item. |
+| Snorlax has no item. | Slot 2 replaces Octillery. Snorlax stays in battle. |
+
+The [switch routine](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L5635-L5649) keeps the first request.
+A separate build gave the item priority.
+All 60 tests for the order of switch effects passed in that build.
+
+## Red Card after a switch move
+
+The [tests](../tests/battles/switches/precedence.rs) give Octillery one reserve.
+Octillery leaves the battle under both rules.
+The [Red Card](https://bulbapedia.bulbagarden.net/wiki/Red_Card#Effect) must force that switch.
+The tests check the item and the message separately.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Player uses U-turn. Check the item. | Snorlax uses the Red Card. | Snorlax keeps the Red Card. | [8d20fd09][game-8d20fd09] <!-- test switches::precedence::player_red_card_is_consumed_after_u_turn --> <!-- observed RED_CARD, expected NO_ITEM --> |
+| Player uses U-turn. Check the message. | The message contains “was dragged out!” | There is no message for a forced switch. | [8d20fd09][game-8d20fd09] <!-- test switches::precedence::player_red_card_announces_the_forced_switch_after_u_turn --> <!-- observed false, expected true --> |
+| Player uses Volt Switch. Check the item. | Snorlax uses the Red Card. | Snorlax keeps the Red Card. | [8d20fd09][game-8d20fd09] <!-- test switches::precedence::player_red_card_is_consumed_after_volt_switch --> <!-- observed RED_CARD, expected NO_ITEM --> |
+| Player uses Volt Switch. Check the message. | The message contains “was dragged out!” | There is no message for a forced switch. | [8d20fd09][game-8d20fd09] <!-- test switches::precedence::player_red_card_announces_the_forced_switch_after_volt_switch --> <!-- observed false, expected true --> |
+| Opponent uses U-turn. Check the item. | Snorlax uses the Red Card. | Snorlax keeps the Red Card. | [8d20fd09][game-8d20fd09] <!-- test switches::precedence::opponent_red_card_is_consumed_after_u_turn --> <!-- observed RED_CARD, expected NO_ITEM --> |
+| Opponent uses U-turn. Check the message. | The message contains “was dragged out!” | There is no message for a forced switch. | [8d20fd09][game-8d20fd09] <!-- test switches::precedence::opponent_red_card_announces_the_forced_switch_after_u_turn --> <!-- observed false, expected true --> |
+| Opponent uses Volt Switch. Check the item. | Snorlax uses the Red Card. | Snorlax keeps the Red Card. | [8d20fd09][game-8d20fd09] <!-- test switches::precedence::opponent_red_card_is_consumed_after_volt_switch --> <!-- observed RED_CARD, expected NO_ITEM --> |
+| Opponent uses Volt Switch. Check the message. | The message contains “was dragged out!” | There is no message for a forced switch. | [8d20fd09][game-8d20fd09] <!-- test switches::precedence::opponent_red_card_announces_the_forced_switch_after_volt_switch --> <!-- observed false, expected true --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| Octillery uses Tackle. | The game announces the forced switch. |
+| U-turn or Volt Switch misses. | Snorlax keeps the Red Card. |
+| Snorlax has no item. | Octillery switches without a forced switch message. |
+
+The [switch routine](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L5635-L5649) keeps the move request.
+The separate build gave the Red Card priority.
+The game used the card and showed the message.
+
+## Suction Cups and the Eject Button
+
+In the [tests](../tests/battles/switches/precedence.rs), Octillery uses Tackle.
+Snorlax has an [Eject Button](https://bulbapedia.bulbagarden.net/wiki/Eject_Button#Effect).
+The game uses the item in both failed checks.
+[Suction Cups](https://bulbapedia.bulbagarden.net/wiki/Suction_Cups_(Ability)#Effect) protects Octillery from a forced switch.
+It must not prevent Snorlax from leaving.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Player attacks with Suction Cups. | Slot 2 replaces Snorlax. | Snorlax stays in slot 1. | [8d20fd09][game-8d20fd09] <!-- test switches::precedence::player_the_attackers_suction_cups_cannot_block_eject_button --> <!-- observed 1, expected 2 --> |
+| Opponent attacks with Suction Cups. | Slot 2 replaces Snorlax. | Snorlax stays in slot 1. | [8d20fd09][game-8d20fd09] <!-- test switches::precedence::opponent_the_attackers_suction_cups_cannot_block_eject_button --> <!-- observed 1, expected 2 --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| Octillery has Sniper. | Slot 2 replaces Snorlax. |
+| Octillery has Suction Cups. Snorlax has a Red Card. | Snorlax uses the card. Octillery stays in battle. |
+
+The [ability check](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/core.asm#L863-L886) applies to both switch items.
+The separate build omitted this check when the target switched.
+Snorlax then left the battle.
+
+## Red Card before recoil and recovery
+
+Octillery starts with 75 HP in the [tests](../tests/battles/switches/precedence.rs).
+Octillery uses Tackle on Snorlax.
+The [Red Card](https://bulbapedia.bulbagarden.net/wiki/Red_Card#Effect) must remove Octillery before its item changes its HP.
+The tests read the HP of Octillery on the bench.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Player holds a Life Orb. | Octillery keeps 75 HP. | Octillery has 60 HP. | [8d20fd09][game-8d20fd09] <!-- test switches::precedence::player_red_card_prevents_life_orb_damage --> <!-- observed 60, expected 75 --> |
+| Player holds a Shell Bell. | Octillery keeps 75 HP. | Octillery has 78 HP. | [8d20fd09][game-8d20fd09] <!-- test switches::precedence::player_red_card_prevents_shell_bell_recovery --> <!-- observed 78, expected 75 --> |
+| Opponent holds a Life Orb. | Octillery keeps 75 HP. | Octillery has 60 HP. | [8d20fd09][game-8d20fd09] <!-- test switches::precedence::opponent_red_card_prevents_life_orb_damage --> <!-- observed 60, expected 75 --> |
+| Opponent holds a Shell Bell. | Octillery keeps 75 HP. | Octillery has 78 HP. | [8d20fd09][game-8d20fd09] <!-- test switches::precedence::opponent_red_card_prevents_shell_bell_recovery --> <!-- observed 78, expected 75 --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| Use a Life Orb without a Red Card. | Octillery has 60 HP. |
+| Use a Shell Bell without a Red Card. | Octillery has 78 HP. |
+
+The [game checks the attacker first](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L3721-L3724).
+A separate build checked the Red Card first and omitted the attacker item for this switch.
+Octillery kept 75 HP in all four cases.
+
+## Eject Pack after an Attack boost
+
+In the [tests](../tests/battles/switches/pack.rs), Mew holds an Eject Pack.
+Snorlax uses Growl after Mew increases its Attack.
+The [Eject Pack](https://github.com/smogon/pokemon-showdown/blob/master/data/items.ts#L1712-L1727) must respond to the decrease.
+The tests check the active party slot.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Player uses Growth. Attack falls from +1 to 0. | Slot 2 replaces Mew. | Mew stays in slot 1. | [8d20fd09][game-8d20fd09] <!-- test switches::pack::player_eject_pack_activates_from_plus_one_to_zero --> <!-- observed 1, expected 2 --> |
+| Player uses Swords Dance. Attack falls from +2 to +1. | Slot 2 replaces Mew. | Mew stays in slot 1. | [8d20fd09][game-8d20fd09] <!-- test switches::pack::player_eject_pack_activates_from_plus_two_to_plus_one --> <!-- observed 1, expected 2 --> |
+| Opponent uses Growth. Attack falls from +1 to 0. | Slot 2 replaces Mew. | Mew stays in slot 1. | [8d20fd09][game-8d20fd09] <!-- test switches::pack::opponent_eject_pack_activates_from_plus_one_to_zero --> <!-- observed 1, expected 2 --> |
+| Opponent uses Swords Dance. Attack falls from +2 to +1. | Slot 2 replaces Mew. | Mew stays in slot 1. | [8d20fd09][game-8d20fd09] <!-- test switches::pack::opponent_eject_pack_activates_from_plus_two_to_plus_one --> <!-- observed 1, expected 2 --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| Growl reduces Attack from 0 to −1. | Slot 2 replaces Mew. The pack is gone. |
+| Contrary reverses the decrease. | The holder stays in battle and keeps the pack. |
+| Use White Herb with Growth or Swords Dance. | Mew keeps the herb. The final stage is 0 or +1. |
+| Use White Herb without an Attack boost. | The herb restores Attack to 0. Mew stays in battle. |
+
+The [item routine](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L3568-L3600) tests for a stage below 0.
+A separate build recorded a successful decrease and used that result for the Eject Pack.
+All 48 tests for the pack and the first replacement passed in that build.
 
 ## Leech Seed
 

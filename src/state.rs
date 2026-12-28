@@ -203,6 +203,26 @@ impl Active {
     pub fn stage(&self, stat: Stat) -> i8 {
         self.stages[stat as usize]
     }
+    pub fn cursed(&self) -> bool {
+        self.substatus[0] & 2 != 0
+    }
+    pub fn identified(&self) -> bool {
+        self.substatus[0] & 8 != 0
+    }
+    pub fn flash_fire_active(&self) -> bool {
+        self.substatus[0] & 0x40 != 0
+    }
+    pub fn unburdened(&self) -> bool {
+        self.substatus[0] & 1 != 0
+    }
+    pub fn minimized(&self) -> bool {
+        self.substatus[1] & 2 != 0
+    }
+    /// True if this member used Mean Look to prevent the other member from leaving.
+    /// Use `check_action` to test a switch.
+    pub fn mean_look(&self) -> bool {
+        self.substatus[1] & 0x80 != 0
+    }
     pub fn confused(&self) -> bool {
         self.substatus[2] & 0x80 != 0
     }
@@ -297,6 +317,13 @@ impl Active {
                 .copied()
                 .filter(|&m| m != Move::NO_MOVE)
         };
+        let substatus = emu.read::<4>(&format!("{prefix}SubStatus1"))?;
+        // The game can keep an old count after the confusion flag clears.
+        let confusion_turns = if substatus[2] & 0x80 == 0 {
+            0
+        } else {
+            byte("ConfuseCount")?
+        };
         let stages = emu.read::<7>(&format!("{prefix}StatLevels"))?;
         ensure!(
             stages.iter().all(|v| (1..=13).contains(v)),
@@ -319,7 +346,7 @@ impl Active {
             mist: guards >> 4,
             substitute_hp: substitute_hp(emu, prefix)?,
             toxic_count: byte("ToxicCount")?,
-            confusion_turns: byte("ConfuseCount")?,
+            confusion_turns,
             encore_turns: encore & 15,
             encored_move: affected(encore),
             disable_turns: disable & 15,
@@ -330,7 +357,7 @@ impl Active {
             // Bit 3 gives the status of Binding Band when the move hit.
             wrap_turns: byte("WrapCount")? & 7,
             turns_taken: byte("TurnsTaken")?,
-            substatus: emu.read(&format!("{prefix}SubStatus1"))?,
+            substatus,
             stages: stages.map(|v| v as i8 - 7),
         })
     }

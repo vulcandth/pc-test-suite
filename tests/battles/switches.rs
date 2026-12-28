@@ -1,7 +1,19 @@
+mod activation;
+mod binding;
+mod history;
+mod opening;
+mod pack;
+mod precedence;
+mod pursuit;
 mod recall;
 mod replacement;
+mod status;
 mod style;
+mod temporary;
+mod transfer;
+mod traps;
 
+use crate::support::sides::{battle, play};
 use pc_test_suite::prelude::*;
 
 #[test]

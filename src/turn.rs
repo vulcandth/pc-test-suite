@@ -17,9 +17,9 @@ pub use menu::{FightMenu, MoveRestriction};
 mod order;
 pub use order::MoveOrder;
 
-pub(crate) use actions::validate;
 pub use actions::{Action, switch};
-use actions::{confirm, offer, replace};
+use actions::{confirm, offer};
+pub(crate) use actions::{replace, validate};
 pub(crate) use choices::Choices;
 pub(crate) use exit::finish;
 

@@ -98,6 +98,8 @@ For platform information, refer to the [game installation instructions](https://
 | `cargo battle moves::` | Select the tests in the move modules. |
 | `cargo battle items::leftovers::` | Select the Leftovers tests. |
 | `cargo battle ai::` | Check trainer decisions, items, and switches. |
+| `cargo battle switches::` | Check replacements, traps, Baton Pass, Pursuit, and switch items. |
+| `cargo battle switches::opening::` | Check party selections before turn 1. |
 | `cargo battle switches::style::` | Check the Set, Switch, and Predict options. |
 | `cargo battle natures::` | Check all 25 natures with the option on and off. |
 | `cargo battle rules::` | Check the game options for stats, damage, affection, and XP. |

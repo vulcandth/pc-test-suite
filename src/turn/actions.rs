@@ -46,7 +46,7 @@ fn check_switch(emu: &Emulator, side: Side, slot: u8) -> Result<()> {
     Ok(())
 }
 
-pub(super) fn replace(emu: &mut Emulator, side: Side, choices: &mut Choices) -> Result<()> {
+pub(crate) fn replace(emu: &mut Emulator, side: Side, choices: &mut Choices) -> Result<()> {
     let (_, prefix, team) = side.names();
     let slot = if let Some(next) = choices.replacements[side as usize].pop_front() {
         check_switch(emu, side, next)?;

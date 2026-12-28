@@ -51,6 +51,7 @@ pub enum TimeOfDay {
 pub struct BattleBuilder {
     teams: [Team; 2],
     stages: Vec<(Side, crate::Stat, i8)>,
+    opening: [std::collections::VecDeque<u8>; 2],
     bag: Vec<(crate::Item, u8)>,
     seed: u32,
     frame_budget: u32,
@@ -65,6 +66,13 @@ pub struct BattleBuilder {
 }
 
 impl BattleBuilder {
+    /// Select a replacement if an entry effect causes a switch before turn 1.
+    /// The first slot is 1. The game must use each selection before the first turn.
+    pub fn send_in(mut self, side: Side, slot: u8) -> Self {
+        self.opening[side as usize].push_back(slot);
+        self
+    }
+
     /// Set a stat stage after entry effects and before the first turn.
     /// Specify each side and stat once. The range is −6 to +6.
     pub fn stage(mut self, side: Side, stat: crate::Stat, value: i8) -> Self {
@@ -345,6 +353,7 @@ impl BattleBuilder {
                 bag: &self.bag,
                 collection: &self.collection,
                 entry: self.entry.as_ref(),
+                opening: self.opening,
             },
             &mut trace,
         )
@@ -403,6 +412,7 @@ impl Battle {
         BattleBuilder {
             teams: [player.into(), opponent.into()],
             stages: Vec::new(),
+            opening: Default::default(),
             bag: Vec::new(),
             seed: 0x5043_5453,
             frame_budget: 1800,

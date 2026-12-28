@@ -224,6 +224,29 @@ A switch then exposes the new member to the hazard.
 | [Mold Breaker](../tests/battles/hazards/mold_breaker.rs) | A forced switch can bypass Levitate. A voluntary switch retains its protection. | [Game change log](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/CHANGELOG.md#L103), [Mold Breaker](https://bulbapedia.bulbagarden.net/wiki/Mold_Breaker_(Ability)) |
 | [Rapid Spin](../tests/battles/hazards/rapid_spin.rs) | A hit clears the user's hazards and increases Speed. Sheer Force prevents both effects. | [Rapid Spin](https://bulbapedia.bulbagarden.net/wiki/Rapid_Spin_(move)#Generation_VIII) |
 
+## Replacement effects
+
+Use the [switch tests](../tests/battles/switches.rs) to check each side.
+A test with a player prefix starts with the player as the subject.
+A test with an opponent prefix reverses the teams and the actions.
+Check the party slot before you compare HP.
+
+| Test group | Expected result | Reference |
+| --- | --- | --- |
+| [First replacement](../tests/battles/switches/opening.rs) | Intimidate can activate an Eject Pack before the first turn. Clear Body prevents the drop. | [Intimidate](https://bulbapedia.bulbagarden.net/wiki/Intimidate_(Ability)), [Eject Pack](https://bulbapedia.bulbagarden.net/wiki/Eject_Pack) |
+| [Baton Pass](../tests/battles/switches/transfer.rs) | Curse, Leech Seed, Focus Energy, and the remaining substitute HP transfer. Own Tempo can remove confusion. | [Baton Pass](https://bulbapedia.bulbagarden.net/wiki/Baton_Pass_(move)#Effects_passed), [Own Tempo](https://bulbapedia.bulbagarden.net/wiki/Own_Tempo_(Ability)) |
+| [Temporary effects](../tests/battles/switches/temporary.rs) | Minimize transfers its Evasion change only. Ability boosts, attraction, and transformations end. | [Effects that end](https://bulbapedia.bulbagarden.net/wiki/Baton_Pass_(move)#Effects_not_passed), [Foresight](https://bulbapedia.bulbagarden.net/wiki/Foresight_(move)) |
+| [Status](../tests/battles/switches/status.rs) | The reserve keeps its own status. Bad poison starts at one unit of damage. | [Bad poison](https://github.com/smogon/pokemon-showdown/blob/master/data/conditions.ts#L136-L160) |
+| [Move history](../tests/battles/switches/history.rs) | A new member has no last move for Disable, Encore, or Sketch. | [Disable](https://bulbapedia.bulbagarden.net/wiki/Disable_(move)), [Encore](https://bulbapedia.bulbagarden.net/wiki/Encore_(move)), [Sketch](https://bulbapedia.bulbagarden.net/wiki/Sketch_(move)) |
+| [Traps](../tests/battles/switches/traps.rs) | A switch by the source ends the trap. The target can use Baton Pass to transfer the trap. | [Mean Look](https://www.smogon.com/dex/sm/moves/mean-look/), [Escape prevention](https://bulbapedia.bulbagarden.net/wiki/Escape_prevention), [Binding moves](https://github.com/smogon/pokemon-showdown/blob/master/data/conditions.ts#L220-L246) |
+| [Binding damage](../tests/battles/switches/binding.rs) | A new substitute releases the target. Infiltrator can start a trap behind an existing substitute. | [Substitute](https://github.com/smogon/pokemon-showdown/blob/master/data/moves.ts#L18302-L18312), [Wrap](https://www.smogon.com/dex/sm/moves/wrap/), [Game change log](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/CHANGELOG.md#L141) |
+| [Pursuit](../tests/battles/switches/pursuit.rs) | Pursuit can intercept U-turn or Volt Switch. A faster Baton Pass exposes the replacement to normal damage. | [Pursuit](https://bulbapedia.bulbagarden.net/wiki/Pursuit_(move)#Effect), [U-turn](https://bulbapedia.bulbagarden.net/wiki/U-turn_(move)) |
+| [Item activation](../tests/battles/switches/activation.rs) | A hit on a substitute must not activate the item. A direct hit can activate it if the holder survives. | [Red Card](https://bulbapedia.bulbagarden.net/wiki/Red_Card#Effect), [Eject Button](https://bulbapedia.bulbagarden.net/wiki/Eject_Button#Effect) |
+| [Item order](../tests/battles/switches/precedence.rs) | The switch items take priority over the voluntary switch. The tests use Generation VII for the Eject Button. | [Game change log](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/CHANGELOG.md#L752), [Eject Button](https://bulbapedia.bulbagarden.net/wiki/Eject_Button#Effect), [Suction Cups](https://bulbapedia.bulbagarden.net/wiki/Suction_Cups_(Ability)) |
+| [Eject Pack](../tests/battles/switches/pack.rs) | A stat decrease can activate the pack at a positive stage. White Herb requires a negative stage. | [Eject Pack](https://github.com/smogon/pokemon-showdown/blob/master/data/items.ts#L1712-L1727), [White Herb](https://bulbapedia.bulbagarden.net/wiki/White_Herb#Effect) |
+
+See the [regression tables](regressions.md#bad-poison-after-baton-pass) for failures on the pinned game.
+
 ## Trainer decisions and switches
 
 Use [AI tests](../tests/battles/ai.rs) for a decision that the game makes.
