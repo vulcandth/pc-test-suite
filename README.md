@@ -109,11 +109,15 @@ For platform information, refer to the [game installation instructions](https://
 | `cargo battle stages::` | Check all stat stages on both sides. |
 | `cargo battle stages::accuracy::` | Check the boundary between a hit and a miss. |
 | `cargo battle status::` | Check sleep, confusion, and other status effects. |
+| `cargo battle berries::` | Check when a Berry takes effect and which Pokémon uses it. |
+| `cargo battle ownership::` | Check [held item transfers](docs/mechanics.md#item-ownership) and the items after battle. |
+| `cargo battle post_battle::` | Check [post-battle rewards](docs/tests.md#post-battle-rewards), Eggs, and Natural Cure. |
 | `cargo battle health::` | Check HP costs, recovery, recoil, and knockouts. |
 | `cargo battle screens::` | Check Reflect, Light Screen, Safeguard, and Mist. |
 | `cargo battle weather::` | Check weather, its duration, and its effects on both teams. |
 | `cargo battle locks::` | Check PP, the Fight menu, and moves that take more than one turn. |
 | `cargo battle protection::` | Check Protect, Endure, and the order of survival effects. |
+| `cargo battle counterattacks::` | Check [Counter and Mirror Coat](docs/mechanics.md#counter-and-mirror-coat) after a hit or a switch. |
 | `cargo battle hits::` | Check each strike, the HP of substitutes, and effects between hits. |
 | `cargo battle damage::` | Check damage rolls, critical hits, and type bonuses. |
 | `cargo battle hazards::` | Check Spikes, Toxic Spikes, and Rapid Spin. |
@@ -145,8 +149,13 @@ The tables give the test files and the number of tests in each group.
 See [the evolution tests](docs/mechanics.md#evolution-items) for items that a member needs for evolution.
 
 The usual command lists the separate tests as ignored.
-The first GitHub job runs these tests separately and reports the differences.
-The second GitHub job checks all evolution tests against [the proposed correction](https://github.com/Rangi42/polishedcrystal/pull/1785).
+GitHub runs the Rust and documentation checks on pushes to `main` and on pull requests.
+These checks do not start the emulator.
+
+To run the game tests on GitHub, open the [Test workflow](https://github.com/vulcandth/pc-test-suite/actions/workflows/test.yml).
+Select **Run workflow**. Select the branch and start the run.
+The baseline job runs the usual tests and reports the separate results.
+The other game job checks all evolution tests against [the proposed correction](https://github.com/Rangi42/polishedcrystal/pull/1785).
 
 ## Write a battle test
 
@@ -193,7 +202,12 @@ turn.messages.assert_has("Foe Magikarp's Attack fell!");
 Refer to [Message tests](docs/tests.md#message-tests) for partial text, message order, and the complete message list.
 
 - [Test instructions](docs/tests.md) give the team options, the turn data, and the controls for random values.
+- The [source index](docs/sources.md) lists each article, game file, and simulator reference.
 - [Battle rules](docs/mechanics.md) give the references for the expected results.
+- The [failure audit](docs/failure-audit.md) compares the original failures with the Japanese Pokémon Wiki.
+- The [cartridge test results](docs/cartridge-audit.md) identify the game and the evidence for each comparison.
+- The [passing test audit](docs/passing-audit.md) gives the findings and the changes to the tests.
+- The [catalog audit](docs/catalog-audit.md) links each ability, move, and item to its test and article.
 - [Contributor instructions](CONTRIBUTING.md) give the checks for a change to the test software or the game.
 
 ## Examine a failure
@@ -220,6 +234,7 @@ The full trace also includes the choices that the test supplied.
 | `settled.png` | A copy of the display after four more vertical blank periods. |
 | `message-01.png` to `message-10.png` | Up to ten recent display images with changes in the text area. |
 | `before.png`, `after-first.png`, `before-residual.png` | The display at the start of the turn, after the first action, and before the final effects. |
+| `before-recovery.png`, `before-recovery-02.png`, and subsequent images | The HP bar before recovery. Each number identifies the hit. |
 | `hit.png`, `hit-02.png`, and subsequent images | The display at the end of the damage routine for each strike. |
 | `before-evolution.png`, `evolution.png` | The display before the evolution check and the last message image before the name change. |
 | `next-member.png`, `next-member-02.png` | The first and second replacement questions in a wild battle. |
@@ -242,5 +257,5 @@ Use `PC_ARTIFACTS` to change the directory.
 To save an image in a test, use `b.screenshot("target/checkpoint.png")?;`.
 For the delayed image, use `b.emulator().settled_screenshot("target/display.png")?;`.
 
-[GitHub Actions](.github/workflows/test.yml) keeps the failure files for seven days.
+[GitHub Actions](.github/workflows/test.yml) keeps the failure files from manual runs for seven days.
 The repository does not contain game files, symbol files, save files, or test images.

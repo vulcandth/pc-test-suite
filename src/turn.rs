@@ -16,6 +16,8 @@ mod menu;
 pub use menu::{FightMenu, MoveRestriction};
 mod order;
 pub use order::MoveOrder;
+mod rewards;
+pub use rewards::RewardCheck;
 
 pub use actions::{Action, switch};
 use actions::{confirm, offer};
@@ -121,6 +123,7 @@ const HOOKS: &[&str] = &[
     "GetEnemySwitchTarget",
     "TakeDamage",
     "UpdateHPBarBattleHuds",
+    "RestoreHP",
     "BattleCommand_applydamage.damage_taken",
     "CompareMovePriority",
     "CheckSpeed",
@@ -465,6 +468,10 @@ pub(crate) fn execute(
             }
             "UpdateHPBarBattleHuds" => {
                 strikes.hp_bar(emu)?;
+                emu.gb.step();
+            }
+            "RestoreHP" => {
+                strikes.before_recovery(emu, trace)?;
                 emu.gb.step();
             }
             "BattleCommand_applydamage.damage_taken" => {

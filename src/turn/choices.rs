@@ -17,6 +17,8 @@ pub(crate) struct Choices {
     pub learning: VecDeque<crate::learn::Choice>,
     pub refusals: VecDeque<crate::ItemUse>,
     pub retry_run: Option<Action>,
+    pub pickup: VecDeque<u8>,
+    pub rare_pickup: VecDeque<u8>,
     pub critical_capture: VecDeque<u8>,
     pub shakes: VecDeque<u8>,
     pub replacements: [VecDeque<u8>; 2],
@@ -75,6 +77,9 @@ impl Choices {
     }
 
     pub(crate) fn check_ranges(&self) -> Result<()> {
+        for &value in &self.pickup {
+            ensure!(value < 100, "Pickup roll {value} is outside 0..100");
+        }
         for &value in self.accuracy.iter().flatten() {
             ensure!(value < 100, "accuracy roll {value} is outside 0..100");
         }
@@ -184,6 +189,16 @@ impl Choices {
             "unused accuracy rolls: {:?}",
             self.accuracy
         );
+        ensure!(
+            self.pickup.is_empty(),
+            "unused Pickup rolls: {:?}",
+            self.pickup
+        );
+        ensure!(
+            self.rare_pickup.is_empty(),
+            "unused rare Pickup bytes: {:?}",
+            self.rare_pickup
+        );
         ensure!(self.ties.is_empty(), "unused Speed tie rolls");
         ensure!(self.escape_rolls.is_empty(), "unused escape rolls");
         ensure!(self.contest.is_empty(), "unused contest choice");
@@ -232,6 +247,34 @@ impl Choices {
 #[cfg(test)]
 mod tests {
     use super::Choices;
+
+    #[test]
+    fn a_pickup_roll_excludes_100() {
+        let mut choices = Choices::default();
+        choices.pickup.push_back(99);
+        choices.check_ranges().unwrap();
+        choices.pickup.push_back(100);
+        assert_eq!(
+            choices.check_ranges().unwrap_err().to_string(),
+            "Pickup roll 100 is outside 0..100"
+        );
+    }
+
+    #[test]
+    fn a_pickup_roll_cannot_supply_a_regular_range_check() {
+        let mut choices = Choices::default();
+        choices.pickup.push_back(1);
+        assert_eq!(choices.required_roll(Some(100)), None);
+        assert!(choices.check_used().is_err());
+    }
+
+    #[test]
+    fn a_rare_pickup_byte_cannot_supply_an_ordinary_roll() {
+        let mut choices = Choices::default();
+        choices.rare_pickup.push_back(255);
+        assert_eq!(choices.required_roll(None), None);
+        assert!(choices.check_used().is_err());
+    }
 
     #[test]
     fn an_optional_range_excludes_its_upper_limit() {

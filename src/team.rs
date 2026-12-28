@@ -49,6 +49,7 @@ impl Status {
 #[must_use]
 pub struct Mon {
     pub(crate) species: Species,
+    pub(crate) egg: bool,
     pub(crate) moves: Vec<Move>,
     pub(crate) level: u8,
     pub(crate) xp_to_next: Option<u32>,
@@ -71,6 +72,7 @@ pub struct Mon {
 pub fn mon(species: Species, moves: impl Into<Vec<Move>>) -> Mon {
     Mon {
         species,
+        egg: false,
         moves: moves.into(),
         level: 50,
         xp_to_next: None,
@@ -86,6 +88,16 @@ pub fn mon(species: Species, moves: impl Into<Vec<Move>>) -> Mon {
         happiness: 70,
         pp: vec![],
         pp_ups: vec![],
+    }
+}
+
+/// Make an Egg for a reserve slot. Specify the species that will hatch.
+pub fn egg(species: Species, moves: impl Into<Vec<Move>>) -> Mon {
+    Mon {
+        egg: true,
+        level: 1,
+        hp: Some(0),
+        ..mon(species, moves)
     }
 }
 
@@ -171,7 +183,21 @@ impl Mon {
     }
 
     fn validate(&self) -> Result<()> {
-        ensure!(self.species != species::EGG, "an egg cannot battle");
+        ensure!(
+            self.species != species::EGG,
+            "use egg with the species that will hatch"
+        );
+        if self.egg {
+            ensure!(
+                self.level == 1 && self.xp_to_next.is_none(),
+                "an Egg must start at level 1 without an experience override"
+            );
+            ensure!(
+                self.hp == Some(0) && self.status == Status::Healthy,
+                "an Egg must have zero HP and no status condition"
+            );
+            ensure!(self.item == item::NO_ITEM, "an Egg cannot hold an item");
+        }
         ensure!((1..=100).contains(&self.level), "level must be 1..=100");
         if let Some(points) = self.xp_to_next {
             ensure!(self.level < 100, "level 100 has no next level");
@@ -256,6 +282,7 @@ impl Team {
             (1..=6).contains(&self.0.len()),
             "each team needs 1..=6 members"
         );
+        ensure!(!self.0[0].egg, "an Egg cannot lead a team");
         ensure!(self.0[0].hp != Some(0), "the lead must have at least 1 HP");
         for mon in &self.0 {
             mon.validate()?;
@@ -337,6 +364,46 @@ mod tests {
     fn a_reserve_can_start_at_zero_hp() {
         let team = Team::from([mon(EEVEE, [TACKLE]), mon(MEW, [SPLASH]).hp(0)]);
         assert!(team.validate(crate::Effort::Modern).is_ok());
+    }
+
+    #[test]
+    fn an_egg_is_valid_only_in_a_reserve_slot() {
+        let member = egg(TEDDIURSA, [TACKLE]);
+        let user = mon(MEW, [TACKLE]);
+        let valid = Team::from([user.clone(), member.clone()]);
+        assert!(valid.validate(crate::Effort::Modern).is_ok());
+        let invalid = Team::from([member, user]);
+        assert!(invalid.validate(crate::Effort::Modern).is_err());
+    }
+
+    #[test]
+    fn an_egg_cannot_hold_an_item() {
+        assert!(
+            egg(TEDDIURSA, [TACKLE])
+                .item(item::ORAN_BERRY)
+                .validate()
+                .is_err()
+        );
+    }
+
+    #[test]
+    fn an_egg_cannot_start_with_positive_hp() {
+        assert!(egg(TEDDIURSA, [TACKLE]).hp(1).validate().is_err());
+    }
+
+    #[test]
+    fn an_egg_cannot_have_a_status_condition() {
+        assert!(
+            egg(TEDDIURSA, [TACKLE])
+                .status(Status::Burn)
+                .validate()
+                .is_err()
+        );
+    }
+
+    #[test]
+    fn an_egg_cannot_use_a_different_level() {
+        assert!(egg(TEDDIURSA, [TACKLE]).level(2).validate().is_err());
     }
 
     #[test]

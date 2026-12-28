@@ -14,6 +14,13 @@ Use `.hp(0)` for a reserve that has fainted.
 Each member has one to four different moves.
 The test software permits a move that the species cannot usually learn.
 
+Use `egg(TEDDIURSA, [SCRATCH])` for an Egg in a reserve slot.
+Specify the species that will hatch.
+The Egg starts at level 1 with zero HP.
+It cannot hold an item, lead the team, or enter the battle.
+Use `member.is_egg` to identify the Egg.
+Use `member.can_battle()` to check for a hatched member with positive HP.
+
 Use `pc_test_suite::prelude::*` to get the [game constants](../src/ids.rs).
 Use a prefix for an item, an ability, a nature, or a type.
 For example, `item::LEFTOVERS` specifies the held item Leftovers.
@@ -506,6 +513,35 @@ It stops before the game loads a map or starts the blackout script.
 Examine the final party with `b.party(Player, 1)?`.
 The last turn keeps its original snapshots.
 
+### Post-battle rewards
+
+Use `roll_in(10, 0)` for a successful Pickup check.
+Use `pickup_roll` to specify the next item roll from 0 to 99.
+Rolls 0 and 1 select the rare table.
+Use `rare_pickup_byte` for the additional byte on that table.
+
+```rust
+let user = mon(TEDDIURSA, [QUICK_ATTACK]).level(50).ability(ability::PICKUP);
+let mut b = Battle::new(user, mon(MAGIKARP, [SPLASH]).hp(1))?;
+b.turn(QUICK_ATTACK, SPLASH)?;
+b.roll_in(10, 0).pickup_roll(1).rare_pickup_byte(128).finish()?;
+assert_eq!(b.reward_checks()[0].offered, Some(item::LUCKY_EGG));
+assert_eq!(b.party(Player, 1)?.item, item::LUCKY_EGG);
+```
+
+Use `roll_in(20, value)` for Honey Gather.
+Set each value after the last turn and before `finish`.
+The game checks the last party slot first.
+Supply one item roll for each successful Pickup check.
+An unused value causes an error.
+If you omit a value, the game makes the random choice.
+
+Read `b.reward_checks()` after `finish`.
+Each record gives the party slot, ability, range limit, and roll.
+The record also gives the applicable item roll and rare byte.
+The `offered` field gives the item before the game checks for space.
+Use `b.quantity(item)` and `b.party(Player, slot)` to check receipt.
+
 ## Held items
 
 Use `mon(EEVEE, [TACKLE]).item(item::LEFTOVERS)` to give a member an item.
@@ -797,6 +833,11 @@ assert_eq!(t.after.opponent.item, item::NO_ITEM);
 | `substitute_before`, `substitute_after` | The HP of the substitute before and after the strike. |
 | `substitute_damage()` | The HP that the substitute lost. |
 | `survival` | The effect that prevented a knockout, or `None`. |
+
+A failure report includes the HP before recovery if the target regained HP during the hit.
+Compare `before-recovery.png` with `hit.png` for the first hit.
+For later hits, compare the files with the same number.
+For example, `before-recovery-02.png` and `hit-02.png` show the second hit.
 
 Use `active.substitute_hp` to read the remaining HP of the substitute.
 This value is 0 when there is no substitute.

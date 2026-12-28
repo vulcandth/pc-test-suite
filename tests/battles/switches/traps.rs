@@ -132,8 +132,9 @@ fn player_shed_shell_escapes_wrap() -> Result<()> {
 }
 
 #[test]
-fn player_baton_pass_transfers_wrap_to_the_reserve() -> Result<()> {
-    target_leaves(Player, WRAP, BATON_PASS, true)
+#[ignore = "Baton Pass transfers the binding effect to the replacement. See docs/regressions.md."]
+fn player_baton_pass_frees_the_reserve_from_wrap() -> Result<()> {
+    target_leaves(Player, WRAP, BATON_PASS, false)
 }
 
 #[test]
@@ -174,8 +175,9 @@ fn player_wrap_damage_ends_when_the_source_uses_u_turn() -> Result<()> {
 }
 
 #[test]
-fn player_wrap_damage_continues_when_the_target_uses_baton_pass() -> Result<()> {
-    damage(Player, WRAP, BATON_PASS, false, true)
+#[ignore = "Baton Pass transfers the binding effect to the replacement. See docs/regressions.md."]
+fn player_wrap_damage_ends_when_the_target_uses_baton_pass() -> Result<()> {
+    damage(Player, WRAP, BATON_PASS, false, false)
 }
 
 #[test]
@@ -199,8 +201,9 @@ fn player_shed_shell_escapes_fire_spin() -> Result<()> {
 }
 
 #[test]
-fn player_baton_pass_transfers_fire_spin_to_the_reserve() -> Result<()> {
-    target_leaves(Player, FIRE_SPIN, BATON_PASS, true)
+#[ignore = "Baton Pass transfers the binding effect to the replacement. See docs/regressions.md."]
+fn player_baton_pass_frees_the_reserve_from_fire_spin() -> Result<()> {
+    target_leaves(Player, FIRE_SPIN, BATON_PASS, false)
 }
 
 #[test]
@@ -241,8 +244,9 @@ fn player_fire_spin_damage_ends_when_the_source_uses_u_turn() -> Result<()> {
 }
 
 #[test]
-fn player_fire_spin_damage_continues_when_the_target_uses_baton_pass() -> Result<()> {
-    damage(Player, FIRE_SPIN, BATON_PASS, false, true)
+#[ignore = "Baton Pass transfers the binding effect to the replacement. See docs/regressions.md."]
+fn player_fire_spin_damage_ends_when_the_target_uses_baton_pass() -> Result<()> {
+    damage(Player, FIRE_SPIN, BATON_PASS, false, false)
 }
 
 #[test]
@@ -266,8 +270,9 @@ fn player_shed_shell_escapes_whirlpool() -> Result<()> {
 }
 
 #[test]
-fn player_baton_pass_transfers_whirlpool_to_the_reserve() -> Result<()> {
-    target_leaves(Player, WHIRLPOOL, BATON_PASS, true)
+#[ignore = "Baton Pass transfers the binding effect to the replacement. See docs/regressions.md."]
+fn player_baton_pass_frees_the_reserve_from_whirlpool() -> Result<()> {
+    target_leaves(Player, WHIRLPOOL, BATON_PASS, false)
 }
 
 #[test]
@@ -308,8 +313,9 @@ fn player_whirlpool_damage_ends_when_the_source_uses_u_turn() -> Result<()> {
 }
 
 #[test]
-fn player_whirlpool_damage_continues_when_the_target_uses_baton_pass() -> Result<()> {
-    damage(Player, WHIRLPOOL, BATON_PASS, false, true)
+#[ignore = "Baton Pass transfers the binding effect to the replacement. See docs/regressions.md."]
+fn player_whirlpool_damage_ends_when_the_target_uses_baton_pass() -> Result<()> {
+    damage(Player, WHIRLPOOL, BATON_PASS, false, false)
 }
 
 #[test]
@@ -378,8 +384,9 @@ fn opponent_shed_shell_escapes_wrap() -> Result<()> {
 }
 
 #[test]
-fn opponent_baton_pass_transfers_wrap_to_the_reserve() -> Result<()> {
-    target_leaves(Opponent, WRAP, BATON_PASS, true)
+#[ignore = "Baton Pass transfers the binding effect to the replacement. See docs/regressions.md."]
+fn opponent_baton_pass_frees_the_reserve_from_wrap() -> Result<()> {
+    target_leaves(Opponent, WRAP, BATON_PASS, false)
 }
 
 #[test]
@@ -418,8 +425,9 @@ fn opponent_wrap_damage_ends_when_the_source_uses_u_turn() -> Result<()> {
 }
 
 #[test]
-fn opponent_wrap_damage_continues_when_the_target_uses_baton_pass() -> Result<()> {
-    damage(Opponent, WRAP, BATON_PASS, false, true)
+#[ignore = "Baton Pass transfers the binding effect to the replacement. See docs/regressions.md."]
+fn opponent_wrap_damage_ends_when_the_target_uses_baton_pass() -> Result<()> {
+    damage(Opponent, WRAP, BATON_PASS, false, false)
 }
 
 #[test]
@@ -443,8 +451,9 @@ fn opponent_shed_shell_escapes_fire_spin() -> Result<()> {
 }
 
 #[test]
-fn opponent_baton_pass_transfers_fire_spin_to_the_reserve() -> Result<()> {
-    target_leaves(Opponent, FIRE_SPIN, BATON_PASS, true)
+#[ignore = "Baton Pass transfers the binding effect to the replacement. See docs/regressions.md."]
+fn opponent_baton_pass_frees_the_reserve_from_fire_spin() -> Result<()> {
+    target_leaves(Opponent, FIRE_SPIN, BATON_PASS, false)
 }
 
 #[test]
@@ -483,8 +492,9 @@ fn opponent_fire_spin_damage_ends_when_the_source_uses_u_turn() -> Result<()> {
 }
 
 #[test]
-fn opponent_fire_spin_damage_continues_when_the_target_uses_baton_pass() -> Result<()> {
-    damage(Opponent, FIRE_SPIN, BATON_PASS, false, true)
+#[ignore = "Baton Pass transfers the binding effect to the replacement. See docs/regressions.md."]
+fn opponent_fire_spin_damage_ends_when_the_target_uses_baton_pass() -> Result<()> {
+    damage(Opponent, FIRE_SPIN, BATON_PASS, false, false)
 }
 
 #[test]
@@ -508,8 +518,9 @@ fn opponent_shed_shell_escapes_whirlpool() -> Result<()> {
 }
 
 #[test]
-fn opponent_baton_pass_transfers_whirlpool_to_the_reserve() -> Result<()> {
-    target_leaves(Opponent, WHIRLPOOL, BATON_PASS, true)
+#[ignore = "Baton Pass transfers the binding effect to the replacement. See docs/regressions.md."]
+fn opponent_baton_pass_frees_the_reserve_from_whirlpool() -> Result<()> {
+    target_leaves(Opponent, WHIRLPOOL, BATON_PASS, false)
 }
 
 #[test]
@@ -548,8 +559,9 @@ fn opponent_whirlpool_damage_ends_when_the_source_uses_u_turn() -> Result<()> {
 }
 
 #[test]
-fn opponent_whirlpool_damage_continues_when_the_target_uses_baton_pass() -> Result<()> {
-    damage(Opponent, WHIRLPOOL, BATON_PASS, false, true)
+#[ignore = "Baton Pass transfers the binding effect to the replacement. See docs/regressions.md."]
+fn opponent_whirlpool_damage_ends_when_the_target_uses_baton_pass() -> Result<()> {
+    damage(Opponent, WHIRLPOOL, BATON_PASS, false, false)
 }
 
 #[test]

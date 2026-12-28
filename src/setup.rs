@@ -327,11 +327,20 @@ fn populate(emu: &mut Emulator, slot: &str, mon: &Mon) -> Result<()> {
         emu.write(&format!("{slot}OT"), &emu.read::<8>("wPlayerName")?)?;
     }
     emu.set(&format!("{slot}Level"), mon.level)?;
-    emu.set(&format!("{slot}Happiness"), mon.happiness)?;
+    let happiness = if mon.egg {
+        // This byte holds hatch cycles until the Egg hatches.
+        ((emu.byte("wBaseEggSteps")? & 0x0f) + 1) * 5
+    } else {
+        mon.happiness
+    };
+    emu.set(&format!("{slot}Happiness"), happiness)?;
     emu.set(&format!("{slot}Status"), mon.status.encode()?)?;
     emu.write(
         &format!("{slot}Personality"),
-        &[personality, form | (u8::from(mon.female) << 7)],
+        &[
+            personality,
+            form | (u8::from(mon.egg) << 6) | (u8::from(mon.female) << 7),
+        ],
     )?;
     emu.write(&format!("{slot}EVs"), &mon.evs)?;
     let [h, a, d, s, c, f] = mon.dvs;
@@ -352,7 +361,16 @@ fn populate(emu: &mut Emulator, slot: &str, mon: &Mon) -> Result<()> {
     // Use the game routines for names, experience, and stats.
     // The game uses the form, nature, and effort values for the calculation.
     if slot != "wContestMon" {
+        if mon.egg {
+            // Use the display name for an Egg. The party record keeps the actual species.
+            emu.set("wCurPartySpecies", crate::species::EGG.id() as u8)?;
+            emu.set("wCurForm", crate::form::PLAIN)?;
+        }
         emu.call("GetPartyPokemonName")?;
+        if mon.egg {
+            emu.set("wCurPartySpecies", species)?;
+            emu.set("wCurForm", form)?;
+        }
         emu.write(
             &format!("{slot}Nickname"),
             &emu.read::<11>("wStringBuffer1")?,

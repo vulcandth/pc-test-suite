@@ -3,6 +3,7 @@ pub(crate) mod bag;
 pub(crate) mod capture;
 pub(crate) mod items;
 pub(crate) mod moves;
+pub(crate) mod pockets;
 pub(crate) mod sides;
 
 use pc_test_suite::prelude::*;

@@ -26,6 +26,9 @@ pub(crate) fn finish(
     let reload = emu.breakpoint("Script_reloadmap")?;
     let whiteout = emu.breakpoint("ScriptJump")?;
     let abilities = emu.breakpoint("RunPostBattleAbilities")?;
+    let chance = emu.breakpoint("BattleRandomRange")?;
+    let pickup = emu.breakpoint("GetRandomPickupItem")?;
+    let offer = emu.breakpoint("RunPostBattleAbilities.GotItemAfterBattle")?;
     let learn = emu.breakpoint("ForgetMove")?;
     for phase in ["DoBattle", "ExitBattle", "Script_reloadmapafterbattle"] {
         if phase == "DoBattle" {
@@ -54,6 +57,9 @@ pub(crate) fn finish(
                     reload,
                     whiteout,
                     abilities,
+                    chance,
+                    pickup,
+                    offer,
                     learn,
                 ],
                 deadline,
@@ -65,6 +71,14 @@ pub(crate) fn finish(
             }
             if hit == crash {
                 bail!("game crash in {phase}, code {}", emu.gb.inspect().cpu().a);
+            }
+            if hit == chance {
+                super::rewards::chance(emu, choices, deadline, trace)?;
+                continue;
+            }
+            if hit == pickup {
+                super::rewards::pickup_item(emu, choices, deadline, trace)?;
+                continue;
             }
             if hit == random {
                 choices.handle_roll(emu, range.take(), trace)?;
@@ -86,7 +100,9 @@ pub(crate) fn finish(
                 choices.learn(emu, deadline, trace)?;
                 continue;
             }
-            if hit == abilities {
+            if hit == offer {
+                super::rewards::offer(emu, trace)?;
+            } else if hit == abilities {
                 trace.log.push_str("Post-battle abilities\n");
             } else if hit == range_start {
                 range = Some(emu.gb.inspect().cpu().b);

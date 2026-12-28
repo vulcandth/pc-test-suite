@@ -621,6 +621,11 @@ impl<S> Battle<S> {
         &self.trace.messages
     }
 
+    /// Get each Pickup and Honey Gather check in game order after `finish`.
+    pub fn reward_checks(&self) -> &[crate::RewardCheck] {
+        &self.trace.rewards
+    }
+
     /// Get the text from all phases of this battle, with the frame numbers.
     pub fn transcript(&self) -> &str {
         &self.trace.transcript
@@ -717,6 +722,20 @@ impl<S> Battle<S> {
     /// Required values and accuracy checks have priority.
     pub fn optional_roll_in(&mut self, limit: u8, value: u8) -> &mut Self {
         self.choices.optional_rolls.ranges.push_back((limit, value));
+        self
+    }
+
+    /// Set the next item roll for Pickup after battle. Use a value from 0 to 99.
+    /// Use `roll_in(10, 0)` before this call to make Pickup succeed.
+    pub fn pickup_roll(&mut self, value: u8) -> &mut Self {
+        self.choices.pickup.push_back(value);
+        self
+    }
+
+    /// Set the next random byte for the rare Pickup table.
+    /// The game uses this byte only for an item roll of 0 or 1.
+    pub fn rare_pickup_byte(&mut self, value: u8) -> &mut Self {
+        self.choices.rare_pickup.push_back(value);
         self
     }
 

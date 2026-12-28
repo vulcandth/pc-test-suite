@@ -1,6 +1,9 @@
 # Separate regression tests
 
-**453 checks failed on [reference game 8d20fd09](https://github.com/Rangi42/polishedcrystal/commit/8d20fd096ae09a194410e4d2201492b62acdd194).**
+**611 checks failed on [reference game 8d20fd09](https://github.com/Rangi42/polishedcrystal/commit/8d20fd096ae09a194410e4d2201492b62acdd194).**
+The [audit of the original failures](failure-audit.md) gives the Japanese wiki references and explains corrections to the tests.
+The [passing test audit](passing-audit.md) identifies differences that the original passing checks did not detect.
+The [cartridge test results](cartridge-audit.md) identify the games and the limits of the comparisons.
 Each row in a failure table shows one failed check.
 The **Expected** column gives the rule that the test checks.
 The **Actual** column gives the result from the reference game.
@@ -13,7 +16,7 @@ Results from other builds have a separate label.
 | [Innards Out](#innards-out) | 7 | The game stops before it can remove HP from the attacker. |
 | [Magic Bounce](#magic-bounce) | 3 | The game uses all PP, shows the wrong move, and does not apply Growl to the attacker. |
 | [Weak Armor](#weak-armor) | 6 | Neither stat changes after a physical hit. |
-| [Cud Chew](#cud-chew) | 2 | The second use of an Oran Berry restores too many HP. |
+| [Cud Chew](#cud-chew) | 10 | The second use of an Oran Berry restores too many HP. |
 | [Pain Split](#pain-split) | 9 | The HP transfer occurs through Protect and a substitute. |
 | [Brave Bird](#brave-bird) | 9 | Recoil is less than one third of the damage. The game rule needs confirmation. |
 | [Skill Swap](#skill-swap) | 2 | Both abilities change after the target uses Protect. |
@@ -31,7 +34,7 @@ Results from other builds have a separate label.
 | [Critical capture at the rate limit](#critical-capture-at-the-rate-limit) | 2 | The critical capture limit can increase after the catch rate reaches 255. The catch still succeeds. |
 | [Heavy Boots and Toxic Spikes](#heavy-boots-and-toxic-spikes) | 3 | A grounded Poison type with Heavy Boots leaves all layers on the field. |
 | [Synchronize and Toxic Spikes](#synchronize-and-toxic-spikes) | 3 | The game also gives poison to the opponent when Abra enters Toxic Spikes. |
-| [Sheer Force and Rapid Spin](#sheer-force-and-rapid-spin) | 4 | Rapid Spin removes four effects when the user has Sheer Force. |
+| [Sheer Force and Rapid Spin](#sheer-force-and-rapid-spin) | 4 | The game permits removal as in generation VIII. The tests use generation IX. |
 | [Magic Guard and bad poison](#magic-guard-and-bad-poison) | 3 | Magic Guard stops the bad poison counter. The next damage is too low. |
 | [Magic Guard and Black Sludge](#magic-guard-and-black-sludge) | 3 | Black Sludge damages both holders through Magic Guard. |
 | [Magic Guard and trap duration](#magic-guard-and-trap-duration) | 5 | Wrap, Fire Spin, and Whirlpool do not count down against Magic Guard. |
@@ -79,7 +82,25 @@ Results from other builds have a separate label.
 | [Damp on the user of Explosion](#damp-on-the-user-of-explosion) | 4 | Damp blocks Explosion only when the target has Damp. |
 | [Magic Guard against Aftermath](#magic-guard-against-aftermath) | 2 | Aftermath removes one quarter of maximum HP through Magic Guard. |
 | [Ghost Curse against a substitute](#ghost-curse-against-a-substitute) | 2 | Substitute blocks Curse from a Ghost type. The intended rule needs confirmation. |
-| [Leech Seed](#leech-seed) | 28 | The amount of recovery or damage can exceed or fall below the actual HP loss. |
+| [Cud Chew with Leppa Berry](#cud-chew-with-leppa-berry) | 6 | The second PP recovery occurs on turn 3 instead of turn 2. |
+| [Enigma Berry at zero HP](#enigma-berry-at-zero-hp) | 6 | A super effective hit reduces the holder to 0 HP. Enigma Berry then restores 32 HP. |
+| [Defense Berries behind a substitute](#defense-berries-behind-a-substitute) | 8 | The holder uses the Berry when only the substitute takes damage. |
+| [Bug Bite against a substitute](#bug-bite-against-a-substitute) | 4 | The attacker eats the Berry when the substitute takes the hit. |
+| [Pickup after the turn of use](#pickup-after-the-turn-of-use) | 4 | Pickup can collect an Oran Berry one turn after the holder used it. |
+| [Explosion after Unnerve ends](#explosion-after-unnerve-ends) | 14 | The game applies the hit to the user of Explosion. The target loses no HP. |
+| [Unburden after item loss](#unburden-after-item-loss) | 14 | Knock Off, Thief, Trick, and Pickpocket remove the item without the Speed increase. |
+| [Unburden after item receipt](#unburden-after-item-receipt) | 6 | Hitmonlee keeps double Speed after it gets a new item. |
+| [Item loss through a substitute](#item-loss-through-a-substitute) | 8 | Thief and Knock Off remove an item when the substitute breaks. Pickpocket also works through an intact substitute. |
+| [Armor Suit on ordinary Mewtwo](#armor-suit-on-ordinary-mewtwo) | 10 | Ordinary Mewtwo can get Armor Suit and keep its original form. |
+| [Berry use after Trick](#berry-use-after-trick) | 16 | The recipient can lose its turn or faint before it uses the Berry. |
+| [Berry use during Thief](#berry-use-during-thief) | 6 | The target can eat the Berry before theft. A stolen Berry can activate too late. |
+| [Honey Gather at the level limits](#honey-gather-at-the-level-limits) | 11 | The chance increases too late. It never reaches 50%. |
+| [Counter and Mirror Coat](#counter-and-mirror-coat) | 16 | Both moves return damage that only the substitute took. |
+| [Contrary at the upper Defense limit](#contrary-at-the-upper-defense-limit) | 4 | Contrary uses the Berry and lowers the stat from +6 to +5. The item must stay with the holder. |
+| [Gyro Ball power](#gyro-ball-power) | 2 | The game omits one point of power before it applies the limit of 150. |
+| [Affection and survival priority](#affection-and-survival-priority) | 3 | Affection takes effect before Sturdy, Focus Sash and Focus Band. |
+| [Binding after the target uses Baton Pass](#binding-after-the-target-uses-baton-pass) | 12 | The replacement cannot switch and loses 21 HP after Wrap, Fire Spin or Whirlpool. |
+| [Leech Seed](#leech-seed) | 28 | The game uses half the calculated damage. Check the separate limits for low HP and Magic Guard. |
 | [Held items after evolution](#held-items-after-evolution) | 24 | The active record or the backup keeps the item. Some items return after victory. |
 
 ## Innards Out
@@ -176,11 +197,25 @@ All six Weak Armor checks and their controls passed on that build.
 
 [Cud Chew](https://pokemondb.net/ability/cud-chew) must repeat the berry effect at the end of the next turn.
 In the [tests](../tests/battles/abilities/cud_chew.rs), Dragon Rage causes the first use of the berry.
+The [second group](../tests/battles/berries/cud_chew.rs) starts Farigiraf at 137 HP with an Oran Berry.
+The first hit and the first recovery leave 107 HP.
+A second hit removes 40 HP in some tests.
+
+The [Bug Bite tests](../tests/battles/berries/repeat_effects.rs) give the attacker an Oran Berry from the target.
+If the attacker uses two Berries on turn 1, [Cud Chew](https://bulbapedia.bulbagarden.net/wiki/Cud_Chew_(Ability)#Effect) must repeat only the last effect.
 
 | Failed check | Expected | Actual | Game commit |
 | --- | --- | --- | --- |
 | Second Oran Berry at 80 HP | Gain 10 HP. End with 90 HP. | Gain 80 HP. End with 160 HP. | [8d20fd09][game-8d20fd09] <!-- test abilities::cud_chew::restores_ten_more_hp_on_the_next_turn --> <!-- observed 160, expected 90 --> |
 | Second Oran Berry at 50 HP | Gain 10 HP. End with 60 HP. | Gain 50 HP. End with 100 HP. | [8d20fd09][game-8d20fd09] <!-- test abilities::cud_chew::the_second_oran_heal_is_independent_of_hp --> <!-- observed 100, expected 60 --> |
+| Player. Farigiraf has 107 HP on turn 2. | Farigiraf gains 10 HP and finishes with 117 HP. | Farigiraf has 195 HP. | [8d20fd09][game-8d20fd09] <!-- test berries::cud_chew::player_oran_repeats_once_above_half --> <!-- observed 195, expected 117 --> |
+| Player. Farigiraf has 67 HP on turn 2. | Farigiraf gains 10 HP and finishes with 77 HP. | Farigiraf has 134 HP. | [8d20fd09][game-8d20fd09] <!-- test berries::cud_chew::player_oran_repeats_once_after_more_damage --> <!-- observed 134, expected 77 --> |
+| Opponent. Farigiraf has 107 HP on turn 2. | Farigiraf gains 10 HP and finishes with 117 HP. | Farigiraf has 195 HP. | [8d20fd09][game-8d20fd09] <!-- test berries::cud_chew::opponent_oran_repeats_once_above_half --> <!-- observed 195, expected 117 --> |
+| Opponent. Farigiraf has 67 HP on turn 2. | Farigiraf gains 10 HP and finishes with 77 HP. | Farigiraf has 134 HP. | [8d20fd09][game-8d20fd09] <!-- test berries::cud_chew::opponent_oran_repeats_once_after_more_damage --> <!-- observed 134, expected 77 --> |
+| Player. Bug Bite takes an Oran Berry. Farigiraf has 60 HP. | The next use of Oran gives 70 HP in total. | Farigiraf has 120 HP. | [8d20fd09][game-8d20fd09] <!-- test berries::repeat_effects::player_repeats_a_stolen_oran --> <!-- observed 120, expected 70 --> |
+| Player. Farigiraf uses Sitrus first and Oran second. It has 118 HP. | The next use of Oran gives 128 HP in total. | Farigiraf has 195 HP. | [8d20fd09][game-8d20fd09] <!-- test berries::repeat_effects::player_the_second_berry_is_oran --> <!-- observed 195, expected 128 --> |
+| Opponent. Bug Bite takes an Oran Berry. Farigiraf has 60 HP. | The next use of Oran gives 70 HP in total. | Farigiraf has 120 HP. | [8d20fd09][game-8d20fd09] <!-- test berries::repeat_effects::opponent_repeats_a_stolen_oran --> <!-- observed 120, expected 70 --> |
+| Opponent. Farigiraf uses Sitrus first and Oran second. It has 118 HP. | The next use of Oran gives 128 HP in total. | Farigiraf has 195 HP. | [8d20fd09][game-8d20fd09] <!-- test berries::repeat_effects::opponent_the_second_berry_is_oran --> <!-- observed 195, expected 128 --> |
 
 | Control that passed | Expected and actual result |
 | --- | --- |
@@ -188,6 +223,19 @@ In the [tests](../tests/battles/abilities/cud_chew.rs), Dragon Rage causes the f
 | Time of the Cud Chew message | The message occurs on turn 2 only. |
 | Second Sitrus Berry at 88 HP | HP increases to 136. |
 | Either berry without Cud Chew | The second recovery does not occur. |
+| Farigiraf has Sap Sipper. Dragon Rage hits again. | Farigiraf keeps 67 HP. There is no second recovery. |
+| Farigiraf has Cud Chew. The second Sitrus Berry starts at 145 HP. | Farigiraf gains 48 HP and finishes with 193 HP. |
+| Farigiraf has Cud Chew. The second Figy Berry starts at 113 HP. | Farigiraf gains 65 HP and finishes with 178 HP. |
+| Farigiraf leaves before the second use. | There is no second recovery on the bench or on return. |
+| Farigiraf uses Oran first and Sitrus second. It has 118 HP. | Sitrus restores 48 HP on turn 2. Farigiraf has 166 HP. |
+| Farigiraf has Armor Tail. Bug Bite takes an Oran Berry. | Farigiraf keeps 60 HP on turn 2. |
+
+The [recovery routine](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/core.asm#L3664-L3679) reads the effect code.
+The [Oran Berry entry](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/data/items/attributes.asm#L144-L145) also gives a fixed recovery of 10 HP.
+A comparison build loaded this value before the second recovery.
+All eight initial tests and 32 additional tests passed on that build.
+
+The same comparison build passed all 18 checks for stolen Berries and the order of use.
 
 ## Pain Split
 
@@ -227,7 +275,10 @@ All 66 HP tests for Pain Split and the eight initial tests for the move passed i
 ## Brave Bird
 
 **The rule for Polished Crystal needs confirmation.**
-The [standard rule](https://pokemondb.net/move/brave-bird) specifies recoil of one third of the damage.
+[Brave Bird](https://pokemondb.net/move/brave-bird) has recoil.
+The [Japanese article on Brave Bird](https://wiki.pokemonwiki.com/wiki/ブレイブバード) specifies one third in generation IV and 33% from generation V.
+Generation IV discards the fraction. The later rule rounds to the nearest integer.
+Both rules give the expected values in this table.
 The [game features](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/FEATURES.md#battle-mechanics) specify this amount for Double-Edge and Flare Blitz.
 They do not specify the amount for Brave Bird.
 
@@ -428,7 +479,7 @@ All five checks passed on that build.
 ## Level Ball
 
 The [tests](../tests/battles/bag/level_ball.rs) use a level 10 Eevee at full HP.
-The [standard Level Ball rule](https://bulbapedia.bulbagarden.net/wiki/Level_Ball#Effect) gives four times the usual rate at level 20.
+The [rule from generation VII](https://wiki.pokemonwiki.com/wiki/レベルボール) gives four times the usual rate at level 20.
 It gives eight times the usual rate at level 40.
 The [game description](https://www.polisheddex.app/items/levelball) does not give exact thresholds.
 The intended thresholds in Polished Crystal need confirmation.
@@ -451,6 +502,7 @@ The intended thresholds in Polished Crystal need confirmation.
 
 The [game routine](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/items/poke_balls.asm#L405-L422) divides the player level by two after each increase.
 It stops at equal levels after each division.
+This result agrees with the Level Ball rule through generation IV.
 A local test build accepted equality after the first increase.
 All 12 checks passed on that build.
 
@@ -499,7 +551,8 @@ The intended multiplier needs confirmation.
 | With Surf | 15 |
 
 The [ball routine](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/items/poke_balls.asm#L296-L303) specifies a multiplier of five.
-[Sun and Moon](https://bulbapedia.bulbagarden.net/wiki/Lure_Ball#Effect) also use five. Sword and Shield use four.
+The [Japanese article on Lure Ball](https://wiki.pokemonwiki.com/wiki/ルアーボール) gives five for generation VII and four for generation VIII.
+[Sun and Moon](https://bulbapedia.bulbagarden.net/wiki/Lure_Ball#Effect) use five. Sword and Shield use four.
 This difference can be a documentation error.
 
 ## Trainer potions
@@ -665,7 +718,17 @@ The reference game has no such change.
 ## Sheer Force and Rapid Spin
 
 The [tests](../tests/battles/hazards/rapid_spin.rs) use Feraligatr with Sheer Force.
-The [Generation VIII rule](https://bulbapedia.bulbagarden.net/wiki/Rapid_Spin_(move)#Generation_VIII) prevents both the Speed increase and the removal of these effects.
+The tests use the generation IX rule in the [Japanese article on Rapid Spin](https://wiki.pokemonwiki.com/wiki/こうそくスピン).
+Sheer Force prevents both the Speed increase and removal in generation IX.
+The article permits removal in generation VIII.
+The reference game follows that generation VIII rule.
+Confirm which rule applies to Polished Crystal.
+
+[Bulbapedia](https://bulbapedia.bulbagarden.net/wiki/Rapid_Spin_(move)#Generation_VIII) gives a different rule for generation VIII.
+In a separate [simulator test](https://www.npmjs.com/package/@pkmn/sim/v/0.11.3), Spikes stayed in generations VIII and IX with Sheer Force.
+With Torrent, Rapid Spin removed Spikes in both generations.
+In generation VII, both abilities permitted removal.
+
 The [move script](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/data/moves/effects.asm#L1839-L1861) has separate commands for Speed and removal.
 The [removal command](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/move_effects/rapid_spin.asm#L1-L45) has no check for Sheer Force.
 
@@ -756,6 +819,7 @@ The [tests](../tests/battles/end_turn/trap_damage.rs) measure HP loss after the 
 Snorlax has 235 maximum HP.
 Each turn of damage costs 29 HP.
 The [move reference](https://www.psypokes.com/dex/techdex/035) specifies damage on each turn.
+The [Japanese article on binding](https://wiki.pokemonwiki.com/wiki/バインド) counts the turns of damage separately from the turn of release.
 [Grip Claw](https://bulbapedia.bulbagarden.net/wiki/Grip_Claw#Effect) gives a duration of seven turns.
 
 The [game routine](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/endturn.asm#L673-L736) releases the target before the last damage.
@@ -939,7 +1003,8 @@ If the Focus Band fails, the game skips Sturdy.
 | Onix uses Endure at full HP. | Onix has 1 HP and keeps the Focus Sash. |
 
 In a separate build, the game checked Sturdy before the two items.
-All 43 survival checks passed in that build.
+All 43 original survival checks passed in that build.
+For the revised tests, see [affection and survival priority](#affection-and-survival-priority).
 
 ## Roar and Protect
 
@@ -1168,6 +1233,7 @@ All 34 tests in this group passed on that build.
 
 **Rule to confirm.** In the [reference for Trick](https://github.com/smogon/pokemon-showdown/blob/master/data/moves.ts#L19851-L19878), each member receives its new item during the move.
 The [Choice items](https://github.com/smogon/pokemon-showdown/blob/master/data/items.ts#L969-L1031) start a lock when the holder uses a move with the item.
+From generation V, [Trick cannot cause a lock](https://wiki.pokemonwiki.com/wiki/こだわり系アイテム) if the user receives the Choice item during Trick.
 The [tests](../tests/battles/locks/exchange.rs) check that each member has the correct item.
 The table gives the moves available on the next turn.
 
@@ -1273,7 +1339,8 @@ The HP check measures only the loss at the end of turn 2.
 The [player routine](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/core.asm#L3206-L3211) clears the trap on the opponent.
 The [opponent routine](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/core.asm#L1400-L1425) does not clear the trap on the player.
 A separate build also cleared the trap on the player when the opponent sent out a replacement.
-All 96 trap tests in this group passed in that build.
+All 96 original trap tests passed in that build.
+The [revised tests](#binding-after-the-target-uses-baton-pass) also require the game to clear binding when the target leaves.
 
 ## Binding moves against a substitute
 
@@ -2002,9 +2069,617 @@ The reference game uses the earlier rule. Confirm the intended rule before a gam
 A comparison build removed the [substitute check](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/move_effects/curse.asm#L14-L21) for the Ghost effect.
 All 54 tests passed in that build.
 
+## Cud Chew with Leppa Berry
+
+In the [tests](../tests/battles/berries/leppa.rs), Farigiraf uses the last PP of Amnesia on turn 1.
+Leppa Berry restores 10 PP on that turn.
+[Cud Chew](https://bulbapedia.bulbagarden.net/wiki/Cud_Chew_(Ability)#Effect) must repeat the recovery at the end of turn 2.
+The [game rule](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/CHANGELOG.md#L151) skips moves with full PP.
+Agility has one PP Up and a maximum of 36 PP.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Player. Agility needs 1 PP. | Agility has 36 PP on turn 2. | Agility keeps 35 PP on turn 2. It has 36 PP on turn 3. | [8d20fd09][game-8d20fd09] <!-- test berries::leppa::player_reuse_reaches_the_maximum_for_an_earlier_move --> <!-- observed 35, expected 36 --> |
+| Player. Splash and Agility have full PP. | Amnesia has 20 PP on turn 2. | Amnesia keeps 10 PP on turn 2. It has 20 PP on turn 3. | [8d20fd09][game-8d20fd09] <!-- test berries::leppa::player_reuse_skips_two_full_moves --> <!-- observed 10, expected 20 --> |
+| Player. Agility has 12 PP. | Agility has 22 PP on turn 2. | Agility keeps 12 PP on turn 2. It has 22 PP on turn 3. | [8d20fd09][game-8d20fd09] <!-- test berries::leppa::player_reuse_restores_at_most_ten_for_an_earlier_move --> <!-- observed 12, expected 22 --> |
+| Opponent. Agility needs 1 PP. | Agility has 36 PP on turn 2. | Agility keeps 35 PP on turn 2. It has 36 PP on turn 3. | [8d20fd09][game-8d20fd09] <!-- test berries::leppa::opponent_reuse_reaches_the_maximum_for_an_earlier_move --> <!-- observed 35, expected 36 --> |
+| Opponent. Splash and Agility have full PP. | Amnesia has 20 PP on turn 2. | Amnesia keeps 10 PP on turn 2. It has 20 PP on turn 3. | [8d20fd09][game-8d20fd09] <!-- test berries::leppa::opponent_reuse_skips_two_full_moves --> <!-- observed 10, expected 20 --> |
+| Opponent. Agility has 12 PP. | Agility has 22 PP on turn 2. | Agility keeps 12 PP on turn 2. It has 22 PP on turn 3. | [8d20fd09][game-8d20fd09] <!-- test berries::leppa::opponent_reuse_restores_at_most_ten_for_an_earlier_move --> <!-- observed 12, expected 22 --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| Farigiraf has Sap Sipper. | The first recovery gives Amnesia 10 PP. There is no second recovery. |
+| Bug Bite takes a Leppa Berry. Agility has 35 PP. | Agility gains 1 PP and keeps the PP Up. |
+| Bug Bite takes a Leppa Berry. The first two moves have full PP. | Bug Bite gains 10 PP. |
+
+The [end of the turn](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/endturn.asm#L67-L72) processes the ability before Leppa Berry.
+The [timer](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/abilities.asm#L1389-L1407) starts one turn late.
+A comparison build processed Leppa Berry before the ability.
+All 44 new tests and 18 initial Leppa Berry tests passed in that build.
+
+## Enigma Berry at zero HP
+
+In the [tests](../tests/battles/berries/enigma.rs), the first name in each row identifies the attacker.
+Eevee has a maximum of 130 HP.
+An [Enigma Berry](https://bulbapedia.bulbagarden.net/wiki/Enigma_Berry#Effect) can restore one quarter of that amount after a super effective hit.
+The [independent item rule](https://github.com/smogon/pokemon-showdown/blob/master/sim/pokemon.ts#L1681-L1684) prevents a Pokémon with 0 HP from eating this Berry.
+The hit record shows 0 HP and no survival effect in each failure.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Player. Mew uses Brick Break. Eevee has 80 HP. | Eevee stays at 0 HP and keeps the Berry. | Eevee uses the Berry and returns to 32 HP. | [8d20fd09][game-8d20fd09] <!-- test berries::enigma::player_a_knockout_cannot_consume_the_berry --> <!-- observed 32, expected 0 --> |
+| Player. Aerodactyl uses Brick Break. Eevee has 1 HP. | Eevee stays at 0 HP and keeps the Berry. | Eevee uses the Berry and returns to 32 HP. | [8d20fd09][game-8d20fd09] <!-- test berries::enigma::player_a_lethal_physical_hit_keeps_the_holder_at_zero --> <!-- observed 32, expected 0 --> |
+| Player. Aerodactyl uses Aura Sphere. Eevee has 1 HP. | Eevee stays at 0 HP and keeps the Berry. | Eevee uses the Berry and returns to 32 HP. | [8d20fd09][game-8d20fd09] <!-- test berries::enigma::player_a_lethal_special_hit_keeps_the_holder_at_zero --> <!-- observed 32, expected 0 --> |
+| Opponent. Mew uses Brick Break. Eevee has 80 HP. | Eevee stays at 0 HP and keeps the Berry. | Eevee uses the Berry and returns to 32 HP. | [8d20fd09][game-8d20fd09] <!-- test berries::enigma::opponent_a_knockout_cannot_consume_the_berry --> <!-- observed 32, expected 0 --> |
+| Opponent. Aerodactyl uses Brick Break. Eevee has 1 HP. | Eevee stays at 0 HP and keeps the Berry. | Eevee uses the Berry and returns to 32 HP. | [8d20fd09][game-8d20fd09] <!-- test berries::enigma::opponent_a_lethal_physical_hit_keeps_the_holder_at_zero --> <!-- observed 32, expected 0 --> |
+| Opponent. Aerodactyl uses Aura Sphere. Eevee has 1 HP. | Eevee stays at 0 HP and keeps the Berry. | Eevee uses the Berry and returns to 32 HP. | [8d20fd09][game-8d20fd09] <!-- test berries::enigma::opponent_a_lethal_special_hit_keeps_the_holder_at_zero --> <!-- observed 32, expected 0 --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| Eevee uses Endure against Brick Break. | Eevee survives with 1 HP. The Berry restores 32 HP. |
+| Eevee uses Protect against Brick Break. | Eevee keeps 80 HP and the Berry. |
+| Tackle removes the last HP. | Eevee stays at 0 HP and keeps the Berry. |
+| The attacker has Unnerve. Brick Break removes the last HP. | Eevee stays at 0 HP and keeps the Berry. |
+
+The [item routine](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/core.asm#L1889-L1916) checks for full HP.
+It has no check for 0 HP.
+In the Mew tests, Eevee can still use Splash after recovery.
+A comparison build skipped this routine at 0 HP.
+All 34 new tests and 6 initial Enigma Berry tests passed in that build.
+
+## Defense Berries behind a substitute
+
+The [tests](../tests/battles/berries/defense.rs) use [Kee Berry](https://bulbapedia.bulbagarden.net/wiki/Kee_Berry#Effect) for Defense.
+They use [Maranga Berry](https://bulbapedia.bulbagarden.net/wiki/Maranga_Berry#Effect) for Special Defense.
+Each row names the holder's side.
+The [independent simulator](https://github.com/pkmn/ps/tree/main/sim) (`@pkmn/sim` 0.11.3) gave the expected results for generations VI through IX.
+Confirm the rule for Polished Crystal.
+Psyduck makes a substitute on turn 1.
+On turn 2, the hit record shows no HP loss for Psyduck.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Player. Seismic Toss. The substitute remains. | Defense stays at 0. Psyduck keeps the Kee Berry. | Defense rises to +1. Psyduck uses the Kee Berry. | [8d20fd09][game-8d20fd09] <!-- test berries::defense::player_kee_stays_held_behind_an_intact_substitute --> <!-- observed [0, 1, 0, 0, 0], expected [0, 0, 0, 0, 0] --> |
+| Player. Seismic Toss. The substitute breaks. | Defense stays at 0. Psyduck keeps the Kee Berry. | Defense rises to +1. Psyduck uses the Kee Berry. | [8d20fd09][game-8d20fd09] <!-- test berries::defense::player_kee_stays_held_behind_a_broken_substitute --> <!-- observed [0, 1, 0, 0, 0], expected [0, 0, 0, 0, 0] --> |
+| Player. Night Shade. The substitute remains. | Special Defense stays at 0. Psyduck keeps the Maranga Berry. | Special Defense rises to +1. Psyduck uses the Maranga Berry. | [8d20fd09][game-8d20fd09] <!-- test berries::defense::player_maranga_stays_held_behind_an_intact_substitute --> <!-- observed [0, 0, 0, 0, 1], expected [0, 0, 0, 0, 0] --> |
+| Player. Night Shade. The substitute breaks. | Special Defense stays at 0. Psyduck keeps the Maranga Berry. | Special Defense rises to +1. Psyduck uses the Maranga Berry. | [8d20fd09][game-8d20fd09] <!-- test berries::defense::player_maranga_stays_held_behind_a_broken_substitute --> <!-- observed [0, 0, 0, 0, 1], expected [0, 0, 0, 0, 0] --> |
+| Opponent. Seismic Toss. The substitute remains. | Defense stays at 0. Psyduck keeps the Kee Berry. | Defense rises to +1. Psyduck uses the Kee Berry. | [8d20fd09][game-8d20fd09] <!-- test berries::defense::opponent_kee_stays_held_behind_an_intact_substitute --> <!-- observed [0, 1, 0, 0, 0], expected [0, 0, 0, 0, 0] --> |
+| Opponent. Seismic Toss. The substitute breaks. | Defense stays at 0. Psyduck keeps the Kee Berry. | Defense rises to +1. Psyduck uses the Kee Berry. | [8d20fd09][game-8d20fd09] <!-- test berries::defense::opponent_kee_stays_held_behind_a_broken_substitute --> <!-- observed [0, 1, 0, 0, 0], expected [0, 0, 0, 0, 0] --> |
+| Opponent. Night Shade. The substitute remains. | Special Defense stays at 0. Psyduck keeps the Maranga Berry. | Special Defense rises to +1. Psyduck uses the Maranga Berry. | [8d20fd09][game-8d20fd09] <!-- test berries::defense::opponent_maranga_stays_held_behind_an_intact_substitute --> <!-- observed [0, 0, 0, 0, 1], expected [0, 0, 0, 0, 0] --> |
+| Opponent. Night Shade. The substitute breaks. | Special Defense stays at 0. Psyduck keeps the Maranga Berry. | Special Defense rises to +1. Psyduck uses the Maranga Berry. | [8d20fd09][game-8d20fd09] <!-- test berries::defense::opponent_maranga_stays_held_behind_a_broken_substitute --> <!-- observed [0, 0, 0, 0, 1], expected [0, 0, 0, 0, 0] --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| Seismic Toss hits Snorlax directly. | Kee Berry raises Defense to +1. |
+| Dragon Rage hits Snorlax directly. | Maranga Berry raises Special Defense to +1. |
+| Eevee uses Protect. | The item stays with Eevee. No stat changes. |
+
+The [item check](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L3825-L3847) tests the move category.
+It does not check which target took the hit.
+The [separate limit tests](failure-audit.md#berry-correction) check a direct hit with and without Contrary.
+See the [local check](#contrary-at-the-upper-defense-limit) for both causes.
+
+## Bug Bite against a substitute
+
+In the [tests](../tests/battles/berries/bug_bite.rs), Golbat has Inner Focus and 20 HP.
+Snorlax makes a substitute on turn 1.
+The hit record for turn 2 shows that the substitute took the hit.
+[Bug Bite](https://bulbapedia.bulbagarden.net/wiki/Bug_Bite_(move)#Effect) must leave the Berry with Snorlax in this case.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Player. Level 20 Golbat. The substitute remains. | Golbat keeps 20 HP. Snorlax keeps the Oran Berry. | Golbat eats the Oran Berry and has 30 HP. | [8d20fd09][game-8d20fd09] <!-- test berries::bug_bite::player_an_intact_substitute_prevents_theft --> <!-- observed 30, expected 20 --> |
+| Player. Level 90 Golbat. The substitute breaks. | Golbat keeps 20 HP. Snorlax keeps the Oran Berry. | Golbat eats the Oran Berry and has 30 HP. | [8d20fd09][game-8d20fd09] <!-- test berries::bug_bite::player_a_broken_substitute_prevents_theft --> <!-- observed 30, expected 20 --> |
+| Opponent. Level 20 Golbat. The substitute remains. | Golbat keeps 20 HP. Snorlax keeps the Oran Berry. | Golbat eats the Oran Berry and has 30 HP. | [8d20fd09][game-8d20fd09] <!-- test berries::bug_bite::opponent_an_intact_substitute_prevents_theft --> <!-- observed 30, expected 20 --> |
+| Opponent. Level 90 Golbat. The substitute breaks. | Golbat keeps 20 HP. Snorlax keeps the Oran Berry. | Golbat eats the Oran Berry and has 30 HP. | [8d20fd09][game-8d20fd09] <!-- test berries::bug_bite::opponent_a_broken_substitute_prevents_theft --> <!-- observed 30, expected 20 --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| Golbat has Infiltrator. | Golbat hits Snorlax directly and has 30 HP. The substitute remains. |
+| Snorlax uses Protect. | Snorlax keeps the Oran Berry. Mew keeps 50 HP. |
+| Mew misses. | Snorlax keeps the Oran Berry. Mew keeps 50 HP. |
+| Mew hits Snorlax directly. | Mew consumes the Oran Berry and has 60 HP. |
+
+The [move script](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/data/moves/effects.asm#L1277-L1300) checks the item before and after damage.
+The [item routine](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/move_effects/bug_bite.asm#L1-L43) has no check for a substitute.
+A comparison build checked for a substitute before damage and checked the hit record after damage.
+All 110 new tests and 4 initial tests passed in that build.
+
+## Pickup after the turn of use
+
+In the [tests](../tests/battles/berries/pickup.rs), Teddiursa has Pickup.
+The other side uses an Oran Berry on turn 1.
+[Pickup](https://bulbapedia.bulbagarden.net/wiki/Pickup_(Ability)#In_battle) can collect the Berry only on the turn of use.
+The [independent simulator](https://github.com/smogon/pokemon-showdown/blob/master/data/abilities.ts#L3239-L3252) gave the expected result in generations VII through IX.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Player. Mew used Belly Drum. Teddiursa enters on turn 2. | Teddiursa has no item after turn 2. | Teddiursa holds an Oran Berry after turn 2. | [8d20fd09][game-8d20fd09] <!-- test berries::pickup::player_a_new_user_cannot_collect_from_the_previous_turn --> <!-- observed ORAN_BERRY, expected NO_ITEM --> |
+| Player. Eevee removes Metal Coat with Knock Off on turn 2. | Teddiursa has no item after turn 2. | Teddiursa holds an Oran Berry after turn 2. | [8d20fd09][game-8d20fd09] <!-- test berries::pickup::player_a_free_slot_one_turn_late_does_not_allow_pickup --> <!-- observed ORAN_BERRY, expected NO_ITEM --> |
+| Opponent. Mew used Belly Drum. Teddiursa enters on turn 2. | Teddiursa has no item after turn 2. | Teddiursa holds an Oran Berry after turn 2. | [8d20fd09][game-8d20fd09] <!-- test berries::pickup::opponent_a_new_user_cannot_collect_from_the_previous_turn --> <!-- observed ORAN_BERRY, expected NO_ITEM --> |
+| Opponent. Eevee removes Metal Coat with Knock Off on turn 2. | Teddiursa has no item after turn 2. | Teddiursa holds an Oran Berry after turn 2. | [8d20fd09][game-8d20fd09] <!-- test berries::pickup::opponent_a_free_slot_one_turn_late_does_not_allow_pickup --> <!-- observed ORAN_BERRY, expected NO_ITEM --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| Teddiursa enters on the turn that Mew uses Belly Drum. | Teddiursa gets the Oran Berry. |
+| Teddiursa keeps Metal Coat. | Teddiursa cannot collect the Berry. |
+| Teddiursa has Quick Feet. | Teddiursa gets no item after Knock Off. |
+| Harvest fails on the first turn. The next roll succeeds. | Harvest restores the Berry on turn 2. |
+
+[Pickup](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/abilities.asm#L1469-L1508) reads the [item record](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/home/battle.asm#L324-L343) for the other Pokémon.
+The record can contain an item from an earlier turn.
+A comparison build checked the turn of use for Pickup only.
+All 54 Pickup tests and 52 Harvest tests passed in that build.
+
+## Explosion after Unnerve ends
+
+In the [two-turn test](../tests/battles/berries/explosion.rs), [Mew](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/data/pokemon/base_stats/mew.asm#L21) and [Ekans](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/data/pokemon/base_stats/ekans.asm) start at level 50 with full HP and no items.
+Ekans has Unnerve.
+The first name in each row identifies the side that uses Explosion.
+
+1. Use Skill Swap with Mew and Sunny Day with Ekans.
+2. Check that Mew has Unnerve.
+3. Use [Explosion](https://bulbapedia.bulbagarden.net/wiki/Explosion_(move)#Effect) with Mew and Rain Dance with Ekans.
+4. Check the HP of both Pokémon.
+
+Mew faints in all cases.
+In the two-turn test, the hit record shows Rain Dance against Mew at 0 HP.
+Ekans keeps all 110 HP.
+The longer tests use Seismic Toss to check the effect of an Oran Berry.
+The [separate item tests](../tests/battles/berries/unnerve.rs) give Aerodactyl Explosion directly.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Player. Mew moves first. Ekans has 110 HP. | The target has 0 HP after Explosion. | The target keeps 110 HP. | [8d20fd09][game-8d20fd09] <!-- test berries::explosion::player_faster_mew_with_unnerve_knocks_out_full_health_ekans --> <!-- observed 110, expected 0 --> |
+| Player. Mew has −2 Speed and moves second. Ekans has 110 HP. | The target has 0 HP after Explosion. | The target keeps 110 HP. | [8d20fd09][game-8d20fd09] <!-- test berries::explosion::player_slower_mew_with_unnerve_knocks_out_full_health_ekans --> <!-- observed 110, expected 0 --> |
+| Player. Mew moves first. Ekans has 50 HP and no item. | The target has 0 HP after Explosion. | The target keeps 50 HP. | [8d20fd09][game-8d20fd09] <!-- test berries::explosion::player_faster_mew_with_unnerve_damages_a_target_without_a_berry --> <!-- observed 50, expected 0 --> |
+| Player. Ekans recovers to 60 HP before the hit. | The target has 0 HP after Explosion. | The target keeps 60 HP. | [8d20fd09][game-8d20fd09] <!-- test berries::explosion::player_faster_mew_with_unnerve_damages_the_berry_holder --> <!-- observed 60, expected 0 --> |
+| Player. Ekans uses Endure and recovers to 60 HP. | The target has 1 HP after Explosion. | The target keeps 60 HP. | [8d20fd09][game-8d20fd09] <!-- test berries::explosion::player_faster_mew_with_unnerve_respects_endure --> <!-- observed 60, expected 1 --> |
+| Opponent. Eevee recovers to 70 HP before the hit. | The target has 0 HP after Explosion. | The target keeps 70 HP. | [8d20fd09][game-8d20fd09] <!-- test berries::unnerve::player_explosion_releases_oran_before_lethal_damage --> <!-- observed 70, expected 0 --> |
+| Opponent. Eevee uses Endure and recovers to 70 HP. | The target has 1 HP after Explosion. | The target keeps 70 HP. | [8d20fd09][game-8d20fd09] <!-- test berries::unnerve::player_explosion_releases_oran_before_endure_takes_damage --> <!-- observed 70, expected 1 --> |
+| Opponent. Mew moves first. Ekans has 110 HP. | The target has 0 HP after Explosion. | The target keeps 110 HP. | [8d20fd09][game-8d20fd09] <!-- test berries::explosion::opponent_faster_mew_with_unnerve_knocks_out_full_health_ekans --> <!-- observed 110, expected 0 --> |
+| Opponent. Mew has −2 Speed and moves second. Ekans has 110 HP. | The target has 0 HP after Explosion. | The target keeps 110 HP. | [8d20fd09][game-8d20fd09] <!-- test berries::explosion::opponent_slower_mew_with_unnerve_knocks_out_full_health_ekans --> <!-- observed 110, expected 0 --> |
+| Opponent. Mew moves first. Ekans has 50 HP and no item. | The target has 0 HP after Explosion. | The target keeps 50 HP. | [8d20fd09][game-8d20fd09] <!-- test berries::explosion::opponent_faster_mew_with_unnerve_damages_a_target_without_a_berry --> <!-- observed 50, expected 0 --> |
+| Opponent. Ekans recovers to 60 HP before the hit. | The target has 0 HP after Explosion. | The target keeps 60 HP. | [8d20fd09][game-8d20fd09] <!-- test berries::explosion::opponent_faster_mew_with_unnerve_damages_the_berry_holder --> <!-- observed 60, expected 0 --> |
+| Opponent. Ekans uses Endure and recovers to 60 HP. | The target has 1 HP after Explosion. | The target keeps 60 HP. | [8d20fd09][game-8d20fd09] <!-- test berries::explosion::opponent_faster_mew_with_unnerve_respects_endure --> <!-- observed 60, expected 1 --> |
+| Player. Eevee recovers to 70 HP before the hit. | The target has 0 HP after Explosion. | The target keeps 70 HP. | [8d20fd09][game-8d20fd09] <!-- test berries::unnerve::opponent_explosion_releases_oran_before_lethal_damage --> <!-- observed 70, expected 0 --> |
+| Player. Eevee uses Endure and recovers to 70 HP. | The target has 1 HP after Explosion. | The target keeps 70 HP. | [8d20fd09][game-8d20fd09] <!-- test berries::unnerve::opponent_explosion_releases_oran_before_endure_takes_damage --> <!-- observed 70, expected 1 --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| Mew takes Shed Skin from Ekans. | Explosion removes all 110 HP of Ekans. |
+| Mew takes Unnerve from Persian, which has higher Speed before stat changes. | Explosion causes a knockout. Endure leaves 1 HP. |
+| Ekans uses Protect. | Ekans keeps the HP that the Oran Berry restored. |
+| Aerodactyl faints from Dragon Rage. | Unnerve ends. Eevee can use its Berry. |
+
+The [Explosion routine](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/move_effects/explosion.asm#L12-L35) sets the user's HP to 0 before it checks the items.
+The [item check](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/endturn.asm#L1010-L1024) changes the active side.
+The [Speed routine](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/core.asm#L344-L370) ignores stat changes after a knockout.
+This explains why a lower Speed stage on Mew does not prevent the failure.
+
+A comparison build restored the side that used Explosion after the item checks.
+All 40 Skill Swap tests and 50 Unnerve tests passed in that build.
+
+## Unburden after item loss
+
+In the [tests](../tests/battles/ownership/unburden.rs), the first name identifies Hitmonlee's side.
+Hitmonlee has 107 Speed.
+The [game description](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/data/abilities/descriptions.asm#L530-L533) specifies a Speed increase after item loss.
+[Unburden](https://bulbapedia.bulbagarden.net/wiki/Unburden_(Ability)#Effect) doubles Speed until the user gets another item, leaves the field, or loses the ability.
+The tests check the item in both the active record and the party before they check Speed.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Player. Knock Off removes Metal Coat. | Hitmonlee has 214 Speed. | Hitmonlee has 107 Speed. | [8d20fd09][game-8d20fd09] <!-- test ownership::unburden::player_knock_off_with_unburden_doubles_speed --> <!-- observed 107, expected 214 --> |
+| Player. Mew uses Thief to take Metal Coat. | Hitmonlee has 214 Speed. | Hitmonlee has 107 Speed. | [8d20fd09][game-8d20fd09] <!-- test ownership::unburden::player_thief_with_unburden_doubles_speed --> <!-- observed 107, expected 214 --> |
+| Player. Mew uses Trick to take Metal Coat. | Hitmonlee has 214 Speed. | Hitmonlee has 107 Speed. | [8d20fd09][game-8d20fd09] <!-- test ownership::unburden::player_trick_with_unburden_doubles_speed --> <!-- observed 107, expected 214 --> |
+| Player. Hitmonlee gives Metal Coat to Mew with Trick. | Hitmonlee has 214 Speed. | Hitmonlee has 107 Speed. | [8d20fd09][game-8d20fd09] <!-- test ownership::unburden::player_giving_an_item_with_trick_doubles_speed --> <!-- observed 107, expected 214 --> |
+| Player. Sneasel takes Metal Coat with Pickpocket. | Hitmonlee has 214 Speed. | Hitmonlee has 107 Speed. | [8d20fd09][game-8d20fd09] <!-- test ownership::unburden::player_pickpocket_doubles_the_attackers_speed --> <!-- observed 107, expected 214 --> |
+| Opponent. Knock Off removes Metal Coat. | Hitmonlee has 214 Speed. | Hitmonlee has 107 Speed. | [8d20fd09][game-8d20fd09] <!-- test ownership::unburden::opponent_knock_off_with_unburden_doubles_speed --> <!-- observed 107, expected 214 --> |
+| Opponent. Mew uses Thief to take Metal Coat. | Hitmonlee has 214 Speed. | Hitmonlee has 107 Speed. | [8d20fd09][game-8d20fd09] <!-- test ownership::unburden::opponent_thief_with_unburden_doubles_speed --> <!-- observed 107, expected 214 --> |
+| Opponent. Mew uses Trick to take Metal Coat. | Hitmonlee has 214 Speed. | Hitmonlee has 107 Speed. | [8d20fd09][game-8d20fd09] <!-- test ownership::unburden::opponent_trick_with_unburden_doubles_speed --> <!-- observed 107, expected 214 --> |
+| Opponent. Hitmonlee gives Metal Coat to Mew with Trick. | Hitmonlee has 214 Speed. | Hitmonlee has 107 Speed. | [8d20fd09][game-8d20fd09] <!-- test ownership::unburden::opponent_giving_an_item_with_trick_doubles_speed --> <!-- observed 107, expected 214 --> |
+| Opponent. Sneasel takes Metal Coat with Pickpocket. | Hitmonlee has 214 Speed. | Hitmonlee has 107 Speed. | [8d20fd09][game-8d20fd09] <!-- test ownership::unburden::opponent_pickpocket_doubles_the_attackers_speed --> <!-- observed 107, expected 214 --> |
+| Player. Knock Off removes Oran Berry. | Hitmonlee moves first on turn 2. | Mew moves first on turn 2. | [8d20fd09][game-8d20fd09] <!-- test ownership::unburden::player_knock_off_changes_next_turn_order_with_unburden --> <!-- observed Opponent, expected Player --> |
+| Player. Thief removes Oran Berry. | Hitmonlee moves first on turn 2. | Mew moves first on turn 2. | [8d20fd09][game-8d20fd09] <!-- test ownership::unburden::player_thief_changes_next_turn_order_with_unburden --> <!-- observed Opponent, expected Player --> |
+| Opponent. Knock Off removes Oran Berry. | Hitmonlee moves first on turn 2. | Mew moves first on turn 2. | [8d20fd09][game-8d20fd09] <!-- test ownership::unburden::opponent_knock_off_changes_next_turn_order_with_unburden --> <!-- observed Player, expected Opponent --> |
+| Opponent. Thief removes Oran Berry. | Hitmonlee moves first on turn 2. | Mew moves first on turn 2. | [8d20fd09][game-8d20fd09] <!-- test ownership::unburden::opponent_thief_changes_next_turn_order_with_unburden --> <!-- observed Player, expected Opponent --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| Hitmonlee uses an Oran Berry or White Herb. | Speed increases to 214. |
+| A hit breaks Air Balloon. | Speed increases to 214. |
+| Bug Bite takes the Oran Berry. | Speed increases to 214. |
+| Mew exchanges two held items with Trick. | Speed stays at 107. |
+| Hitmonlee has Limber. | Speed stays at 107 after item loss. |
+
+The [item consumption routine](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L3175-L3185) sets the Unburden flag.
+The [Speed routine](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/abilities.asm#L1205-L1212) checks that flag.
+The other paths remove the item without the flag change.
+A comparison build updated Unburden after successful transfers and item removal.
+All 78 new tests and 15 initial tests passed in that build.
+
+## Unburden after item receipt
+
+In the [tests](../tests/battles/ownership/unburden.rs), the first name identifies Hitmonlee's side.
+Hitmonlee uses an Oran Berry on turn 1.
+Its Speed increases from 107 to 214.
+Hitmonlee moves first on turn 2.
+After it gets Metal Coat, [Unburden](https://bulbapedia.bulbagarden.net/wiki/Unburden_(Ability)#Effect) must stop.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Player. Hitmonlee uses Thief. | Hitmonlee has 107 Speed. | Hitmonlee has 214 Speed. | [8d20fd09][game-8d20fd09] <!-- test ownership::unburden::player_thief_cancels_the_boost_after_receipt --> <!-- observed 214, expected 107 --> |
+| Player. Hitmonlee uses Trick. | Hitmonlee has 107 Speed. | Hitmonlee has 214 Speed. | [8d20fd09][game-8d20fd09] <!-- test ownership::unburden::player_using_trick_to_take_an_item_cancels_the_boost --> <!-- observed 214, expected 107 --> |
+| Player. Mew uses Trick. | Hitmonlee has 107 Speed. | Hitmonlee has 214 Speed. | [8d20fd09][game-8d20fd09] <!-- test ownership::unburden::player_receiving_an_item_via_trick_cancels_the_boost --> <!-- observed 214, expected 107 --> |
+| Opponent. Hitmonlee uses Thief. | Hitmonlee has 107 Speed. | Hitmonlee has 214 Speed. | [8d20fd09][game-8d20fd09] <!-- test ownership::unburden::opponent_thief_cancels_the_boost_after_receipt --> <!-- observed 214, expected 107 --> |
+| Opponent. Hitmonlee uses Trick. | Hitmonlee has 107 Speed. | Hitmonlee has 214 Speed. | [8d20fd09][game-8d20fd09] <!-- test ownership::unburden::opponent_using_trick_to_take_an_item_cancels_the_boost --> <!-- observed 214, expected 107 --> |
+| Opponent. Mew uses Trick. | Hitmonlee has 107 Speed. | Hitmonlee has 214 Speed. | [8d20fd09][game-8d20fd09] <!-- test ownership::unburden::opponent_receiving_an_item_via_trick_cancels_the_boost --> <!-- observed 214, expected 107 --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| Hitmonlee keeps the empty slot. | Speed stays at 214. |
+| Hitmonlee leaves the field and returns. | Speed returns to 107. |
+| Hitmonlee starts without an item and gets Metal Coat. | Speed stays at 107. |
+
+The [Thief](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/move_effects/thief.asm#L16-L51) and [Trick](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/move_effects/trick.asm#L23-L48) routines change the item.
+The Speed flag stays set.
+A comparison build updated Unburden after successful transfers and item removal.
+All 78 new tests and 15 initial tests passed in that build.
+
+## Item loss through a substitute
+
+In the [tests](../tests/battles/ownership/substitute.rs), Golbat attacks a substitute on turn 2.
+Each row names the side that uses Golbat.
+[Knock Off](https://bulbapedia.bulbagarden.net/wiki/Knock_Off_(move)#Effect) and [Thief](https://bulbapedia.bulbagarden.net/wiki/Thief_(move)#Effect) require a hit on the holder.
+[Pickpocket](https://bulbapedia.bulbagarden.net/wiki/Pickpocket_(Ability)#Effect) requires contact with Sneasel.
+The hit record shows that the substitute took all the damage.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Player. Knock Off breaks the substitute. | Snorlax keeps Metal Coat. | Snorlax loses Metal Coat. | [8d20fd09][game-8d20fd09] <!-- test ownership::substitute::player_knock_off_is_blocked_when_the_substitute_breaks --> <!-- observed NO_ITEM, expected METAL_COAT --> |
+| Player. Thief breaks the substitute. | Golbat has no item. Snorlax keeps Metal Coat. | Golbat takes Metal Coat. | [8d20fd09][game-8d20fd09] <!-- test ownership::substitute::player_thief_is_blocked_when_the_substitute_breaks --> <!-- observed METAL_COAT, expected NO_ITEM --> |
+| Player. The substitute survives Tackle. | Golbat keeps Metal Coat. | Sneasel takes Metal Coat with Pickpocket. | [8d20fd09][game-8d20fd09] <!-- test ownership::substitute::player_pickpocket_is_blocked_by_an_intact_substitute --> <!-- observed NO_ITEM, expected METAL_COAT --> |
+| Player. Tackle breaks the substitute. | Golbat keeps Metal Coat. | Sneasel takes Metal Coat with Pickpocket. | [8d20fd09][game-8d20fd09] <!-- test ownership::substitute::player_pickpocket_is_blocked_when_the_substitute_breaks --> <!-- observed NO_ITEM, expected METAL_COAT --> |
+| Opponent. Knock Off breaks the substitute. | Snorlax keeps Metal Coat. | Snorlax loses Metal Coat. | [8d20fd09][game-8d20fd09] <!-- test ownership::substitute::opponent_knock_off_is_blocked_when_the_substitute_breaks --> <!-- observed NO_ITEM, expected METAL_COAT --> |
+| Opponent. Thief breaks the substitute. | Golbat has no item. Snorlax keeps Metal Coat. | Golbat takes Metal Coat. | [8d20fd09][game-8d20fd09] <!-- test ownership::substitute::opponent_thief_is_blocked_when_the_substitute_breaks --> <!-- observed METAL_COAT, expected NO_ITEM --> |
+| Opponent. The substitute survives Tackle. | Golbat keeps Metal Coat. | Sneasel takes Metal Coat with Pickpocket. | [8d20fd09][game-8d20fd09] <!-- test ownership::substitute::opponent_pickpocket_is_blocked_by_an_intact_substitute --> <!-- observed NO_ITEM, expected METAL_COAT --> |
+| Opponent. Tackle breaks the substitute. | Golbat keeps Metal Coat. | Sneasel takes Metal Coat with Pickpocket. | [8d20fd09][game-8d20fd09] <!-- test ownership::substitute::opponent_pickpocket_is_blocked_when_the_substitute_breaks --> <!-- observed NO_ITEM, expected METAL_COAT --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| The substitute survives Thief or Knock Off. | Snorlax keeps Metal Coat. |
+| Golbat uses Trick against the substitute. | Both sides keep their items. |
+| Golbat has Infiltrator. | Each test gives the same result as a direct hit. |
+| Golbat uses Tackle without a substitute. | Pickpocket gives Metal Coat to Sneasel. |
+
+The [change log](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/CHANGELOG.md#L642) mentions a correction for Knock Off and Substitute.
+The [Knock Off routine](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/move_effects/knock_off.asm#L1-L20) checks for a substitute after damage.
+The [Thief routine](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/move_effects/thief.asm#L1-L16) also checks the current substitute.
+A comparison build checked the original hit before each item change.
+All 30 new tests and 12 initial tests passed in that build.
+
+## Armor Suit on ordinary Mewtwo
+
+The [item rule](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L1411-L1421) protects Armor Suit if either Pokémon is Mewtwo.
+The [tests](../tests/battles/ownership/armor_suit.rs) use Trick to check the item and the form after a wild battle.
+The Thief and Knock Off tests assign the moves directly to isolate the species check.
+
+To repeat the first failure, use Alakazam with Armor Suit and ordinary Mewtwo without an item.
+
+1. Start a battle with a wild Magikarp that has no item.
+2. Use Trick to give Armor Suit to Magikarp.
+3. Switch to Mewtwo.
+4. Use Trick again.
+5. Run from the battle.
+6. Check the item and the form of Mewtwo in the party.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Mewtwo uses Trick on wild Magikarp. The player runs. | Mewtwo leaves without an item. | Ordinary Mewtwo leaves with Armor Suit. | [8d20fd09][game-8d20fd09] <!-- test ownership::armor_suit::plain_mewtwo_cannot_take_the_suit_via_wild_magikarp --> <!-- observed ARMOR_SUIT, expected NO_ITEM --> |
+| Mewtwo uses Trick on a wild Mew that holds Armor Suit. | Mewtwo leaves with Metal Coat. | Ordinary Mewtwo leaves with Armor Suit. | [8d20fd09][game-8d20fd09] <!-- test ownership::armor_suit::plain_mewtwo_cannot_leave_a_wild_battle_with_the_suit --> <!-- observed ARMOR_SUIT, expected METAL_COAT --> |
+| Player. Mew offers Armor Suit to Mewtwo with Trick. | Mew keeps Armor Suit. | Mew gets Metal Coat. | [8d20fd09][game-8d20fd09] <!-- test ownership::armor_suit::player_mew_cannot_give_the_suit_to_plain_mewtwo --> <!-- observed METAL_COAT, expected ARMOR_SUIT --> |
+| Opponent. Mew offers Armor Suit to Mewtwo with Trick. | Mew keeps Armor Suit. | Mew gets Metal Coat. | [8d20fd09][game-8d20fd09] <!-- test ownership::armor_suit::opponent_mew_cannot_give_the_suit_to_plain_mewtwo --> <!-- observed METAL_COAT, expected ARMOR_SUIT --> |
+| Player. Mewtwo uses Trick on Mew. | Mewtwo gets no item. | Mewtwo gets Armor Suit. | [8d20fd09][game-8d20fd09] <!-- test ownership::armor_suit::player_trick_cannot_remove_the_suit_for_plain_mewtwo --> <!-- observed ARMOR_SUIT, expected NO_ITEM --> |
+| Opponent. Mewtwo uses Trick on Mew. | Mewtwo gets no item. | Mewtwo gets Armor Suit. | [8d20fd09][game-8d20fd09] <!-- test ownership::armor_suit::opponent_trick_cannot_remove_the_suit_for_plain_mewtwo --> <!-- observed ARMOR_SUIT, expected NO_ITEM --> |
+| Player. Mewtwo uses Thief on Mew. | Mewtwo gets no item. | Mewtwo gets Armor Suit. | [8d20fd09][game-8d20fd09] <!-- test ownership::armor_suit::player_thief_cannot_remove_the_suit_for_plain_mewtwo --> <!-- observed ARMOR_SUIT, expected NO_ITEM --> |
+| Opponent. Mewtwo uses Thief on Mew. | Mewtwo gets no item. | Mewtwo gets Armor Suit. | [8d20fd09][game-8d20fd09] <!-- test ownership::armor_suit::opponent_thief_cannot_remove_the_suit_for_plain_mewtwo --> <!-- observed ARMOR_SUIT, expected NO_ITEM --> |
+| Player. Mewtwo uses Knock Off on Mew. | Mew keeps Armor Suit. | Mew loses Armor Suit. | [8d20fd09][game-8d20fd09] <!-- test ownership::armor_suit::player_knock_off_cannot_remove_the_suit_for_plain_mewtwo --> <!-- observed NO_ITEM, expected ARMOR_SUIT --> |
+| Opponent. Mewtwo uses Knock Off on Mew. | Mew keeps Armor Suit. | Mew loses Armor Suit. | [8d20fd09][game-8d20fd09] <!-- test ownership::armor_suit::opponent_knock_off_cannot_remove_the_suit_for_plain_mewtwo --> <!-- observed NO_ITEM, expected ARMOR_SUIT --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| Kadabra takes the place of Mewtwo against Magikarp. | Kadabra leaves with Armor Suit. |
+| Armored Mewtwo holds Armor Suit. | Trick, Thief, and Knock Off cannot remove Armor Suit. |
+| Alakazam uses Trick or Thief on Mew. | Alakazam gets Armor Suit. |
+| Alakazam uses Knock Off on Mew. | Mew loses Armor Suit. |
+
+The [item table](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L1473-L1475) specifies only the armored form.
+A comparison build applied the rule to all forms of Mewtwo.
+All 36 tests in this group and the four initial Armor Suit tests passed in that build.
+
+## Berry use after Trick
+
+The [Trick tests](../tests/battles/ownership/trick.rs) give a Berry to a Pokémon that can use it immediately.
+The first column identifies the side that uses Trick.
+The exchange succeeds in each case.
+The next action can occur before the Berry takes effect.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Player. Mew takes Sitrus at 87 HP. Seismic Toss costs 90 HP. | Mew survives with 40 HP. | Mew faints with 0 HP. | [8d20fd09][game-8d20fd09] <!-- test ownership::trick::player_taking_sitrus_saves_mew_from_seismic_toss --> <!-- observed 0, expected 40 --> |
+| Opponent. Mew takes Sitrus at 87 HP. Seismic Toss costs 90 HP. | Mew survives with 40 HP. | Mew faints with 0 HP. | [8d20fd09][game-8d20fd09] <!-- test ownership::trick::opponent_taking_sitrus_saves_mew_from_seismic_toss --> <!-- observed 0, expected 40 --> |
+| Player. Snorlax gets Sitrus at 117 HP and uses Belly Drum. | Attack reaches +6. Snorlax has 58 HP. | Attack stays at 0. Snorlax recovers to 175 HP after the failure. | [8d20fd09][game-8d20fd09] <!-- test ownership::trick::player_sitrus_lets_snorlax_use_belly_drum_at_117_hp --> <!-- observed 0, expected 6 --> |
+| Opponent. Snorlax gets Sitrus at 117 HP and uses Belly Drum. | Attack reaches +6. Snorlax has 58 HP. | Attack stays at 0. Snorlax recovers to 175 HP after the failure. | [8d20fd09][game-8d20fd09] <!-- test ownership::trick::opponent_sitrus_lets_snorlax_use_belly_drum_at_117_hp --> <!-- observed 0, expected 6 --> |
+| Player. Snorlax gets Oran at 108 HP and uses Belly Drum. | Attack reaches +6. Snorlax has 1 HP. | Attack stays at 0. Snorlax recovers to 118 HP after the failure. | [8d20fd09][game-8d20fd09] <!-- test ownership::trick::player_oran_lets_snorlax_use_belly_drum_at_108_hp --> <!-- observed 0, expected 6 --> |
+| Opponent. Snorlax gets Oran at 108 HP and uses Belly Drum. | Attack reaches +6. Snorlax has 1 HP. | Attack stays at 0. Snorlax recovers to 118 HP after the failure. | [8d20fd09][game-8d20fd09] <!-- test ownership::trick::opponent_oran_lets_snorlax_use_belly_drum_at_108_hp --> <!-- observed 0, expected 6 --> |
+| Player. Snorlax gets Chesto while asleep and tries to use Curse. | Snorlax wakes up and Attack reaches +1. | Snorlax misses its turn. Attack stays at 0. | [8d20fd09][game-8d20fd09] <!-- test ownership::trick::player_chesto_wakes_snorlax_in_time_to_use_curse --> <!-- observed 0, expected 1 --> |
+| Opponent. Snorlax gets Chesto while asleep and tries to use Curse. | Snorlax wakes up and Attack reaches +1. | Snorlax misses its turn. Attack stays at 0. | [8d20fd09][game-8d20fd09] <!-- test ownership::trick::opponent_chesto_wakes_snorlax_in_time_to_use_curse --> <!-- observed 0, expected 1 --> |
+| Player. Eevee gets Rawst before Splash. | The burn clears before Splash. | Eevee still has a burn when it uses Splash. | [8d20fd09][game-8d20fd09] <!-- test ownership::trick::player_giving_rawst_cures_a_burn_before_splash --> <!-- observed Burn, expected Healthy --> |
+| Opponent. Eevee gets Rawst before Splash. | The burn clears before Splash. | Eevee still has a burn when it uses Splash. | [8d20fd09][game-8d20fd09] <!-- test ownership::trick::opponent_giving_rawst_cures_a_burn_before_splash --> <!-- observed Burn, expected Healthy --> |
+| Player. Snorlax gets Sitrus at 117 HP before Splash. | Snorlax has 175 HP before Splash. | Snorlax has 117 HP before Splash. | [8d20fd09][game-8d20fd09] <!-- test ownership::trick::player_giving_sitrus_at_half_hp_heals_before_splash --> <!-- observed 117, expected 175 --> |
+| Opponent. Snorlax gets Sitrus at 117 HP before Splash. | Snorlax has 175 HP before Splash. | Snorlax has 117 HP before Splash. | [8d20fd09][game-8d20fd09] <!-- test ownership::trick::opponent_giving_sitrus_at_half_hp_heals_before_splash --> <!-- observed 117, expected 175 --> |
+| Player. Mew takes Sitrus before Splash. | Mew has 130 HP before residual effects. | Mew has 87 HP at this check. | [8d20fd09][game-8d20fd09] <!-- test ownership::trick::player_taking_sitrus_first_heals_at_half_hp --> <!-- observed 87, expected 130 --> |
+| Opponent. Mew takes Sitrus before Splash. | Mew has 130 HP before residual effects. | Mew has 87 HP at this check. | [8d20fd09][game-8d20fd09] <!-- test ownership::trick::opponent_taking_sitrus_first_heals_at_half_hp --> <!-- observed 87, expected 130 --> |
+| Player. Mew takes Sitrus after Splash. | Mew has 130 HP before residual effects. | Mew has 87 HP at this check. | [8d20fd09][game-8d20fd09] <!-- test ownership::trick::player_taking_sitrus_last_heals_at_half_hp --> <!-- observed 87, expected 130 --> |
+| Opponent. Mew takes Sitrus after Splash. | Mew has 130 HP before residual effects. | Mew has 87 HP at this check. | [8d20fd09][game-8d20fd09] <!-- test ownership::trick::opponent_taking_sitrus_last_heals_at_half_hp --> <!-- observed 87, expected 130 --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| Mew takes Metal Coat instead of Sitrus at 87 HP. | Seismic Toss causes Mew to faint. |
+| Snorlax gets Metal Coat at 117 HP, then at 118 HP in a separate battle. | Belly Drum fails at 117 HP and succeeds at 118 HP. |
+| Snorlax gets Oran at 107 HP. | Belly Drum fails. Even with Oran, Snorlax has only 117 HP. |
+| Snorlax gets Rawst while asleep. | Snorlax stays asleep and misses its turn. |
+| Mew takes Sitrus at 88 HP, or Snorlax gets Sitrus at 118 HP. | The new holder keeps the Berry. |
+
+The [exchange routine](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/move_effects/trick.asm#L39-L65) changes both item records.
+The game checks the Berry [at the end of the turn](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/endturn.asm#L1010-L1022).
+A comparison build checked the new items immediately after the exchange.
+All 68 Trick tests in this group passed in that build.
+
+## Berry use during Thief
+
+The [Thief tests](../tests/battles/ownership/thief.rs) check two separate effects.
+First, Thief can take an HP Berry before the target uses it.
+Second, the new holder can use the Berry before the next move.
+The first column identifies the side that uses Thief.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Player. Grimer holds Oran. Thief takes 47 of its 124 HP. | Grimer has 77 HP. Mew takes Oran. | Grimer eats Oran and has 87 HP. Mew gets no item. | [8d20fd09][game-8d20fd09] <!-- test ownership::thief::player_thief_takes_oran_before_recovery --> <!-- observed 87, expected 77 --> |
+| Opponent. Grimer holds Oran. Thief takes 47 of its 124 HP. | Grimer has 77 HP. Mew takes Oran. | Grimer eats Oran and has 87 HP. Mew gets no item. | [8d20fd09][game-8d20fd09] <!-- test ownership::thief::opponent_thief_takes_oran_before_recovery --> <!-- observed 87, expected 77 --> |
+| Player. Mew takes Sitrus at 87 HP. | Mew has 130 HP before Splash. | Mew has 87 HP before Splash. | [8d20fd09][game-8d20fd09] <!-- test ownership::thief::player_stolen_sitrus_heals_at_half_hp_before_splash --> <!-- observed 87, expected 130 --> |
+| Opponent. Mew takes Sitrus at 87 HP. | Mew has 130 HP before Splash. | Mew has 87 HP before Splash. | [8d20fd09][game-8d20fd09] <!-- test ownership::thief::opponent_stolen_sitrus_heals_at_half_hp_before_splash --> <!-- observed 87, expected 130 --> |
+| Player. Mew takes Sitrus at 87 HP. Seismic Toss costs 90 HP. | Mew survives with 40 HP. | Mew faints with 0 HP. | [8d20fd09][game-8d20fd09] <!-- test ownership::thief::player_stolen_sitrus_saves_mew_from_seismic_toss --> <!-- observed 0, expected 40 --> |
+| Opponent. Mew takes Sitrus at 87 HP. Seismic Toss costs 90 HP. | Mew survives with 40 HP. | Mew faints with 0 HP. | [8d20fd09][game-8d20fd09] <!-- test ownership::thief::opponent_stolen_sitrus_saves_mew_from_seismic_toss --> <!-- observed 0, expected 40 --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| Grimer starts at 125 HP. | Grimer has 78 HP after the hit. Mew takes Oran. |
+| Grimer starts at 124 HP and has Sticky Hold. | Grimer eats Oran and has 87 HP. |
+| Mew holds Silk Scarf in a Trainer battle. | Grimer can eat Oran at 77 HP. |
+| Mew takes Sitrus at 88 HP. | Mew keeps Sitrus. |
+| Mew takes Metal Coat at 87 HP. | Seismic Toss causes Mew to faint. |
+
+The [damage routine](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/core.asm#L1815-L1820) checks the target before the [theft command](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/data/moves/effects.asm#L1539-L1546).
+A comparison build checked the new holder immediately after theft.
+Four failures cleared. The two Oran checks still failed.
+A second build also reserved the item before damage if the user could take it.
+All 172 Thief, Trick, and wild item checks passed in the second build.
+
+## Honey Gather at the level limits
+
+The [Honey Gather tests](../tests/battles/post_battle/honey_gather.rs) put Teddiursa in the second party slot with no item.
+Mew wins the battle. Teddiursa stays at its initial level.
+Each check uses one of the 20 values from 0 to 19.
+The [documented rule](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/abilities.asm#L2350-L2356) gives one successful value at levels 1 to 10.
+Each subsequent group of ten levels adds one successful value.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Teddiursa is at level 1. The roll is 0. | Teddiursa gets Sweet Honey. | The item slot stays empty. | [8d20fd09][game-8d20fd09] <!-- test post_battle::honey_gather::level_001_gets_honey_on_roll_0 --> <!-- observed NO_ITEM, expected SWEET_HONEY --> |
+| Teddiursa is at level 11. The roll is 1. | Teddiursa gets Sweet Honey. | The item slot stays empty. | [8d20fd09][game-8d20fd09] <!-- test post_battle::honey_gather::level_011_gets_honey_on_roll_1 --> <!-- observed NO_ITEM, expected SWEET_HONEY --> |
+| Teddiursa is at level 21. The roll is 2. | Teddiursa gets Sweet Honey. | The item slot stays empty. | [8d20fd09][game-8d20fd09] <!-- test post_battle::honey_gather::level_021_gets_honey_on_roll_2 --> <!-- observed NO_ITEM, expected SWEET_HONEY --> |
+| Teddiursa is at level 31. The roll is 3. | Teddiursa gets Sweet Honey. | The item slot stays empty. | [8d20fd09][game-8d20fd09] <!-- test post_battle::honey_gather::level_031_gets_honey_on_roll_3 --> <!-- observed NO_ITEM, expected SWEET_HONEY --> |
+| Teddiursa is at level 41. The roll is 4. | Teddiursa gets Sweet Honey. | The item slot stays empty. | [8d20fd09][game-8d20fd09] <!-- test post_battle::honey_gather::level_041_gets_honey_on_roll_4 --> <!-- observed NO_ITEM, expected SWEET_HONEY --> |
+| Teddiursa is at level 51. The roll is 5. | Teddiursa gets Sweet Honey. | The item slot stays empty. | [8d20fd09][game-8d20fd09] <!-- test post_battle::honey_gather::level_051_gets_honey_on_roll_5 --> <!-- observed NO_ITEM, expected SWEET_HONEY --> |
+| Teddiursa is at level 61. The roll is 6. | Teddiursa gets Sweet Honey. | The item slot stays empty. | [8d20fd09][game-8d20fd09] <!-- test post_battle::honey_gather::level_061_gets_honey_on_roll_6 --> <!-- observed NO_ITEM, expected SWEET_HONEY --> |
+| Teddiursa is at level 71. The roll is 7. | Teddiursa gets Sweet Honey. | The item slot stays empty. | [8d20fd09][game-8d20fd09] <!-- test post_battle::honey_gather::level_071_gets_honey_on_roll_7 --> <!-- observed NO_ITEM, expected SWEET_HONEY --> |
+| Teddiursa is at level 81. The roll is 8. | Teddiursa gets Sweet Honey. | The item slot stays empty. | [8d20fd09][game-8d20fd09] <!-- test post_battle::honey_gather::level_081_gets_honey_on_roll_8 --> <!-- observed NO_ITEM, expected SWEET_HONEY --> |
+| Teddiursa is at level 91. The roll is 9. | Teddiursa gets Sweet Honey. | The item slot stays empty. | [8d20fd09][game-8d20fd09] <!-- test post_battle::honey_gather::level_091_gets_honey_on_roll_9 --> <!-- observed NO_ITEM, expected SWEET_HONEY --> |
+| Teddiursa is at level 100. The roll is 9. | Teddiursa gets Sweet Honey. | The item slot stays empty. | [8d20fd09][game-8d20fd09] <!-- test post_battle::honey_gather::level_100_gets_honey_on_roll_9 --> <!-- observed NO_ITEM, expected SWEET_HONEY --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| Level 2, roll 0. | Teddiursa gets Sweet Honey. |
+| Level 11, roll 0. | Teddiursa gets Sweet Honey. |
+| Level 13, roll 1. | Teddiursa gets Sweet Honey. |
+| Level 91 or 100, roll 8. | Teddiursa gets Sweet Honey. |
+| Level 91 or 100, roll 10. | The item slot stays empty. |
+
+The [game](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/abilities.asm#L2357-L2371) adds 9 to the level.
+It [divides](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/home/math.asm#L16-L28) the sum by the roll plus 1.
+The comment specifies a minimum quotient of 10. The comparison requires 11.
+At level 100, only nine of the 20 values succeed.
+A comparison build used 10 as the minimum. All 66 Honey Gather checks passed in that build.
+
+## Counter and Mirror Coat
+
+The [tests](../tests/battles/counterattacks/substitute.rs) give Wobbuffet a substitute with 66 HP.
+The side in each row is the side of Wobbuffet.
+Wobbuffet keeps all 199 HP during the hit.
+Only [direct damage](mechanics.md#counter-and-mirror-coat) to Wobbuffet can cause a return hit.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Player. Counter after Seismic Toss at level 50. The substitute loses 50 HP. | Counter fails. The attacker loses 0 HP. | Counter hits. The attacker loses 100 HP. | [8d20fd09][game-8d20fd09] <!-- test counterattacks::substitute::player_counter_cannot_return_a_hit_on_the_users_substitute --> <!-- observed 100, expected 0 --> |
+| Opponent. Counter after Seismic Toss at level 50. The substitute loses 50 HP. | Counter fails. The attacker loses 0 HP. | Counter hits. The attacker loses 100 HP. | [8d20fd09][game-8d20fd09] <!-- test counterattacks::substitute::opponent_counter_cannot_return_a_hit_on_the_users_substitute --> <!-- observed 100, expected 0 --> |
+| Player. Counter after Seismic Toss at level 65. The substitute loses 65 HP. | Counter fails. The attacker loses 0 HP. | Counter hits. The attacker loses 130 HP. | [8d20fd09][game-8d20fd09] <!-- test counterattacks::substitute::player_counter_fails_when_the_substitute_survives --> <!-- observed 130, expected 0 --> |
+| Opponent. Counter after Seismic Toss at level 65. The substitute loses 65 HP. | Counter fails. The attacker loses 0 HP. | Counter hits. The attacker loses 130 HP. | [8d20fd09][game-8d20fd09] <!-- test counterattacks::substitute::opponent_counter_fails_when_the_substitute_survives --> <!-- observed 130, expected 0 --> |
+| Player. Counter after Seismic Toss at level 66. The substitute loses 66 HP. | Counter fails. The attacker loses 0 HP. | Counter hits. The attacker loses 132 HP. | [8d20fd09][game-8d20fd09] <!-- test counterattacks::substitute::player_counter_fails_when_the_substitute_takes_exact_damage --> <!-- observed 132, expected 0 --> |
+| Opponent. Counter after Seismic Toss at level 66. The substitute loses 66 HP. | Counter fails. The attacker loses 0 HP. | Counter hits. The attacker loses 132 HP. | [8d20fd09][game-8d20fd09] <!-- test counterattacks::substitute::opponent_counter_fails_when_the_substitute_takes_exact_damage --> <!-- observed 132, expected 0 --> |
+| Player. Counter after Seismic Toss at level 67. The substitute loses 66 HP. | Counter fails. The attacker loses 0 HP. | Counter hits. The attacker loses 132 HP. | [8d20fd09][game-8d20fd09] <!-- test counterattacks::substitute::player_counter_fails_when_the_substitute_takes_excess_damage --> <!-- observed 132, expected 0 --> |
+| Opponent. Counter after Seismic Toss at level 67. The substitute loses 66 HP. | Counter fails. The attacker loses 0 HP. | Counter hits. The attacker loses 132 HP. | [8d20fd09][game-8d20fd09] <!-- test counterattacks::substitute::opponent_counter_fails_when_the_substitute_takes_excess_damage --> <!-- observed 132, expected 0 --> |
+| Player. Mirror Coat after Night Shade at level 50. The substitute loses 50 HP. | Mirror Coat fails. The attacker loses 0 HP. | Mirror Coat hits. The attacker loses 100 HP. | [8d20fd09][game-8d20fd09] <!-- test counterattacks::substitute::player_mirror_coat_cannot_return_a_hit_on_the_users_substitute --> <!-- observed 100, expected 0 --> |
+| Opponent. Mirror Coat after Night Shade at level 50. The substitute loses 50 HP. | Mirror Coat fails. The attacker loses 0 HP. | Mirror Coat hits. The attacker loses 100 HP. | [8d20fd09][game-8d20fd09] <!-- test counterattacks::substitute::opponent_mirror_coat_cannot_return_a_hit_on_the_users_substitute --> <!-- observed 100, expected 0 --> |
+| Player. Mirror Coat after Night Shade at level 65. The substitute loses 65 HP. | Mirror Coat fails. The attacker loses 0 HP. | Mirror Coat hits. The attacker loses 130 HP. | [8d20fd09][game-8d20fd09] <!-- test counterattacks::substitute::player_mirror_coat_fails_when_the_substitute_survives --> <!-- observed 130, expected 0 --> |
+| Opponent. Mirror Coat after Night Shade at level 65. The substitute loses 65 HP. | Mirror Coat fails. The attacker loses 0 HP. | Mirror Coat hits. The attacker loses 130 HP. | [8d20fd09][game-8d20fd09] <!-- test counterattacks::substitute::opponent_mirror_coat_fails_when_the_substitute_survives --> <!-- observed 130, expected 0 --> |
+| Player. Mirror Coat after Night Shade at level 66. The substitute loses 66 HP. | Mirror Coat fails. The attacker loses 0 HP. | Mirror Coat hits. The attacker loses 132 HP. | [8d20fd09][game-8d20fd09] <!-- test counterattacks::substitute::player_mirror_coat_fails_when_the_substitute_takes_exact_damage --> <!-- observed 132, expected 0 --> |
+| Opponent. Mirror Coat after Night Shade at level 66. The substitute loses 66 HP. | Mirror Coat fails. The attacker loses 0 HP. | Mirror Coat hits. The attacker loses 132 HP. | [8d20fd09][game-8d20fd09] <!-- test counterattacks::substitute::opponent_mirror_coat_fails_when_the_substitute_takes_exact_damage --> <!-- observed 132, expected 0 --> |
+| Player. Mirror Coat after Night Shade at level 67. The substitute loses 66 HP. | Mirror Coat fails. The attacker loses 0 HP. | Mirror Coat hits. The attacker loses 132 HP. | [8d20fd09][game-8d20fd09] <!-- test counterattacks::substitute::player_mirror_coat_fails_when_the_substitute_takes_excess_damage --> <!-- observed 132, expected 0 --> |
+| Opponent. Mirror Coat after Night Shade at level 67. The substitute loses 66 HP. | Mirror Coat fails. The attacker loses 0 HP. | Mirror Coat hits. The attacker loses 132 HP. | [8d20fd09][game-8d20fd09] <!-- test counterattacks::substitute::opponent_mirror_coat_fails_when_the_substitute_takes_excess_damage --> <!-- observed 132, expected 0 --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| Seismic Toss or Night Shade at level 66 without a substitute | Wobbuffet loses 66 HP. The attacker loses 132 HP. |
+| Crobat with Infiltrator at level 50 | Wobbuffet loses 50 HP. The substitute keeps 66 HP. Crobat loses 100 HP. |
+| A substitute on the attacker | The substitute takes the return hit. Infiltrator on the user of the return move lets the hit go through. |
+
+The [move routine](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L2496-L2528) sets the damage category before the [substitute check](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L2678-L2680).
+[Counter and Mirror Coat](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/move_effects/counter.asm#L1-L25) use that category to permit the return hit.
+
+**Independent comparison.** [@pkmn/sim 0.11.3](https://www.npmjs.com/package/@pkmn/sim/v/0.11.3) gave the same results for generations VI through IX.
+At levels 65, 66, and 67, a hit on the substitute gave 0 HP of return damage.
+With Infiltrator, the return damage was 130, 132, and 134 HP.
+
+**Other build.** A local copy of [8d20fd09][game-8d20fd09] omitted the category flag when the substitute took the hit.
+All 194 tests for Counter and Mirror Coat passed on that copy.
+
+## Contrary at the upper Defense limit
+
+The [tests](../tests/battles/berries/defense.rs) use Shuckle with Contrary against Mew.
+The side in each row identifies Shuckle.
+The [Contrary rule](https://wiki.pokemonwiki.com/wiki/あまのじゃく) excludes both limits for [Kee Berry](https://wiki.pokemonwiki.com/wiki/アッキのみ) and [Maranga Berry](https://wiki.pokemonwiki.com/wiki/タラプのみ).
+The [audit](failure-audit.md#berry-correction) explains the difference from the simulator.
+Confirm that Polished Crystal uses this exception.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Player. Contrary, Kee Berry, and Seismic Toss. | Defense stays at +6. Shuckle keeps Kee Berry. | Defense drops to +5. Shuckle uses Kee Berry. | [8d20fd09][game-8d20fd09] <!-- test berries::defense::player_kee_stays_held_at_plus_six_with_contrary --> <!-- observed (5, NO_ITEM), expected (6, KEE_BERRY) --> |
+| Opponent. Contrary, Kee Berry, and Seismic Toss. | Defense stays at +6. Shuckle keeps Kee Berry. | Defense drops to +5. Shuckle uses Kee Berry. | [8d20fd09][game-8d20fd09] <!-- test berries::defense::opponent_kee_stays_held_at_plus_six_with_contrary --> <!-- observed (5, NO_ITEM), expected (6, KEE_BERRY) --> |
+| Player. Contrary, Maranga Berry, and Dragon Rage. | Special Defense stays at +6. Shuckle keeps Maranga Berry. | Special Defense drops to +5. Shuckle uses Maranga Berry. | [8d20fd09][game-8d20fd09] <!-- test berries::defense::player_maranga_stays_held_at_plus_six_with_contrary --> <!-- observed (5, NO_ITEM), expected (6, MARANGABERRY) --> |
+| Opponent. Contrary, Maranga Berry, and Dragon Rage. | Special Defense stays at +6. Shuckle keeps Maranga Berry. | Special Defense drops to +5. Shuckle uses Maranga Berry. | [8d20fd09][game-8d20fd09] <!-- test berries::defense::opponent_maranga_stays_held_at_plus_six_with_contrary --> <!-- observed (5, NO_ITEM), expected (6, MARANGABERRY) --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| Contrary at −6 | Shuckle keeps the Berry. The stat stays at −6. |
+| Contrary at −5 or +5 | Shuckle uses the Berry. The stat drops to −6 or +4. |
+| Solid Rock at +6 | Shuckle keeps the Berry. The stat stays at +6. |
+| Solid Rock at +5 | Shuckle uses the Berry. The stat increases to +6. |
+
+On the player side, the game shows `The Kee Berry lowered Shuckle's Defense!` or `The MarangaBerry lowered Shuckle's Sp.Def!`.
+The [item routine](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L3825-L3847) tries to change the stat before it decides to use the Berry.
+
+**Local check**
+
+A separate build checked the target and the applicable stat before the item effect.
+It kept the Berry if the substitute took the hit or if the stat was already at +6.
+All 92 checks in [the defense group](../tests/battles/berries/defense.rs) passed on that build.
+On the reference game, 80 passed and 12 failed.
+The 12 failures include [eight substitute checks](#defense-berries-behind-a-substitute) and the four checks above.
+
+## Gyro Ball power
+
+The [tests](../tests/battles/moves/gyro_ball.rs) use two Mew at level 50. The attacker has 119 Attack. The target has 120 Defense.
+The damage roll gives 100%. Neither hit is critical.
+The [Japanese Pokémon Wiki](https://wiki.pokemonwiki.com/wiki/ジャイロボール) and [Bulbapedia](https://bulbapedia.bulbagarden.net/wiki/Gyro_Ball_(move)#Effect) give the same calculation.
+Multiply the target’s Speed by 25. Divide by the user’s Speed and discard the fraction.
+Add one to the result. Limit the power to 150.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Both Speed values are 120. | Power 26 gives 13 HP of damage. The target keeps 162 HP. | The target loses 12 HP and keeps 163 HP. | [8d20fd09][game-8d20fd09] <!-- test moves::gyro_ball::equal_speed_gives_power_twenty_six --> <!-- observed 12, expected 13 --> |
+| Agility increases the target’s Speed to 240. The user has 120 Speed. | Power 51 gives 24 HP of damage. The target keeps 151 HP. | The target loses 23 HP and keeps 152 HP. | [8d20fd09][game-8d20fd09] <!-- test moves::gyro_ball::twice_the_target_speed_gives_power_fifty_one --> <!-- observed 23, expected 24 --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| Equal Speed. Attack and Defense are both 120. | The target loses 13 HP. Powers 25 and 26 give the same result. |
+| Double target Speed. Attack and Defense are both 120. | The target loses 24 HP. Powers 50 and 51 give the same result. |
+| The target has more than six times the user’s Speed. | Damage agrees with the power limit of 150. |
+
+The [game calculation](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/move_effects/gyro_ball.asm#L29-L63) uses the quotient without the increase.
+[Pokémon Database](https://pokemondb.net/move/gyro-ball) also omits the increase in the displayed formula.
+The [simulator](https://www.npmjs.com/package/@pkmn/sim/v/0.11.3) gives powers 26 and 51 for generations IV through IX.
+
+**Local check**
+
+A separate build added one point before the limit.
+All five tests passed on that build. The reference game did not change.
+
+## Affection and survival priority
+
+The [survival tests](../tests/battles/protection/survival.rs) use a level 5 Onix with 180 friendship and full HP.
+Mew uses Dragon Rage. An affection roll of 1 can save Onix. A roll of 2 cannot.
+Focus Band uses byte 29 for success and 30 for failure.
+
+The [Japanese affection article](https://wiki.pokemonwiki.com/wiki/なかよし度) puts Endure, Sturdy, Focus Sash and Focus Band before affection.
+The [game](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L2680-L2725) checks affection after Endure and before the other three effects.
+In each failure, Onix has 1 HP. The message identifies the effect that saved it.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Rock Head and Focus Sash. Affection roll 1. | The Sash saves Onix. The game consumes it and names it in the message. | Affection saves Onix. Onix keeps the Sash. | [8d20fd09][game-8d20fd09] <!-- test protection::survival::focus_sash_precedes_a_successful_affection_roll --> <!-- observed FOCUS_SASH, expected NO_ITEM --> |
+| Rock Head and Focus Band. Band byte 29 and affection roll 1. | The game names Focus Band. Onix keeps the item. | The game shows the affection message. Onix keeps the Band. | [8d20fd09][game-8d20fd09] <!-- test protection::survival::focus_band_precedes_a_successful_affection_roll --> <!-- observed missing message "Onix hung on with Focus Band!" in [ --> |
+| Sturdy without an item. Affection roll 1. | The game reports that Onix endured the hit. | The game shows the affection message. | [8d20fd09][game-8d20fd09] <!-- test protection::survival::sturdy_precedes_a_successful_affection_roll --> <!-- observed missing message "Onix endured the hit!" in [ --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| Use affection roll 2 with each of the same three effects. | The Sash, the Band or Sturdy saves Onix and gives the correct message. |
+| Use Band byte 30 and affection roll 1. | Affection saves Onix after the Band fails. |
+| Use Band byte 30 and affection roll 2. | Onix faints. |
+| Use Endure with a Focus Sash. | Endure saves Onix and the Sash stays with it. |
+
+An isolated build checked Endure, Sturdy, the Focus items and affection in that order.
+It passed all 49 survival tests. The reference build passed 42.
+The other four failures concern [Sturdy and Focus items](#sturdy-and-focus-items).
+
+## Binding after the target uses Baton Pass
+
+In the [binding tests](../tests/battles/switches/traps.rs), Snorlax holds Grip Claw.
+It traps Eevee on turn 1. Eevee uses Baton Pass on turn 2. Mew enters at full HP.
+Check the ability to switch and the HP loss in separate battles.
+
+The [Japanese binding article](https://wiki.pokemonwiki.com/wiki/バインド) and [Baton Pass table](https://wiki.pokemonwiki.com/wiki/バトンタッチ) exclude binding from the effects that transfer.
+[Crystal](https://github.com/pret/pokecrystal/blob/cd787f948bdf0d9b3ecf63912e98511fe5c96d66/engine/battle/move_effects/baton_pass.asm#L154-L162) clears the two binding counters.
+[Emerald](https://github.com/pret/pokeemerald/blob/d2e25d26edb99e4341377c8c42af1c41e452a635/src/battle_main.c#L3173-L3176) excludes the binding flag from the effects that transfer.
+The [Polished Crystal switch routine](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/core.asm#L1201-L1233) skips the usual reset on Baton Pass.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| The player uses Baton Pass after Wrap. Check the next switch. | Mew can switch out. | The game refuses the switch. | [8d20fd09][game-8d20fd09] <!-- test switches::traps::player_baton_pass_frees_the_reserve_from_wrap --> <!-- observed false, expected true --> |
+| The player uses Baton Pass after Wrap. Check the HP loss. | Mew stays at 175 HP. | Mew loses 21 HP and has 154 HP. | [8d20fd09][game-8d20fd09] <!-- test switches::traps::player_wrap_damage_ends_when_the_target_uses_baton_pass --> <!-- observed 21, expected 0 --> |
+| The player uses Baton Pass after Fire Spin. Check the next switch. | Mew can switch out. | The game refuses the switch. | [8d20fd09][game-8d20fd09] <!-- test switches::traps::player_baton_pass_frees_the_reserve_from_fire_spin --> <!-- observed false, expected true --> |
+| The player uses Baton Pass after Fire Spin. Check the HP loss. | Mew stays at 175 HP. | Mew loses 21 HP and has 154 HP. | [8d20fd09][game-8d20fd09] <!-- test switches::traps::player_fire_spin_damage_ends_when_the_target_uses_baton_pass --> <!-- observed 21, expected 0 --> |
+| The player uses Baton Pass after Whirlpool. Check the next switch. | Mew can switch out. | The game refuses the switch. | [8d20fd09][game-8d20fd09] <!-- test switches::traps::player_baton_pass_frees_the_reserve_from_whirlpool --> <!-- observed false, expected true --> |
+| The player uses Baton Pass after Whirlpool. Check the HP loss. | Mew stays at 175 HP. | Mew loses 21 HP and has 154 HP. | [8d20fd09][game-8d20fd09] <!-- test switches::traps::player_whirlpool_damage_ends_when_the_target_uses_baton_pass --> <!-- observed 21, expected 0 --> |
+| The opponent uses Baton Pass after Wrap. Check the next switch. | Mew can switch out. | The game refuses the switch. | [8d20fd09][game-8d20fd09] <!-- test switches::traps::opponent_baton_pass_frees_the_reserve_from_wrap --> <!-- observed false, expected true --> |
+| The opponent uses Baton Pass after Wrap. Check the HP loss. | Mew stays at 175 HP. | Mew loses 21 HP and has 154 HP. | [8d20fd09][game-8d20fd09] <!-- test switches::traps::opponent_wrap_damage_ends_when_the_target_uses_baton_pass --> <!-- observed 21, expected 0 --> |
+| The opponent uses Baton Pass after Fire Spin. Check the next switch. | Mew can switch out. | The game refuses the switch. | [8d20fd09][game-8d20fd09] <!-- test switches::traps::opponent_baton_pass_frees_the_reserve_from_fire_spin --> <!-- observed false, expected true --> |
+| The opponent uses Baton Pass after Fire Spin. Check the HP loss. | Mew stays at 175 HP. | Mew loses 21 HP and has 154 HP. | [8d20fd09][game-8d20fd09] <!-- test switches::traps::opponent_fire_spin_damage_ends_when_the_target_uses_baton_pass --> <!-- observed 21, expected 0 --> |
+| The opponent uses Baton Pass after Whirlpool. Check the next switch. | Mew can switch out. | The game refuses the switch. | [8d20fd09][game-8d20fd09] <!-- test switches::traps::opponent_baton_pass_frees_the_reserve_from_whirlpool --> <!-- observed false, expected true --> |
+| The opponent uses Baton Pass after Whirlpool. Check the HP loss. | Mew stays at 175 HP. | Mew loses 21 HP and has 154 HP. | [8d20fd09][game-8d20fd09] <!-- test switches::traps::opponent_whirlpool_damage_ends_when_the_target_uses_baton_pass --> <!-- observed 21, expected 0 --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| The trapped member stays. | The trap blocks a normal switch. |
+| The trapped member uses U-turn. | The replacement can switch and takes no binding damage. |
+| The trapped member uses Volt Switch. | The replacement can switch. |
+| The other side uses Mean Look. The target uses Baton Pass. | Mean Look still blocks the next switch. It has a different [generation rule](https://wiki.pokemonwiki.com/wiki/にげられない). |
+
+The separate [source tests](#a-trap-after-the-opponent-leaves) check the opposite direction.
+An isolated build cleared both binding counters on a switch.
+It passed all 96 trap tests. The reference build passed 78.
+
 ## Leech Seed
 
-**The rule for Polished Crystal needs confirmation.**
+**The recovery amount differs from the standard games.**
+[Game commit f0dc1d1a](https://github.com/Rangi42/polishedcrystal/commit/f0dc1d1a686e40bc4a8c5bfd1b8c3721949c73f0) changed Leech Seed recovery to half the calculated damage in January 2019.
+It also specified 65% with Big Root.
+The rows below keep the standard values for comparison.
+A difference in this amount alone does not show a new fault in Polished Crystal.
+The 2019 change does not specify what to do if the target has less HP than the damage.
+It also does not explain the HP loss with Magic Guard and Liquid Ooze.
+
 The [standard rule](https://pokemondb.net/move/leech-seed) gives the recipient the HP that the target loses.
 The [PolishedDex entry](https://www.polisheddex.app/moves/leechseed) does not specify the amount of recovery.
 In both [tests](../tests/battles/moves/leech_seed.rs), Snorlax loses 29 HP.

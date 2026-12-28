@@ -8,7 +8,7 @@ The table does not measure all possible interactions.
 
 Use `cargo battle moves::tackle::` to check one module.
 Use `cargo battle moves::` for the 823 usual tests.
-Use `cargo regressions moves::` for the 11 [separate tests](regressions.md).
+Use `cargo regressions moves::` for the 13 [separate tests](regressions.md).
 Use `cargo coverage --write` to update this table.
 
 | Game constant | Usual tests | Separate tests |
@@ -112,7 +112,7 @@ Use `cargo coverage --write` to update this table.
 | [`GROWTH`](../tests/battles/moves/growth.rs) | 6 | 0 |
 | [`GUNK_SHOT`](../tests/battles/moves/gunk_shot.rs) | 2 | 0 |
 | [`GUST`](../tests/battles/moves/gust.rs) | 2 | 0 |
-| [`GYRO_BALL`](../tests/battles/moves/gyro_ball.rs) | 3 | 0 |
+| [`GYRO_BALL`](../tests/battles/moves/gyro_ball.rs) | 3 | 2 |
 | [`HAIL`](../tests/battles/moves/hail.rs) | 4 | 0 |
 | [`HAZE`](../tests/battles/moves/haze.rs) | 2 | 0 |
 | [`HEADBUTT`](../tests/battles/moves/headbutt.rs) | 2 | 0 |

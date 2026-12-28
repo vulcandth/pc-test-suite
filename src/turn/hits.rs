@@ -99,6 +99,23 @@ impl Hits {
         Ok(())
     }
 
+    // The HP bar now shows the damage. The next routine can hide a knockout.
+    pub(super) fn before_recovery(&self, emu: &Emulator, trace: &mut Trace) -> Result<()> {
+        if let Some(hit) = &self.active
+            && hit.damage() != 0
+            && emu.byte("hBattleTurn")? == hit.target as u8
+        {
+            trace.log.push_str(&format!(
+                "Recovery on hit {}: {:?} has {} HP before recovery\n",
+                self.complete.len() + 1,
+                hit.target,
+                hit.hp_after
+            ));
+            trace.recovery(emu, self.complete.len() + 1);
+        }
+        Ok(())
+    }
+
     pub(super) fn end(&mut self, emu: &Emulator, trace: &mut Trace) -> Result<()> {
         let mut hit = self.active.take().context("missing start of TakeDamage")?;
         let (mon, prefix, _) = hit.target.names();

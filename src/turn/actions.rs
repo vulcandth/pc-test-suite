@@ -39,10 +39,9 @@ fn check_switch(emu: &Emulator, side: Side, slot: u8) -> Result<()> {
         slot != side.slot(emu)?,
         "{side:?} slot {slot} is already active"
     );
-    ensure!(
-        !party(emu, side, slot)?.fainted(),
-        "{side:?} slot {slot} has fainted"
-    );
+    let member = party(emu, side, slot)?;
+    ensure!(!member.is_egg, "{side:?} slot {slot} is an Egg");
+    ensure!(!member.fainted(), "{side:?} slot {slot} has fainted");
     Ok(())
 }
 
@@ -56,7 +55,7 @@ pub(crate) fn replace(emu: &mut Emulator, side: Side, choices: &mut Choices) -> 
         let count = emu.byte(&format!("{team}Count"))?;
         let mut next = None;
         for n in 1..=count {
-            if n != active && !party(emu, side, n)?.fainted() {
+            if n != active && party(emu, side, n)?.can_battle() {
                 next = Some(n);
                 break;
             }

@@ -24,6 +24,14 @@ pub(crate) fn builder(side: Side, user: impl Into<Team>, target: impl Into<Team>
     }
 }
 
+// Check the active slot and the party record before the game restores battle items.
+pub(crate) fn held(b: &Battle, side: Side, expected: Item) -> Result<()> {
+    let user = b.state().active(side);
+    assert_eq!(user.item, expected);
+    assert_eq!(b.party(side, user.slot)?.item, expected);
+    Ok(())
+}
+
 // Each side has a separate test name, battle, and set of failure files.
 macro_rules! both_sides {
     ($name:ident, $check:ident($($arg:expr),* $(,)?) $(,)?) => {

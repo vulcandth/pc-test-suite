@@ -88,10 +88,11 @@ fn safe_name(name: &str) -> String {
 pub(crate) struct Trace {
     pub log: String,
     // The test software makes PNG files only after a failure.
-    frames: Vec<(&'static str, Lcd)>,
+    frames: Vec<(&'static str, Option<usize>, Lcd)>,
     screens: VecDeque<Lcd>,
     evolution: Option<Lcd>,
     pub messages: Messages,
+    pub rewards: Vec<crate::RewardCheck>,
     pub transcript: String,
 }
 
@@ -105,6 +106,7 @@ impl Trace {
             screens: VecDeque::new(),
             evolution: None,
             messages: Messages::default(),
+            rewards: Vec::new(),
             transcript: String::from("Start\n"),
         }
     }
@@ -129,7 +131,13 @@ impl Trace {
     }
 
     pub fn checkpoint(&mut self, emu: &Emulator, file: &'static str) {
-        self.frames.push((file, emu.lcd()));
+        self.frames.push((file, None, emu.lcd()));
+    }
+
+    // Recovery can occur on a later strike. Keep the number of that strike.
+    pub fn recovery(&mut self, emu: &Emulator, hit: usize) {
+        self.frames
+            .push(("before-recovery.png", Some(hit), emu.lcd()));
     }
 
     // The CPU can reach the next routine before the LCD displays the text.
@@ -237,7 +245,10 @@ fn summary(name: &str, trace: &Trace, reason: &str, location: &str) -> String {
                 "Optional roll:",
                 "Optional range:",
                 "Hit ",
+                "Recovery on hit ",
                 "Escape attempt ",
+                "Reward:",
+                "Pickup:",
                 "Critical capture:",
                 "Shake ",
                 "Use next member:",
@@ -287,10 +298,13 @@ fn save(emu: &Emulator, root: &Path, trace: &Trace, reason: &str) -> Result<Path
     fs::write(dir.join("trace.txt"), &log)?;
     failure.save(dir.join("failure.png"))?;
     let mut copies = std::collections::HashMap::new();
-    for &(name, ref frame) in &trace.frames {
-        let count = copies.entry(name).or_insert(0);
-        *count += 1;
-        let file = if *count == 1 {
+    for &(name, hit, ref frame) in &trace.frames {
+        let count = hit.unwrap_or_else(|| {
+            let count = copies.entry(name).or_insert(0);
+            *count += 1;
+            *count
+        });
+        let file = if count == 1 {
             name.to_string()
         } else {
             format!("{}-{count:02}.png", name.trim_end_matches(".png"))

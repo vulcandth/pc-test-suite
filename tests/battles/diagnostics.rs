@@ -595,6 +595,17 @@ fn an_accuracy_report_gives_the_move_limit_and_roll() -> Result<()> {
     Ok(())
 }
 
+// Count the colored pixels in the HP bar of the opponent.
+fn bar_pixels(pixels: &[[u8; 3]]) -> usize {
+    let (rows, remainder) = pixels.as_chunks::<160>();
+    assert!(remainder.is_empty());
+    rows[16..24]
+        .iter()
+        .flat_map(|line| &line[24..72])
+        .filter(|rgb| rgb[0] != rgb[1] || rgb[0] != rgb[2])
+        .count()
+}
+
 #[test]
 fn a_failure_preserves_both_kicks_and_their_hp_bars() -> Result<()> {
     let path = failed_probe("two kicks", |root| {
@@ -615,17 +626,10 @@ fn a_failure_preserves_both_kicks_and_their_hp_bars() -> Result<()> {
     let one = read_image(&path.join("hit.png"))?;
     let two = read_image(&path.join("hit-02.png"))?;
     // Compare the opponent's HP bar. A change in the text alone is insufficient.
-    let green = |pixels: &[[u8; 3]]| {
-        let (rows, remainder) = pixels.as_chunks::<160>();
-        assert!(remainder.is_empty());
-        rows[16..24]
-            .iter()
-            .flat_map(|line| &line[24..72])
-            .filter(|rgb| rgb[1] > rgb[0] && rgb[1] > rgb[2])
-            .count()
-    };
+    assert!(!path.join("before-recovery.png").exists());
+    assert!(!path.join("before-recovery-02.png").exists());
     assert!(
-        green(&one) > green(&two) && green(&two) > 0,
+        bar_pixels(&one) > bar_pixels(&two) && bar_pixels(&two) > 0,
         "the HP bar did not decrease between the two kicks"
     );
     Ok(())
@@ -664,6 +668,33 @@ fn the_report_separates_damage_from_healing() -> Result<()> {
     })?;
     let report = fs::read_to_string(path.join("failure.txt"))?;
     assert!(report.contains("HP 100 -> 60, after items 70"), "{report}");
+    assert!(report.contains("Recovery on hit 1: Opponent has 60 HP before recovery"));
+    let before = read_image(&path.join("before-recovery.png"))?;
+    let after = read_image(&path.join("hit.png"))?;
+    assert!(bar_pixels(&before) < bar_pixels(&after));
+    Ok(())
+}
+
+#[test]
+fn recovery_on_the_second_hit_has_the_same_image_number() -> Result<()> {
+    let path = failed_probe("second hit only", |root| {
+        let mut b = Battle::builder(
+            mon(KANGASKHAN, [DRAGON_RAGE]).ability(ability::PARENTAL_BOND),
+            mon(EEVEE, [SPLASH]).hp(106).item(item::SITRUS_BERRY),
+        )
+        .artifacts(root)
+        .start()?;
+        b.turn(DRAGON_RAGE, SPLASH)?;
+        panic!("second hit only");
+    })?;
+    let report = fs::read_to_string(path.join("failure.txt"))?;
+    assert!(report.contains("HP 106 -> 66, after items 66"), "{report}");
+    assert!(report.contains("HP 66 -> 26, after items 58"), "{report}");
+    assert!(report.contains("Recovery on hit 2: Opponent has 26 HP before recovery"));
+    assert!(!path.join("before-recovery.png").exists());
+    let before = read_image(&path.join("before-recovery-02.png"))?;
+    let after = read_image(&path.join("hit-02.png"))?;
+    assert!(bar_pixels(&before) < bar_pixels(&after));
     Ok(())
 }
 
@@ -745,5 +776,97 @@ fn a_skipped_roll_only_appears_in_the_list_of_supplied_values() -> Result<()> {
     assert!(report.contains("Optional roll: 63"), "{report}");
     assert!(!report.contains("Optional range:"), "{report}");
     assert!(report.contains("fully paralyzed!"), "{report}");
+    Ok(())
+}
+
+fn pickup_victory(root: &Path) -> Result<Battle> {
+    let mut b = Battle::builder(
+        mon(TEDDIURSA, [QUICK_ATTACK]).ability(ability::PICKUP),
+        mon(MAGIKARP, [SPLASH]).level(5).hp(1),
+    )
+    .artifacts(root)
+    .start()?;
+    b.turn(QUICK_ATTACK, SPLASH)?;
+    Ok(b)
+}
+
+#[test]
+fn a_pickup_roll_must_be_less_than_100() -> Result<()> {
+    let mut b = pickup_victory(&scratch())?;
+    let e = b.roll_in(10, 0).pickup_roll(100).finish().unwrap_err();
+    assert!(
+        format!("{e:#}").contains("Pickup roll 100 is outside 0..100"),
+        "{e:#}"
+    );
+    Ok(())
+}
+
+#[test]
+fn a_missed_pickup_rejects_an_unused_item_roll() -> Result<()> {
+    let mut b = pickup_victory(&scratch())?;
+    let e = b.roll_in(10, 1).pickup_roll(0).finish().unwrap_err();
+    assert!(
+        format!("{e:#}").contains("unused Pickup rolls: [0]"),
+        "{e:#}"
+    );
+    Ok(())
+}
+
+#[test]
+fn a_common_pickup_rejects_an_unused_rare_byte() -> Result<()> {
+    let mut b = pickup_victory(&scratch())?;
+    let e = b
+        .roll_in(10, 0)
+        .pickup_roll(2)
+        .rare_pickup_byte(128)
+        .finish()
+        .unwrap_err();
+    assert!(
+        format!("{e:#}").contains("unused rare Pickup bytes: [128]"),
+        "{e:#}"
+    );
+    Ok(())
+}
+
+#[test]
+fn pickup_cannot_use_the_next_battle_roll_for_100() -> Result<()> {
+    let mut b = pickup_victory(&scratch())?;
+    let e = b.roll_in(10, 0).roll_in(100, 71).finish().unwrap_err();
+    assert!(
+        format!("{e:#}").contains("unused BattleRandomRange values"),
+        "{e:#}"
+    );
+    Ok(())
+}
+
+#[test]
+fn the_report_records_the_rare_pickup_draw_and_offer() -> Result<()> {
+    let dir = failed_probe("reward report", |root| {
+        let mut b = pickup_victory(root)?;
+        b.roll_in(10, 0)
+            .pickup_roll(1)
+            .rare_pickup_byte(128)
+            .finish()?;
+        panic!("reward report");
+    })?;
+    let report = fs::read_to_string(dir.join("failure.txt"))?;
+    assert!(report.contains("Reward: slot 1, PICKUP, limit 10, roll 0"));
+    assert!(report.contains("Pickup: slot 1, roll 1, override true"));
+    assert!(report.contains("Pickup: slot 1, rare byte 128, override true"));
+    assert!(report.contains("Reward: slot 1, offered LUCKY_EGG"));
+    Ok(())
+}
+
+#[test]
+fn the_report_skips_the_rare_byte_for_a_common_pickup() -> Result<()> {
+    let dir = failed_probe("common reward", |root| {
+        let mut b = pickup_victory(root)?;
+        b.roll_in(10, 0).pickup_roll(2).finish()?;
+        panic!("common reward");
+    })?;
+    let report = fs::read_to_string(dir.join("failure.txt"))?;
+    assert!(report.contains("Pickup: slot 1, roll 2, override true"));
+    assert!(!report.contains("rare byte"));
+    assert!(report.contains("Reward: slot 1, offered SHINY_STONE"));
     Ok(())
 }

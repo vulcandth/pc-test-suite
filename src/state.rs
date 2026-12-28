@@ -74,6 +74,7 @@ pub enum Outcome {
 pub struct Member {
     pub species: Species,
     pub form: u8,
+    pub is_egg: bool,
     pub level: u8,
     pub item: Item,
     pub hp: u16,
@@ -102,6 +103,7 @@ impl Member {
             species: Species::from_id(species)
                 .with_context(|| format!("unknown species {species} in {prefix}"))?,
             form: form & 0x1f,
+            is_egg: form & 0x40 != 0,
             level: byte("Level")?,
             item: Item::from_id(item)
                 .with_context(|| format!("unknown item {item} in {prefix}"))?,
@@ -120,7 +122,12 @@ impl Member {
     }
 
     pub fn fainted(&self) -> bool {
-        self.hp == 0
+        !self.is_egg && self.hp == 0
+    }
+
+    /// Check whether this member is conscious and has hatched.
+    pub fn can_battle(&self) -> bool {
+        !self.is_egg && self.hp > 0
     }
 
     /// Get the available power points for a move.

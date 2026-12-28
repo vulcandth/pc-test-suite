@@ -1,4 +1,7 @@
-//! Verify the module list and the table of tests.
+//! Verify the test modules, the tables, and the source index.
+#[path = "coverage/sources.rs"]
+mod sources;
+
 use anyhow::{Context, Result, ensure};
 use pc_test_suite::{Ability, Item, Move};
 use std::{
@@ -126,7 +129,8 @@ fn coverage(write: bool) -> Result<()> {
         write,
     )?;
     let bag = Item::BAG_ITEMS.iter().map(|i| format!("{i:?}"));
-    verify("bag", &report("bag", "Bag item", "potion", bag)?, write)
+    verify("bag", &report("bag", "Bag item", "potion", bag)?, write)?;
+    verify("sources", &sources::report()?, write)
 }
 
 fn regression_rows<'a>(report: &'a str, revision: &str) -> Result<BTreeMap<&'a str, &'a str>> {

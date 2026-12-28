@@ -231,37 +231,108 @@ fn endure_preserves_the_sash_below_full_hp() -> Result<()> {
     reduced(ROCK_HEAD, FOCUS_SASH, ENDURE, 1)
 }
 
-fn affection(action: Move, roll: Option<u8>, item: Item) -> Result<Battle> {
-    let mut b = Battle::builder(
-        onix(ROCK_HEAD, item).happiness(180),
-        mon(MEW, [DRAGON_RAGE]),
-    )
-    .affection(true)
-    .start()?;
-    if let Some(value) = roll {
-        b.roll_in(20, value);
+fn affection_roll(
+    defense: Ability,
+    item: Item,
+    action: Move,
+    affection_roll: Option<u8>,
+    band_roll: Option<u8>,
+) -> Result<Battle> {
+    let mut b = Battle::builder(onix(defense, item).happiness(180), mon(MEW, [DRAGON_RAGE]))
+        .affection(true)
+        .start()?;
+    b.accuracy_roll(Opponent, 0);
+    // A previous effect can prevent the game from requesting a roll.
+    if let Some(value) = affection_roll {
+        b.optional_roll_in(20, value);
+    }
+    if let Some(value) = band_roll {
+        b.optional_rolls([value]);
     }
     b.turn(action, DRAGON_RAGE)?;
     Ok(b)
 }
 
-#[test]
-fn affection_preserves_the_sash() -> Result<()> {
-    let b = affection(SPLASH, Some(1), FOCUS_SASH)?;
+fn affection(action: Move, roll: Option<u8>, item: Item) -> Result<Battle> {
+    affection_roll(ROCK_HEAD, item, action, roll, None)
+}
+
+fn check_sash_before_affection(roll: u8) -> Result<()> {
+    let b = affection(SPLASH, Some(roll), FOCUS_SASH)?;
     assert_eq!(b.player().hp, 1);
-    assert_eq!(b.player().item, FOCUS_SASH);
+    assert_eq!(b.player().item, NO_ITEM);
+    b.messages().assert_has("Onix hung on with Focus Sash!");
+    b.messages().assert_absent("toughed it out");
+    Ok(())
+}
+
+#[test]
+#[ignore = "Affection takes priority over the normal survival effect. See docs/regressions.md."]
+fn focus_sash_precedes_a_successful_affection_roll() -> Result<()> {
+    check_sash_before_affection(1)
+}
+
+#[test]
+fn focus_sash_saves_on_a_failed_affection_roll() -> Result<()> {
+    check_sash_before_affection(2)
+}
+
+fn check_sturdy_before_affection(roll: u8) -> Result<()> {
+    let b = affection_roll(STURDY, NO_ITEM, SPLASH, Some(roll), None)?;
+    assert_eq!(b.player().hp, 1);
+    b.messages().assert_has("Onix endured the hit!");
+    b.messages().assert_absent("toughed it out");
+    Ok(())
+}
+
+#[test]
+#[ignore = "Affection takes priority over the normal survival effect. See docs/regressions.md."]
+fn sturdy_precedes_a_successful_affection_roll() -> Result<()> {
+    check_sturdy_before_affection(1)
+}
+
+#[test]
+fn sturdy_saves_on_a_failed_affection_roll() -> Result<()> {
+    check_sturdy_before_affection(2)
+}
+
+fn check_band_before_affection(roll: u8) -> Result<()> {
+    let b = affection_roll(ROCK_HEAD, FOCUS_BAND, SPLASH, Some(roll), Some(29))?;
+    assert_eq!(b.player().hp, 1);
+    assert_eq!(b.player().item, FOCUS_BAND);
+    b.messages().assert_has("Onix hung on with Focus Band!");
+    b.messages().assert_absent("toughed it out");
+    Ok(())
+}
+
+#[test]
+#[ignore = "Affection takes priority over the normal survival effect. See docs/regressions.md."]
+fn focus_band_precedes_a_successful_affection_roll() -> Result<()> {
+    check_band_before_affection(1)
+}
+
+#[test]
+fn focus_band_saves_on_a_failed_affection_roll() -> Result<()> {
+    check_band_before_affection(2)
+}
+
+#[test]
+fn affection_can_save_after_a_failed_band_roll() -> Result<()> {
+    let b = affection_roll(ROCK_HEAD, FOCUS_BAND, SPLASH, Some(1), Some(30))?;
+    assert_eq!(b.player().hp, 1);
+    assert_eq!(b.player().item, FOCUS_BAND);
     b.messages().assert_contains("toughed it out");
     b.messages().assert_absent("hung on with");
     Ok(())
 }
 
 #[test]
-fn a_failed_affection_check_uses_the_sash() -> Result<()> {
-    let b = affection(SPLASH, Some(2), FOCUS_SASH)?;
-    assert_eq!(b.player().hp, 1);
-    assert_eq!(b.player().item, NO_ITEM);
+fn a_failed_band_and_a_failed_affection_roll_allow_a_knockout() -> Result<()> {
+    let b = affection_roll(ROCK_HEAD, FOCUS_BAND, SPLASH, Some(2), Some(30))?;
+    assert!(b.player().fainted());
+    assert_eq!(b.player().item, FOCUS_BAND);
     b.messages().assert_absent("toughed it out");
-    b.messages().assert_contains("hung on with");
+    b.messages().assert_absent("hung on with");
     Ok(())
 }
 

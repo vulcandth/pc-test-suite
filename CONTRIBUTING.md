@@ -26,7 +26,8 @@ Use one file for each ability, move, held item, or Bag item.
 Add the module to [abilities.rs](tests/battles/abilities.rs), [moves.rs](tests/battles/moves.rs), [items.rs](tests/battles/items.rs), or [bag.rs](tests/battles/bag.rs).
 Use the lower case letters of the constant name for the file name.
 Use `cargo coverage --write` to update the [ability](docs/abilities.md), [move](docs/moves.md), [held item](docs/items.md), and [Bag](docs/bag.md) indexes.
-Use `cargo coverage` to check the four tables.
+The same command updates the [source index](docs/sources.md).
+Use `cargo coverage` to check the four tables and the source index.
 The check counts test functions. Review the control for each result.
 
 Rust selects all test names that contain the filter text.
@@ -53,7 +54,8 @@ One value causes a hit. The other value causes a miss.
 2. Examine the display images for the turn.
 3. Check the options, the teams, and the actions.
 4. Compare the result with the game documentation.
-5. If the game documentation has no rule, check an independent reference for the applicable generation.
+5. If the game documentation has no rule, check the [Japanese Pokémon Wiki](https://wiki.pokemonwiki.com/) for the applicable generation.
+   Add a link to the article in the [battle rules](docs/mechanics.md).
 6. Examine the related game routine.
 7. If the game has a defect, keep the correct expected result in the test.
 8. Record the game revision and the test command in [the regression list](docs/regressions.md).

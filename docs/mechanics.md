@@ -2,9 +2,16 @@
 
 ## Source of the expected result
 
+The [source index](sources.md) links each article to the applicable test group.
+The [cartridge test results](cartridge-audit.md) give the game, the test number, and the limits of each comparison.
+
 Use the [Polished Crystal features](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/FEATURES.md#battle-mechanics) and the [game FAQ](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/FAQ.md) first.
 The [change log](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/CHANGELOG.md) gives changes to some rules.
 The game uses rules from more than one generation.
+Use the [Japanese Pokémon Wiki](https://wiki.pokemonwiki.com/) to check the rule for the applicable generation.
+The [audit of the failed tests](failure-audit.md) gives the article revisions and differences between generations.
+The [passing test audit](passing-audit.md) gives the findings for the other battle tests and the test software.
+The [catalog audit](catalog-audit.md) lists the abilities, moves and items by module.
 
 The tables below give independent references for specific results.
 A reference to a standard game applies only to the specified rule.
@@ -89,9 +96,14 @@ For an ordinary hit, the tests can select 85% or 100% of the calculated damage.
 The [damage formula](https://bulbapedia.bulbagarden.net/wiki/Damage) and the [critical hit table](https://bulbapedia.bulbagarden.net/wiki/Critical_hit) give the general rules.
 
 The [game descriptions](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/data/moves/descriptions.asm) specify double damage for some moves.
-The tests multiply the damage after the base calculation.
+For [Acrobatics, Hex, Avalanche and Venoshock](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/data/moves/descriptions.asm#L760-L778), the tests double the damage after the base calculation.
+The description for [Facade](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/data/moves/descriptions.asm#L1084-L1087) also specifies double damage.
 A change to the power before the calculation can give a different result.
 For example, [Acrobatics](../tests/battles/moves/acrobatics.rs) causes 43 HP of damage with a Metal Coat and 86 HP without it.
+The [Japanese wiki](https://wiki.pokemonwiki.com/wiki/アクロバット) doubles the power in the [standard formula](https://wiki.pokemonwiki.com/wiki/ダメージ).
+
+For [Gyro Ball](../tests/battles/moves/gyro_ball.rs), use the [formula with the extra point](https://wiki.pokemonwiki.com/wiki/ジャイロボール).
+The [regression report](regressions.md#gyro-ball-power) shows how rounding can hide the difference.
 
 | Tests | Rule and control | Reference |
 | --- | --- | --- |
@@ -152,9 +164,32 @@ They also check effects on the field, forced switches, and damage at the end of 
 
 Both moves use the same counter for consecutive successes.
 The [sequence tests](../tests/battles/protection/chain.rs) check each roll and the maximum number of checks.
-A failed attempt, a switch, or a different action starts a new sequence.
+A failed attempt, a switch or a different move starts a new sequence.
+In this game, [a Potion also starts a new sequence](passing-audit.md#hp-and-stat-calculations).
 The [survival tests](../tests/battles/protection/survival.rs) check the HP, message, and item after a lethal hit.
+Check the [priority of affection](regressions.md#affection-and-survival-priority) with each survival effect.
 See the separate results for [Sturdy](regressions.md#sturdy-and-focus-items) and [Roar](regressions.md#roar-and-protect).
+
+### Counter and Mirror Coat
+
+[Counter](https://bulbapedia.bulbagarden.net/wiki/Counter_(move)#Effect) returns twice the physical damage to the user.
+[Mirror Coat](https://bulbapedia.bulbagarden.net/wiki/Mirror_Coat_(move)#Effect) does the same for special damage.
+The [game rule](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/CHANGELOG.md#L137) sets a minimum of 1 HP after a valid hit.
+A move that fails has a different message from a move that cannot affect the target.
+
+| Tests | Rule | Reference |
+| --- | --- | --- |
+| [Damage category](../tests/battles/counterattacks/categories.rs) | The move category determines which move can return the damage. | [Psystrike](https://bulbapedia.bulbagarden.net/wiki/Psystrike_(move)#Effect) |
+| [Turn](../tests/battles/counterattacks/timing.rs) | Damage from a previous turn cannot cause a return hit. | [Counter](https://bulbapedia.bulbagarden.net/wiki/Counter_(move)#Effect), [Mirror Coat](https://bulbapedia.bulbagarden.net/wiki/Mirror_Coat_(move)#Effect) |
+| [Immunity](../tests/battles/counterattacks/immunity.rs) | Immunity can prevent the hit. A weakness or a resistance cannot change its damage. | [Set damage](https://bulbapedia.bulbagarden.net/wiki/Set-damage_move), [Scrappy](https://bulbapedia.bulbagarden.net/wiki/Scrappy_(Ability)#Effect), [Inverse Battle](https://bulbapedia.bulbagarden.net/wiki/Inverse_Battle) |
+| [Last hit](../tests/battles/counterattacks/hits.rs) | Only the last hit counts. Parental Bond can also repeat the return hit. | [Parental Bond](https://bulbapedia.bulbagarden.net/wiki/Parental_Bond_(Ability)#Effect), [simulator](https://github.com/pkmn/ps/tree/main/sim) |
+| [Replacement](../tests/battles/counterattacks/pivots.rs) | After U-turn or Volt Switch, the replacement takes the return hit if its type permits it. | [U-turn](https://bulbapedia.bulbagarden.net/wiki/U-turn_(move)#Effect), [simulator](https://github.com/pkmn/ps/tree/main/sim) |
+| [Substitute](../tests/battles/counterattacks/substitute.rs) | Damage to the substitute does not count. A direct hit through the substitute counts. | [Counter](https://bulbapedia.bulbagarden.net/wiki/Counter_(move)#Effect), [Infiltrator](https://bulbapedia.bulbagarden.net/wiki/Infiltrator_(Ability)#Effect), [simulator](https://github.com/pkmn/ps/tree/main/sim) |
+
+The comparison used [@pkmn/sim 0.11.3](https://www.npmjs.com/package/@pkmn/sim/v/0.11.3).
+The tests for U-turn, Volt Switch, and repeated hits used generations VII and IX.
+The tests for a substitute used generations VI through IX.
+See the [differences for a substitute](regressions.md#counter-and-mirror-coat).
 
 ### More than one hit
 
@@ -178,6 +213,8 @@ A miss gives no hit record.
 
 Use the [Polished Crystal move list](https://www.polisheddex.app/moves) and the [standard move list](https://pokemondb.net/move/all) to compare the effects.
 The [game change log](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/CHANGELOG.md#L106) specifies a 20% chance for Iron Head and a 10% chance for Moonblast.
+[Octazooka](https://www.polisheddex.app/moves/octazooka) has a 30% chance to decrease accuracy.
+The [Faithful build](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/data/moves/moves.asm#L246-L250) has a 50% chance.
 Use these values for the reference game.
 
 The [test helper](../tests/battles/support.rs) uses No Guard to prevent a miss.
@@ -224,7 +261,7 @@ Crash damage has a separate rule.
 | [Drain](../tests/battles/health/drain.rs) | Use the HP that the target lost. Most moves restore half. Draining Kiss restores three quarters. Big Root increases recovery by 30%. | [Game change log](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/CHANGELOG.md#L751), [Big Root](https://bulbapedia.bulbagarden.net/wiki/Big_Root#Effect) |
 | [Dream Eater](../tests/battles/health/dream_eater.rs) | The target must be asleep when the attack starts. A faster Rest permits the hit. A Chesto Berry prevents it. | [Dream Eater](https://bulbapedia.bulbagarden.net/wiki/Dream_Eater_(move)#Effect) |
 | [Liquid Ooze](../tests/battles/health/liquid_ooze.rs) | The user loses the HP that the move would restore. This effect applies at full HP. Magic Guard prevents this loss. | [Liquid Ooze](https://bulbapedia.bulbagarden.net/wiki/Liquid_Ooze_(Ability)#Effect), [Magic Guard](https://bulbapedia.bulbagarden.net/wiki/Magic_Guard_(Ability)#Effect) |
-| [Leech Seed](../tests/battles/health/leech_seed.rs) | The target loses up to 1/8 of maximum HP. The active recipient uses its own held item. Use only the HP that the target lost. | [Leech Seed](https://bulbapedia.bulbagarden.net/wiki/Leech_Seed_(move)#Effect), [HP transfer](https://github.com/smogon/pokemon-showdown/blob/master/data/moves.ts#L10204-L10213) |
+| [Leech Seed](../tests/battles/health/leech_seed.rs) | The target loses up to 1/8 of maximum HP. The active recipient uses its own held item. The [standard comparison](regressions.md#leech-seed) uses the HP lost. [Polished Crystal](https://github.com/Rangi42/polishedcrystal/commit/f0dc1d1a686e40bc4a8c5bfd1b8c3721949c73f0) specifies half the calculated damage. | [Leech Seed](https://bulbapedia.bulbagarden.net/wiki/Leech_Seed_(move)#Effect), [HP transfer](https://github.com/smogon/pokemon-showdown/blob/master/data/moves.ts#L10204-L10213) |
 | [Recoil](../tests/battles/health/recoil.rs) | Take Down and Wild Charge cost 1/4 of the damage. Double-Edge and Flare Blitz cost 1/3. The tests use 1/3 for Brave Bird. | [Game features](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/FEATURES.md#L54), [Take Down](https://bulbapedia.bulbagarden.net/wiki/Take_Down_(move)#Effect), [Wild Charge](https://bulbapedia.bulbagarden.net/wiki/Wild_Charge_(move)#Effect), [Brave Bird](https://bulbapedia.bulbagarden.net/wiki/Brave_Bird_(move)#Effect) |
 | [Substitute](../tests/battles/health/substitute.rs) | Use the HP loss of the substitute to calculate recoil or recovery. The target keeps its HP when the substitute breaks. | [Game features](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/FEATURES.md#L57), [Damage limit](https://github.com/smogon/pokemon-showdown/blob/master/data/moves.ts#L18324-L18340) |
 | [Reckless](../tests/battles/health/reckless.rs) | The power of an attack with recoil or crash damage increases by 20%. Struggle gets no increase. | [Reckless](https://bulbapedia.bulbagarden.net/wiki/Reckless_(Ability)#Effect) |
@@ -244,6 +281,42 @@ The game features do not specify the recoil fraction for Brave Bird or the effec
 The tests use the standard move rules for these cases.
 See [Brave Bird](regressions.md#brave-bird) and [Curse](regressions.md#ghost-curse-against-a-substitute) for the differences.
 
+## Berry consumption and recovery
+
+Use `cargo battle berries::` to run the [Berry tests](../tests/battles/berries.rs).
+Each side has a separate battle.
+The tests check the held item on the active Pokémon and in the party record.
+For a damaging hit, compare `hp_after` and `hp_after_items`.
+These values show the HP before and after the item check.
+
+| Test group | Expected result | Reference |
+| --- | --- | --- |
+| [HP recovery](../tests/battles/berries/recovery.rs) | Oran restores 10 HP. Sitrus restores one quarter of maximum HP. Figy restores one third. Recovery stops at maximum HP. | [Oran](https://bulbapedia.bulbagarden.net/wiki/Oran_Berry#Effect), [Sitrus](https://bulbapedia.bulbagarden.net/wiki/Sitrus_Berry#Effect), [Figy](https://bulbapedia.bulbagarden.net/wiki/Figy_Berry#Effect) |
+| [Low HP](../tests/battles/berries/pinch.rs) | At one quarter of maximum HP, the Berry raises one stat. Gluttony changes the limit to one half. | [Liechi](https://bulbapedia.bulbagarden.net/wiki/Liechi_Berry#Effect), [Gluttony](https://bulbapedia.bulbagarden.net/wiki/Gluttony_(Ability)#Effect) |
+| [Lansat and Starf](../tests/battles/berries/lansat_and_starf.rs) | Lansat increases the chance of a critical hit. Starf raises one available stat by two stages. | [Lansat](https://bulbapedia.bulbagarden.net/wiki/Lansat_Berry#Effect), [Starf](https://bulbapedia.bulbagarden.net/wiki/Starf_Berry#Effect) |
+| [Status](../tests/battles/berries/conditions.rs) | A matching Berry cures the condition before the next action. A different Berry stays with the holder. Unnerve prevents the cure. | [Lum](https://bulbapedia.bulbagarden.net/wiki/Lum_Berry#Effect), [Unnerve](https://bulbapedia.bulbagarden.net/wiki/Unnerve_(Ability)#Effect) |
+| [PP](../tests/battles/berries/leppa.rs) | Leppa restores up to 10 PP. Bug Bite and Cud Chew select the first move below its maximum PP. | [Leppa](https://bulbapedia.bulbagarden.net/wiki/Leppa_Berry#Effect), [game change log](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/CHANGELOG.md#L151) |
+| [Enigma](../tests/battles/berries/enigma.rs) | A super effective hit must leave the holder with at least 1 HP. Recovery is one quarter of maximum HP. | [Enigma](https://bulbapedia.bulbagarden.net/wiki/Enigma_Berry#Effect), [item use at 0 HP](https://github.com/smogon/pokemon-showdown/blob/master/sim/pokemon.ts#L1681-L1684) |
+| [Jaboca and Rowap](../tests/battles/berries/retaliation.rs) | The attacker loses one eighth of maximum HP, even if the holder faints. Jaboca requires a physical hit. Rowap requires a special hit. | [Jaboca](https://bulbapedia.bulbagarden.net/wiki/Jaboca_Berry#Effect), [Rowap](https://bulbapedia.bulbagarden.net/wiki/Rowap_Berry#Effect), [Magic Guard](https://github.com/smogon/pokemon-showdown/blob/master/data/items.ts#L3104-L3109) |
+| [Defense limits](failure-audit.md#berry-correction) | At +6 the holder keeps the Berry. With Contrary, the holder keeps the Berry at both limits. | [Kee](https://wiki.pokemonwiki.com/wiki/アッキのみ), [Maranga](https://wiki.pokemonwiki.com/wiki/タラプのみ), [Contrary](https://wiki.pokemonwiki.com/wiki/あまのじゃく) |
+| [Kee and Maranga](../tests/battles/berries/defense.rs) | A physical hit raises Defense with Kee. A special hit raises Special Defense with Maranga. A move that gets the Sheer Force bonus prevents both effects. | [Kee](https://bulbapedia.bulbagarden.net/wiki/Kee_Berry#Effect), [Maranga](https://bulbapedia.bulbagarden.net/wiki/Maranga_Berry#Effect), [Sheer Force](https://bulbapedia.bulbagarden.net/wiki/Sheer_Force_(Ability)#Effect) |
+| [Bug Bite](../tests/battles/berries/bug_bite.rs) | A direct hit lets the attacker use the target's Berry. The attacker can keep its own item. Sticky Hold protects a surviving target. | [Bug Bite](https://bulbapedia.bulbagarden.net/wiki/Bug_Bite_(move)#Effect), [Sticky Hold](https://bulbapedia.bulbagarden.net/wiki/Sticky_Hold_(Ability)#Effect) |
+| [Cud Chew](../tests/battles/berries/cud_chew.rs) | The effect occurs once more at the end of the next turn. A switch cancels the second use. | [Cud Chew](https://bulbapedia.bulbagarden.net/wiki/Cud_Chew_(Ability)#Effect) |
+| [Repeated effects](../tests/battles/berries/repeat_effects.rs) | If the user eats two Berries on one turn, only the last one can have a second effect. | [Cud Chew](https://bulbapedia.bulbagarden.net/wiki/Cud_Chew_(Ability)#Effect) |
+| [End of Unnerve](../tests/battles/berries/unnerve.rs) | A switch or knockout ends the effect. Check HP, PP, status, and stat changes before the next action. | [Game rule](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/core.asm#L2221-L2237) |
+| [Explosion](../tests/battles/berries/explosion.rs) | After Skill Swap gives Mew Unnerve, Explosion must still hit the target. A lower Speed stage changes which side moves first. | [Explosion](https://bulbapedia.bulbagarden.net/wiki/Explosion_(move)#Effect), [game rule](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/move_effects/explosion.asm#L22-L35) |
+| [Pickup](../tests/battles/berries/pickup.rs) | A free item slot permits Pickup on the turn of use. A wild opponent cannot take the player's item. | [Pickup](https://bulbapedia.bulbagarden.net/wiki/Pickup_(Ability)#In_battle), [game change log](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/CHANGELOG.md#L632), [wild battle rule](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/abilities.asm#L1467-L1507) |
+| [Harvest](../tests/battles/berries/harvest.rs) | Sun guarantees recovery of a used Berry. Without sun, the chance is 50%. A faster Pickup can take the item first. | [Harvest](https://bulbapedia.bulbagarden.net/wiki/Harvest_(Ability)#Effect), [Pickup](https://bulbapedia.bulbagarden.net/wiki/Pickup_(Ability)#Effect) |
+
+### Game rules for Berries
+
+The [item table](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/data/items/attributes.asm#L192-L193) puts Berry Juice in the Berry pocket.
+The [list for Unnerve](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/data/items/edible_berries.asm) excludes Berry Juice, Jaboca Berry, and Rowap Berry.
+In this game, [Bug Bite](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/move_effects/bug_bite.asm#L1-L31) cannot take a Berry from a holder with Unnerve.
+The [game](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L3318-L3384) applies the damage from Jaboca Berry before Bug Bite can take it.
+
+See the [regression report](regressions.md) for differences between the expected results and the reference game.
+
 ## Entry hazards
 
 The [hazard tests](../tests/battles/hazards.rs) put each layer on the field with a move.
@@ -255,7 +328,7 @@ A switch then exposes the new member to the hazard.
 | [Heavy Boots](../tests/battles/hazards/boots.rs) | A grounded Poison type removes Toxic Spikes. An Air Balloon prevents removal. | [Toxic Spikes](https://bulbapedia.bulbagarden.net/wiki/Toxic_Spikes_(move)#Generations_V_onwards) |
 | [Synchronize](../tests/battles/hazards/synchronize.rs) | Direct poison can activate Synchronize. Toxic Spikes cannot activate it. | [Synchronize](https://bulbapedia.bulbagarden.net/wiki/Synchronize_(Ability)#Generation_V_onward) |
 | [Mold Breaker](../tests/battles/hazards/mold_breaker.rs) | A forced switch can bypass Levitate. A voluntary switch retains its protection. | [Game change log](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/CHANGELOG.md#L103), [Mold Breaker](https://bulbapedia.bulbagarden.net/wiki/Mold_Breaker_(Ability)) |
-| [Rapid Spin](../tests/battles/hazards/rapid_spin.rs) | A hit clears the user's hazards and increases Speed. Sheer Force prevents both effects. | [Rapid Spin](https://bulbapedia.bulbagarden.net/wiki/Rapid_Spin_(move)#Generation_VIII) |
+| [Rapid Spin](../tests/battles/hazards/rapid_spin.rs) | A hit clears the user's hazards and increases Speed. The test uses generation IX for Sheer Force. | [Rapid Spin](https://wiki.pokemonwiki.com/wiki/こうそくスピン), [different rules](regressions.md#sheer-force-and-rapid-spin) |
 
 ## Screens and status protection
 
@@ -323,7 +396,7 @@ Check the party slot before you compare HP.
 | [Temporary effects](../tests/battles/switches/temporary.rs) | Minimize transfers its Evasion change only. Ability boosts, attraction, and transformations end. | [Effects that end](https://bulbapedia.bulbagarden.net/wiki/Baton_Pass_(move)#Effects_not_passed), [Foresight](https://bulbapedia.bulbagarden.net/wiki/Foresight_(move)) |
 | [Status](../tests/battles/switches/status.rs) | The reserve keeps its own status. Bad poison starts at one unit of damage. | [Bad poison](https://github.com/smogon/pokemon-showdown/blob/master/data/conditions.ts#L136-L160) |
 | [Move history](../tests/battles/switches/history.rs) | A new member has no last move for Disable, Encore, or Sketch. | [Disable](https://bulbapedia.bulbagarden.net/wiki/Disable_(move)), [Encore](https://bulbapedia.bulbagarden.net/wiki/Encore_(move)), [Sketch](https://bulbapedia.bulbagarden.net/wiki/Sketch_(move)) |
-| [Traps](../tests/battles/switches/traps.rs) | A switch by the source ends the trap. The target can use Baton Pass to transfer the trap. | [Mean Look](https://www.smogon.com/dex/sm/moves/mean-look/), [Escape prevention](https://bulbapedia.bulbagarden.net/wiki/Escape_prevention), [Binding moves](https://github.com/smogon/pokemon-showdown/blob/master/data/conditions.ts#L220-L246) |
+| [Traps](../tests/battles/switches/traps.rs) | A switch by the source ends binding. Baton Pass by the target also ends binding. The target can transfer Mean Look. | [Mean Look](https://www.smogon.com/dex/sm/moves/mean-look/), [Escape prevention](https://bulbapedia.bulbagarden.net/wiki/Escape_prevention), [Binding](https://wiki.pokemonwiki.com/wiki/バインド), [comparison](passing-audit.md#binding-and-escape-prevention) |
 | [Binding damage](../tests/battles/switches/binding.rs) | A new substitute releases the target. Infiltrator can start a trap behind an existing substitute. | [Substitute](https://github.com/smogon/pokemon-showdown/blob/master/data/moves.ts#L18302-L18312), [Wrap](https://www.smogon.com/dex/sm/moves/wrap/), [Game change log](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/CHANGELOG.md#L141) |
 | [Pursuit](../tests/battles/switches/pursuit.rs) | Pursuit can intercept U-turn or Volt Switch. A faster Baton Pass exposes the replacement to normal damage. | [Pursuit](https://bulbapedia.bulbagarden.net/wiki/Pursuit_(move)#Effect), [U-turn](https://bulbapedia.bulbagarden.net/wiki/U-turn_(move)) |
 | [Item activation](../tests/battles/switches/activation.rs) | A hit on a substitute must not activate the item. A direct hit can activate it if the holder survives. | [Red Card](https://bulbapedia.bulbagarden.net/wiki/Red_Card#Effect), [Eject Button](https://bulbapedia.bulbagarden.net/wiki/Eject_Button#Effect) |
@@ -404,6 +477,28 @@ The test stops before the game loads a map.
 | [Item transfers](../tests/battles/exit/restoration.rs) | Thief can put a wild item into the last available Bag slot. A full pocket prevents the transfer. | [Game change log](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/CHANGELOG.md#L244), [Thief](https://bulbapedia.bulbagarden.net/wiki/Thief_(move)) |
 | [Item restoration](../tests/battles/exit/restoration.rs) | A lost Metal Coat returns. A berry that the holder ate stays absent. | [Item backup](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/home/battle.asm#L287-L323), [berry rule](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L3156-L3174) |
 
+### Post-battle abilities
+
+Run `cargo battle post_battle::` for the [post-battle checks](../tests/battles/post_battle.rs).
+The [map script](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/overworld/scripting.asm#L1262-L1295) starts the ability checks after a victory or capture.
+The [outcome tests](../tests/battles/post_battle/outcomes.rs) also check an escape, a wild opponent that flees, a forfeit, and a defeat.
+
+| Tests | Expected result | Reference |
+| --- | --- | --- |
+| [Pickup](../tests/battles/post_battle/pickup.rs) | The chance is 10%. The level and item roll select the reward. Two of the 100 rolls select the rare table. | [Pickup](https://bulbapedia.bulbagarden.net/wiki/Pickup_(Ability)#Outside_of_battle), [game tables](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/data/items/pickup_items.asm) |
+| [Honey Gather](../tests/battles/post_battle/honey_gather.rs) | The chance starts at 5% and increases by five percentage points each ten levels. | [Honey Gather](https://bulbapedia.bulbagarden.net/wiki/Honey_Gather_(Ability)#Outside_of_battle), [game rule](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/abilities.asm#L2350-L2356) |
+| [Party order](../tests/battles/post_battle/party.rs) | Each eligible member gets a separate check. A level increase can change the reward. | [Party checks](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/abilities.asm#L2304-L2385) |
+| [Natural Cure](../tests/battles/post_battle/natural_cure.rs) | In this game, Natural Cure checks each party member after victory. It removes a status condition without restoring HP. | [Generations IV to VII](https://bulbapedia.bulbagarden.net/wiki/Natural_Cure_(Ability)#Generations_IV_to_VII), [party rule](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/abilities.asm#L2304-L2341) |
+
+The [Egg checks](../tests/battles/post_battle/eggs.rs) compare an Egg with a fainted member of the same species.
+Both have zero HP. Only the hatched member can get a reward.
+The [Egg flag](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/pokemon/move_mon.asm#L925-L950) is separate from HP.
+
+Polished Crystal [uses a free bag slot](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/abilities.asm#L2387-L2395) if the member already holds an item.
+The [capacity tests](../tests/battles/post_battle/destinations.rs) check the offered item, the quantity in the bag, and the message.
+See the [test instructions](tests.md#post-battle-rewards) for the controls.
+See [Honey Gather at the level limits](regressions.md#honey-gather-at-the-level-limits) for the failed checks.
+
 ### Knockouts and replacements
 
 The [knockout tests](../tests/battles/faints.rs) check the result and the order of the messages.
@@ -418,7 +513,9 @@ If both teams have available members, the game can request two replacements.
 | [Wild encounter](../tests/battles/faints/wild.rs) | The player can try to escape after a knockout. Escape can fail. | [Choice](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/core.asm#L2542-L2555), [Speed check](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/core.asm#L4850-L4912) |
 | [Replacements](../tests/battles/faints/replacement.rs) | Both replacements enter before Intimidate applies. The slower weather ability sets the final weather. | [Entry sequence](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/endturn.asm#L105-L192) |
 | [Spikes](../tests/battles/faints/spikes.rs) | A knockout from Spikes can cause another replacement. A fainted Vulpix cannot start sun. | [Spikes](https://bulbapedia.bulbagarden.net/wiki/Spikes_(move)), [replacement loop](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/endturn.asm#L78-L192) |
-| [Perish Song](../tests/battles/faints/perish.rs) | The count decreases to 0. Baton Pass transfers the count to a member with Soundproof. An ordinary switch removes the count. | [Perish Song](https://bulbapedia.bulbagarden.net/wiki/Perish_Song_(move)#Effect) |## Effects at the end of the turn
+| [Perish Song](../tests/battles/faints/perish.rs) | The count decreases to 0. Baton Pass transfers the count to a member with Soundproof. An ordinary switch removes the count. | [Perish Song](https://bulbapedia.bulbagarden.net/wiki/Perish_Song_(move)#Effect) |
+
+## Effects at the end of the turn
 
 Use the `before_residual` snapshot to exclude damage from the moves.
 Compare this snapshot with `after` to check the effects at the end of the turn.
@@ -434,7 +531,9 @@ The [game routine](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09
 | [Trap damage](../tests/battles/end_turn/trap_damage.rs) | The damage after the hit is 1/8 of maximum HP per turn. Grip Claw gives seven turns. | [Wrap](https://www.psypokes.com/dex/techdex/035), [Grip Claw](https://bulbapedia.bulbagarden.net/wiki/Grip_Claw#Effect) |
 | [Orbs](../tests/battles/end_turn/orbs.rs) | The status starts after the first turn. Damage starts after the second turn. | [Flame Orb](https://bulbapedia.bulbagarden.net/wiki/Flame_Orb#Effect), [Toxic Orb](https://bulbapedia.bulbagarden.net/wiki/Toxic_Orb#Effect) |
 | [Screens](../tests/battles/end_turn/timers.rs) | Light Clay increases the duration of Reflect and Light Screen from five turns to eight. Safeguard lasts five turns. | [Light Clay](https://bulbapedia.bulbagarden.net/wiki/Light_Clay#Effect), [Safeguard](https://bulbapedia.bulbagarden.net/wiki/Safeguard_(move)#Effect) |
-| [Trick Room](../tests/battles/end_turn/timers.rs) | Normal Speed order returns on turn 6. | [Trick Room](https://bulbapedia.bulbagarden.net/wiki/Trick_Room_(move)#Effect) |## Special wild battles
+| [Trick Room](../tests/battles/end_turn/timers.rs) | Normal Speed order returns on turn 6. | [Trick Room](https://bulbapedia.bulbagarden.net/wiki/Trick_Room_(move)#Effect) |
+
+## Special wild battles
 
 | Tests | Expected result | Reference |
 | --- | --- | --- |
@@ -582,6 +681,47 @@ In [generations III through V](https://bulbapedia.bulbagarden.net/wiki/Mail), Kn
 The [item loss routine](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L1413-L1432) in Polished Crystal gives Mail special protection.
 The tests use this game rule for Knock Off.
 The control checks that Knock Off removes a Metal Coat.
+
+## Item ownership
+
+Use `cargo battle ownership::` to check which Pokémon keeps an item.
+The [tests](../tests/battles/ownership.rs) check the active Pokémon and its party record.
+A wild opponent has no Trainer party record.
+The tests for each side start separate battles.
+
+| Tests | Expected result | Reference |
+| --- | --- | --- |
+| [Trick](../tests/battles/ownership/trick.rs) | Trick exchanges identical items. Sticky Hold protects even an empty target slot. | [Trick](https://bulbapedia.bulbagarden.net/wiki/Trick_(move)#Effect), [Sticky Hold](https://bulbapedia.bulbagarden.net/wiki/Sticky_Hold_(Ability)#In_battle) |
+| [Thief](../tests/battles/ownership/thief.rs) | A knockout ends Sticky Hold. The attacker must survive damage from contact to take the item. | [Thief](https://bulbapedia.bulbagarden.net/wiki/Thief_(move)#Generation_V) |
+| [Knock Off](../tests/battles/ownership/knock_off.rs) | Sticky Hold protects the item. It does not prevent the damage increase. | [Knock Off](https://bulbapedia.bulbagarden.net/wiki/Knock_Off_(move)#Effect) |
+| [Pickpocket](../tests/battles/ownership/pickpocket.rs) | Pickpocket needs contact and an empty slot in a Trainer battle. It can take back an item after Thief. | [Pickpocket](https://bulbapedia.bulbagarden.net/wiki/Pickpocket_(Ability)#In_battle) |
+| [Substitute](../tests/battles/ownership/substitute.rs) | A hit on a substitute cannot transfer an item. This rule also applies if the hit breaks the substitute. | [Substitute](https://bulbapedia.bulbagarden.net/wiki/Substitute_(move)#Effect), [Infiltrator](https://bulbapedia.bulbagarden.net/wiki/Infiltrator_(Ability)#Effect) |
+| [Unburden](../tests/battles/ownership/unburden.rs) | Item loss doubles Speed. Receipt of a replacement item ends the effect. | [Unburden](https://bulbapedia.bulbagarden.net/wiki/Unburden_(Ability)#Effect) |
+| [Armor Suit](../tests/battles/ownership/armor_suit.rs) | If either Pokémon is Mewtwo, the item must stay with its holder. | [Game rule](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L1411-L1421) |
+
+### Item use after a transfer
+
+The [Trick](../tests/battles/ownership/trick.rs) and [Thief](../tests/battles/ownership/thief.rs) tests check the next action after a transfer.
+For example, Snorlax has 117 of 235 HP.
+A Sitrus Berry adds 58 HP before Belly Drum.
+Belly Drum then costs 117 HP and leaves 58 HP.
+
+The tests use the order of events in [Pokémon Showdown](https://github.com/smogon/pokemon-showdown/tree/master/sim) as an independent reference.
+The comparison used [@pkmn/sim 0.11.3](https://www.npmjs.com/package/@pkmn/sim/v/0.11.3) for generations VI through IX.
+The Rust tests use only the game and the emulator.
+See [Trick](regressions.md#berry-use-after-trick) and [Thief](regressions.md#berry-use-during-thief) for the results on the reference game.
+
+### Wild items and the bag
+
+The [game change log](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/CHANGELOG.md#L244) gives a special rule for Thief and Pickpocket.
+If the user already holds an item, the bag can receive the wild item.
+The [pocket tests](../tests/battles/ownership/wild.rs) check the last free slot and the quantity limit of 99.
+The [pocket limits](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/constants/item_data_constants.asm#L43-L46) apply separately.
+
+The [capture tests](../tests/battles/ownership/capture.rs) check the item on the new member in the party or the box.
+They also check the original holder and the bag.
+The [restoration tests](../tests/battles/ownership/restoration.rs) check each party slot after an escape or a forfeit.
+The game [restores Focus Sash](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L3156-L3173) even if the user later takes a Berry and eats it.
 
 ## Bag items
 
