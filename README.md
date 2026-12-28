@@ -98,6 +98,9 @@ For platform information, refer to the [game installation instructions](https://
 | `cargo battle moves::` | Select the tests in the move modules. |
 | `cargo battle copying::` | Check [Transform, Imposter, Sketch and Metronome](docs/mechanics.md#moves-and-abilities-that-copy-a-target). |
 | `cargo battle power::reversal::` | Check the HP limit for each change in Reversal power. |
+| `cargo battle power::low_kick::` | Check [weight and regional forms](docs/mechanics.md#low-kick-and-weight). |
+| `cargo battle power::magnitude::` | Check each Magnitude level, Dig and message order. |
+| `cargo battle locks::rollout::` | Check consecutive hits and the Defense Curl bonus. |
 | `cargo battle power::hidden_power::` | Check all 64 DV combinations and the type after Transform. |
 | `cargo battle pay_day::` | Check Pay Day hits, coin totals, messages and payments. |
 | `cargo battle items::leftovers::` | Select the Leftovers tests. |

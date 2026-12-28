@@ -1,4 +1,5 @@
 use super::*;
+use crate::support::sides::{both_sides, builder};
 
 fn ready(side: Side) -> Result<Battle> {
     battle(
@@ -157,3 +158,56 @@ fn opponent_a_switch_removes_the_rollout_bonus() -> Result<()> {
 fn opponent_baton_pass_transfers_defense_without_the_rollout_bonus() -> Result<()> {
     curl(Opponent, Action::Move(BATON_PASS), false)
 }
+// The Defense stage and the Rollout bonus are independent.
+fn at_limit(side: Side, stage: i8, choice: Move, clear: Move, bonus: bool) -> Result<()> {
+    let user = mon(EEVEE, [ROLLOUT, DEFENSE_CURL, BARRIER, SPLASH]).level(15);
+    let foe = mon(SNORLAX, [SPLASH, HAZE]).level(80);
+    let mut b = builder(side, user, foe)
+        .stage(side, Defense, stage)
+        .start()?;
+    let t = play(&mut b, side, choice, SPLASH)?;
+    assert_eq!(t.after.active(side).stage(Defense), 6);
+    if clear == HAZE {
+        let t = play(&mut b, side, SPLASH, HAZE)?;
+        assert_eq!(t.after.active(side).stage(Defense), 0);
+    }
+    let mut baseline = ready(side)?;
+    let normal = hit(&mut baseline, side, ROLLOUT)?;
+    assert!(normal > 0);
+    assert_eq!(
+        hit(&mut b, side, ROLLOUT)?,
+        if bonus { 2 * normal } else { normal }
+    );
+    assert_eq!(b.state().active(side).curled(), bonus);
+    Ok(())
+}
+
+both_sides!(
+    defense_curl_at_plus_six_still_doubles_rollout,
+    at_limit(6, DEFENSE_CURL, SPLASH, true)
+);
+
+both_sides!(
+    barrier_at_plus_six_does_not_double_rollout,
+    at_limit(6, BARRIER, SPLASH, false)
+);
+
+both_sides!(
+    defense_curl_from_plus_five_doubles_rollout,
+    at_limit(5, DEFENSE_CURL, SPLASH, true)
+);
+
+both_sides!(
+    barrier_from_plus_five_does_not_double_rollout,
+    at_limit(5, BARRIER, SPLASH, false)
+);
+
+both_sides!(
+    haze_removes_the_defense_stage_but_keeps_the_rollout_bonus,
+    at_limit(5, DEFENSE_CURL, HAZE, true)
+);
+
+both_sides!(
+    haze_after_barrier_gives_no_rollout_bonus,
+    at_limit(5, BARRIER, HAZE, false)
+);

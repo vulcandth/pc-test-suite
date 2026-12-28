@@ -117,3 +117,16 @@ The [tests](../tests/battles/pay_day/coins.rs) use level 50 Krabby on each side.
 One pair checks damage at power 40. A second pair checks for ¥250.
 All four checks pass with Sheer Force.
 The four controls with Hyper Cutter also pass.
+
+## Magnitude and Defense Curl
+
+| Cartridge result | Test condition | Expected and actual result in Polished Crystal |
+| --- | --- | --- |
+| [USUM entry 220](https://docs.google.com/spreadsheets/d/13eJX1ldRl-K-IsGX7q_tMSlYXzeE4ZPtcCqlf_B7bkQ/edit#gid=0&range=A221:I221) | [Magnitude](../tests/battles/power/magnitude.rs) misses, hits a Flying type or hits a resistant target. | The level appears before the message about the miss, immunity or resistance. |
+| [USUM entry 231](https://docs.google.com/spreadsheets/d/13eJX1ldRl-K-IsGX7q_tMSlYXzeE4ZPtcCqlf_B7bkQ/edit#gid=0&range=A232:I232) | Koffing has Levitate. | The level appears before the name of the ability. Koffing takes no damage. With Stench, Koffing takes damage. |
+| [SV entry 260](https://docs.google.com/spreadsheets/d/13eJX1ldRl-K-IsGX7q_tMSlYXzeE4ZPtcCqlf_B7bkQ/edit#gid=0&range=A261:I261) | [Eevee](../tests/battles/locks/rollout.rs) uses Defense Curl when Defense is at +6. | Defense stays at +6. Rollout does twice the damage. Barrier at +6 gives no bonus. |
+
+These checks pass on each side.
+The Magnitude checks compare the order of the messages.
+The [game script](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/data/moves/effects.asm) checks accuracy before it selects the level.
+The message order alone cannot establish when the cartridge makes the accuracy check.

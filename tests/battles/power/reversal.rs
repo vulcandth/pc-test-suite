@@ -2,10 +2,7 @@ use crate::support::sides::{battle, both_sides, play};
 use pc_test_suite::prelude::*;
 
 fn damage(t: &Turn, side: Side, power: u32) -> Result<()> {
-    let user = t.before.active(side);
-    let target = t.before.active(side.other());
-    let factor = 2 * u32::from(user.level) / 5 + 2;
-    let expected = factor * power * u32::from(user.attack) / u32::from(target.defense) / 50 + 2;
+    let expected = super::physical(t, side, power);
     let hit = t.hits_by(side).next().expect("Reversal hit");
     assert_eq!(hit.movement, REVERSAL);
     assert!(!hit.critical);

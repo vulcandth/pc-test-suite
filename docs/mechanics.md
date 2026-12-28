@@ -146,6 +146,42 @@ This change adds Fairy to the types.
 The tests check the actual type of each hit.
 See the [Transform comparison](regressions.md#hidden-power-after-transform).
 
+### Low Kick and weight
+
+The [Low Kick tests](../tests/battles/power/low_kick.rs) use the Generation V limits.
+[けたぐり](https://wiki.pokemonwiki.com/wiki/けたぐり), revision 711286, specifies the following values.
+
+| Minimum weight in kg | Power | Target below the limit | Target at or above the limit |
+| ---: | ---: | --- | --- |
+| 0 | 20 | None | Vulpix, 9.9 kg |
+| 10 | 40 | Vulpix, 9.9 kg | Magikarp, 10 kg |
+| 25 | 60 | Jolteon, 24.5 kg | Flareon, 25 kg |
+| 50 | 80 | Hitmonlee, 49.8 kg | Hitmonchan, 50.2 kg |
+| 100 | 100 | Rapidash, 95 kg | Venusaur, 100 kg |
+| 200 | 120 | Entei, 198 kg | Tyranitar, 202 kg |
+
+The [species table](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/data/pokemon/body_data.asm) gives the weight for each regional form.
+[おもさ](https://wiki.pokemonwiki.com/wiki/おもさ), revision 650079, includes the weight change after Transform.
+[ライトメタル](https://wiki.pokemonwiki.com/wiki/ライトメタル), revision 693715, halves the weight of Scizor from 118 kg to 59 kg.
+[かたやぶり](https://wiki.pokemonwiki.com/wiki/かたやぶり), revision 735582, lists Light Metal as an ability that Mold Breaker ignores.
+
+### Magnitude and Rollout
+
+The [Magnitude tests](../tests/battles/power/magnitude.rs) check the lowest and highest roll for each level.
+[マグニチュード](https://wiki.pokemonwiki.com/wiki/マグニチュード), revision 686111, gives the Generation II probabilities.
+The seven intervals contain 14, 25, 51, 77, 51, 25 and 13 of the 256 values.
+The [game table](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/data/moves/magnitude_power.asm) lists the last value in each interval.
+A target that uses Dig takes twice the damage while it is underground.
+
+The [Rollout tests](../tests/battles/locks/rollout.rs) check the number of hits and the effect of Defense Curl.
+[ころがる](https://wiki.pokemonwiki.com/wiki/ころがる), revision 728972, gives the limit of five consecutive hits.
+[まるくなる](https://wiki.pokemonwiki.com/wiki/まるくなる), revision 697550, permits only one bonus.
+[まるくなる (状態変化)](https://wiki.pokemonwiki.com/wiki/まるくなる_%28状態変化%29), revision 614523, distinguishes the Generation II damage multiplier from the later power multiplier.
+The [game](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/move_effects/rollout.asm) doubles damage.
+[くろいきり](https://wiki.pokemonwiki.com/wiki/くろいきり), revision 713407, resets stat stages.
+The tests check that the Rollout bonus stays in effect.
+See the [cartridge results](cartridge-audit.md#magnitude-and-defense-curl) for the messages and the Defense limit.
+
 ### Pay Day
 
 [ネコにこばん](https://wiki.pokemonwiki.com/wiki/ネコにこばん), revision 695179, describes the money from Pay Day.

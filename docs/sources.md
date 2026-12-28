@@ -1,6 +1,6 @@
 # Sources for the battle tests
 
-This index contains 1546 links to 1206 pages or files.
+This index contains 1553 links to 1210 pages or files.
 Each link appears once. Two sections of the same page can have different links.
 The second column links to the rule or result that uses the source.
 
@@ -13,10 +13,10 @@ Issue reports identify previous observations. They do not establish a rule.
 Use `cargo coverage --write` to update the index.
 
 - [Bulbapedia](#bulbapedia) (285)
-- [Cartridge tests](#cartridge-tests) (50)
-- [Game code and revisions](#game-code-and-revisions) (256)
+- [Cartridge tests](#cartridge-tests) (52)
+- [Game code and revisions](#game-code-and-revisions) (260)
 - [Issues and proposed changes](#issues-and-proposed-changes) (3)
-- [Japanese Pokémon Wiki](#japanese-pokémon-wiki) (711)
+- [Japanese Pokémon Wiki](#japanese-pokémon-wiki) (712)
 - [Other references](#other-references) (7)
 - [Pokémon Database](#pokémon-database) (102)
 - [Pokémon Showdown and the simulator](#pokémon-showdown-and-the-simulator) (37)
@@ -340,6 +340,7 @@ Use `cargo coverage --write` to update the index.
 | [SV entry 207](https://docs.google.com/spreadsheets/d/13eJX1ldRl-K-IsGX7q_tMSlYXzeE4ZPtcCqlf_B7bkQ/edit#gid=0&range=A208:I208) | [Checks of the cartridge results](cartridge-audit.md#checks-of-the-cartridge-results), [Magic Bounce and Spikes](regressions.md#magic-bounce-and-spikes) |
 | [SV entry 225](https://docs.google.com/spreadsheets/d/13eJX1ldRl-K-IsGX7q_tMSlYXzeE4ZPtcCqlf_B7bkQ/edit#gid=0&range=A226:I226) | [Evidence for failed checks](cartridge-audit.md#evidence-for-failed-checks) |
 | [SV entry 226](https://docs.google.com/spreadsheets/d/13eJX1ldRl-K-IsGX7q_tMSlYXzeE4ZPtcCqlf_B7bkQ/edit#gid=0&range=A227:I227) | [Evidence for failed checks](cartridge-audit.md#evidence-for-failed-checks) |
+| [SV entry 260](https://docs.google.com/spreadsheets/d/13eJX1ldRl-K-IsGX7q_tMSlYXzeE4ZPtcCqlf_B7bkQ/edit#gid=0&range=A261:I261) | [Magnitude and Defense Curl](cartridge-audit.md#magnitude-and-defense-curl) |
 | [SV entry 271](https://docs.google.com/spreadsheets/d/13eJX1ldRl-K-IsGX7q_tMSlYXzeE4ZPtcCqlf_B7bkQ/edit#gid=0&range=A272:I272) | [Controls and passing checks](cartridge-audit.md#controls-and-passing-checks), [Limits of the evidence](cartridge-audit.md#limits-of-the-evidence) |
 | [SV entry 279](https://docs.google.com/spreadsheets/d/13eJX1ldRl-K-IsGX7q_tMSlYXzeE4ZPtcCqlf_B7bkQ/edit#gid=0&range=A280:I280) | [Controls and passing checks](cartridge-audit.md#controls-and-passing-checks) |
 | [SV entry 282](https://docs.google.com/spreadsheets/d/13eJX1ldRl-K-IsGX7q_tMSlYXzeE4ZPtcCqlf_B7bkQ/edit#gid=0&range=A283:I283) | [Transform and Sketch](cartridge-audit.md#transform-and-sketch) |
@@ -365,7 +366,8 @@ Use `cargo coverage --write` to update the index.
 | [SwSh / SV entry 29](https://docs.google.com/spreadsheets/d/13eJX1ldRl-K-IsGX7q_tMSlYXzeE4ZPtcCqlf_B7bkQ/edit#gid=0&range=A30:I30) | [Limits of the evidence](cartridge-audit.md#limits-of-the-evidence) |
 | [SwSh entry 35](https://docs.google.com/spreadsheets/d/13eJX1ldRl-K-IsGX7q_tMSlYXzeE4ZPtcCqlf_B7bkQ/edit#gid=0&range=A36:I36) | [Pay Day and Sheer Force](cartridge-audit.md#pay-day-and-sheer-force) |
 | [terms](https://docs.google.com/spreadsheets/d/13eJX1ldRl-K-IsGX7q_tMSlYXzeE4ZPtcCqlf_B7bkQ/edit#gid=1420058923) | [Cartridge test results](cartridge-audit.md#cartridge-test-results) |
-| [USUM entry 220](https://docs.google.com/spreadsheets/d/13eJX1ldRl-K-IsGX7q_tMSlYXzeE4ZPtcCqlf_B7bkQ/edit#gid=0&range=A221:I221) | [Controls and passing checks](cartridge-audit.md#controls-and-passing-checks) |
+| [USUM entry 220](https://docs.google.com/spreadsheets/d/13eJX1ldRl-K-IsGX7q_tMSlYXzeE4ZPtcCqlf_B7bkQ/edit#gid=0&range=A221:I221) | [Controls and passing checks](cartridge-audit.md#controls-and-passing-checks), [Magnitude and Defense Curl](cartridge-audit.md#magnitude-and-defense-curl) |
+| [USUM entry 231](https://docs.google.com/spreadsheets/d/13eJX1ldRl-K-IsGX7q_tMSlYXzeE4ZPtcCqlf_B7bkQ/edit#gid=0&range=A232:I232) | [Magnitude and Defense Curl](cartridge-audit.md#magnitude-and-defense-curl) |
 | [USUM entry 316](https://docs.google.com/spreadsheets/d/13eJX1ldRl-K-IsGX7q_tMSlYXzeE4ZPtcCqlf_B7bkQ/edit#gid=0&range=A317:I317) | [Checks of the cartridge results](cartridge-audit.md#checks-of-the-cartridge-results) |
 | [USUM entry 317](https://docs.google.com/spreadsheets/d/13eJX1ldRl-K-IsGX7q_tMSlYXzeE4ZPtcCqlf_B7bkQ/edit#gid=0&range=A318:I318) | [Controls and passing checks](cartridge-audit.md#controls-and-passing-checks) |
 
@@ -403,6 +405,8 @@ Use `cargo coverage --write` to update the index.
 | [`data/moves/effects.asm#L1839-L1861`](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/data/moves/effects.asm#L1839-L1861) | [Sheer Force and Rapid Spin](regressions.md#sheer-force-and-rapid-spin) |
 | [`data/moves/effects.asm#L1892-L1905`](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/data/moves/effects.asm#L1892-L1905) | [Pressure and the entire field](regressions.md#pressure-and-the-entire-field) |
 | [`data/moves/effects.asm#L2026-L2043`](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/data/moves/effects.asm#L2026-L2043) | [Sunlight and move accuracy](regressions.md#sunlight-and-move-accuracy) |
+| [`data/moves/effects.asm`](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/data/moves/effects.asm) | [Magnitude and Defense Curl](cartridge-audit.md#magnitude-and-defense-curl) |
+| [`data/moves/magnitude_power.asm`](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/data/moves/magnitude_power.asm) | [Magnitude and Rollout](mechanics.md#magnitude-and-rollout) |
 | [`data/moves/metronome_exception_moves.asm`](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/data/moves/metronome_exception_moves.asm) | [Moves and abilities that copy a target](mechanics.md#moves-and-abilities-that-copy-a-target) |
 | [`data/moves/moves.asm#L246-L250`](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/data/moves/moves.asm#L246-L250) | [Secondary effects](mechanics.md#secondary-effects) |
 | [`data/moves/moves.asm#L307`](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/data/moves/moves.asm#L307) | [Sunlight and move accuracy](regressions.md#sunlight-and-move-accuracy) |
@@ -411,6 +415,7 @@ Use `cargo coverage --write` to update the index.
 | [`data/pokemon/base_stats/golduck.asm`](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/data/pokemon/base_stats/golduck.asm) | [Damp on the user of Explosion](regressions.md#damp-on-the-user-of-explosion) |
 | [`data/pokemon/base_stats/mew.asm#L21`](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/data/pokemon/base_stats/mew.asm#L21) | [Explosion after Unnerve ends](regressions.md#explosion-after-unnerve-ends), [Transform and target selection](regressions.md#transform-and-target-selection) |
 | [`data/pokemon/base_stats/mew.asm`](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/data/pokemon/base_stats/mew.asm) | [Damp on the user of Explosion](regressions.md#damp-on-the-user-of-explosion) |
+| [`data/pokemon/body_data.asm`](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/data/pokemon/body_data.asm) | [Low Kick and weight](mechanics.md#low-kick-and-weight) |
 | [`data/pokemon/egg_moves.asm#L885-L894`](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/data/pokemon/egg_moves.asm#L885-L894) | [Prankster and Soundproof](regressions.md#prankster-and-soundproof) |
 | [`data/pokemon/evos_attacks.asm#L3240-L3262`](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/data/pokemon/evos_attacks.asm#L3240-L3262) | [Sunlight and move accuracy](regressions.md#sunlight-and-move-accuracy) |
 | [`data/pokemon/evos_attacks.asm#L3282-L3286`](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/data/pokemon/evos_attacks.asm#L3282-L3286) | [Transform and target selection](regressions.md#transform-and-target-selection) |
@@ -572,6 +577,7 @@ Use `cargo coverage --write` to update the index.
 | [`engine/battle/move_effects/pain_split.asm#L1-L6`](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/move_effects/pain_split.asm#L1-L6) | [Pain Split](regressions.md#pain-split) |
 | [`engine/battle/move_effects/pay_day.asm#L1-L12`](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/move_effects/pay_day.asm#L1-L12) | [Pay Day against a substitute](regressions.md#pay-day-against-a-substitute) |
 | [`engine/battle/move_effects/rapid_spin.asm#L1-L45`](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/move_effects/rapid_spin.asm#L1-L45) | [Sheer Force and Rapid Spin](regressions.md#sheer-force-and-rapid-spin) |
+| [`engine/battle/move_effects/rollout.asm`](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/move_effects/rollout.asm) | [Magnitude and Rollout](mechanics.md#magnitude-and-rollout) |
 | [`engine/battle/move_effects/sketch.asm#L21-L33`](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/move_effects/sketch.asm#L21-L33) | [Move history after Baton Pass](regressions.md#move-history-after-baton-pass) |
 | [`engine/battle/move_effects/sketch.asm#L22-L38`](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/move_effects/sketch.asm#L22-L38) | [Sketch after Metronome](regressions.md#sketch-after-metronome) |
 | [`engine/battle/move_effects/sketch.asm`](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/move_effects/sketch.asm) | [Moves and abilities that copy a target](mechanics.md#moves-and-abilities-that-copy-a-target) |
@@ -701,6 +707,7 @@ Use `cargo coverage --write` to update the index.
 | [おにび](https://wiki.pokemonwiki.com/wiki/おにび) | [Moves V to X](catalog-audit.md#moves-v-to-x) |
 | [おまもりこばん](https://wiki.pokemonwiki.com/wiki/おまもりこばん) | [Held items A to C](catalog-audit.md#held-items-a-to-c), [Pay Day](mechanics.md#pay-day) |
 | [おみとおし](https://wiki.pokemonwiki.com/wiki/おみとおし) | [Abilities D to F](catalog-audit.md#abilities-d-to-f) |
+| [おもさ](https://wiki.pokemonwiki.com/wiki/おもさ) | [Low Kick and weight](mechanics.md#low-kick-and-weight) |
 | [おやこあい](https://wiki.pokemonwiki.com/wiki/おやこあい) | [Abilities P to R](catalog-audit.md#abilities-p-to-r), [Counterattacks and damage](passing-audit.md#counterattacks-and-damage), [Findings by test group](failure-audit.md#findings-by-test-group) |
 | [おんがえし](https://wiki.pokemonwiki.com/wiki/おんがえし) | [Findings by test group](failure-audit.md#findings-by-test-group), [Moves P to R](catalog-audit.md#moves-p-to-r) |
 | [おんぷメール](https://wiki.pokemonwiki.com/wiki/おんぷメール) | [Held items M to O](catalog-audit.md#held-items-m-to-o) |
@@ -719,7 +726,7 @@ Use `cargo coverage --write` to update the index.
 | [かそく](https://wiki.pokemonwiki.com/wiki/かそく) | [Abilities S to U](catalog-audit.md#abilities-s-to-u) |
 | [かたいいし](https://wiki.pokemonwiki.com/wiki/かたいいし) | [Held items G to I](catalog-audit.md#held-items-g-to-i) |
 | [かたいツメ](https://wiki.pokemonwiki.com/wiki/かたいツメ) | [Abilities S to U](catalog-audit.md#abilities-s-to-u) |
-| [かたやぶり](https://wiki.pokemonwiki.com/wiki/かたやぶり) | [Abilities M to O](catalog-audit.md#abilities-m-to-o), [Additional checks](cartridge-audit.md#additional-checks), [Counterattacks and damage](passing-audit.md#counterattacks-and-damage), [Held item ownership](passing-audit.md#held-item-ownership), [Knockouts and entry hazards](passing-audit.md#knockouts-and-entry-hazards), [Messages and turn order](passing-audit.md#messages-and-turn-order) |
+| [かたやぶり](https://wiki.pokemonwiki.com/wiki/かたやぶり) | [Abilities M to O](catalog-audit.md#abilities-m-to-o), [Additional checks](cartridge-audit.md#additional-checks), [Counterattacks and damage](passing-audit.md#counterattacks-and-damage), [Held item ownership](passing-audit.md#held-item-ownership), [Knockouts and entry hazards](passing-audit.md#knockouts-and-entry-hazards), [Low Kick and weight](mechanics.md#low-kick-and-weight), [Messages and turn order](passing-audit.md#messages-and-turn-order) |
 | [かちき](https://wiki.pokemonwiki.com/wiki/かちき) | [Abilities A to C](catalog-audit.md#abilities-a-to-c) |
 | [かなしばり](https://wiki.pokemonwiki.com/wiki/かなしばり) | [Moves D to F](catalog-audit.md#moves-d-to-f) |
 | [かなしばり (状態変化)](https://wiki.pokemonwiki.com/wiki/かなしばり_%28状態変化%29) | [Abilities A to C](catalog-audit.md#abilities-a-to-c), [Move restrictions and PP](passing-audit.md#move-restrictions-and-pp), [Moves D to F](catalog-audit.md#moves-d-to-f), [Switches and replacements](passing-audit.md#switches-and-replacements) |
@@ -762,13 +769,13 @@ Use `cargo coverage --write` to update the index.
 | [ぎんのこな](https://wiki.pokemonwiki.com/wiki/ぎんのこな) | [Held items S to U](catalog-audit.md#held-items-s-to-u) |
 | [くいしんぼう](https://wiki.pokemonwiki.com/wiki/くいしんぼう) | [Abilities G to I](catalog-audit.md#abilities-g-to-i), [Berry effects](passing-audit.md#berry-effects), [Messages and turn order](passing-audit.md#messages-and-turn-order) |
 | [くだけるよろい](https://wiki.pokemonwiki.com/wiki/くだけるよろい) | [Abilities V to X](catalog-audit.md#abilities-v-to-x), [Findings by test group](failure-audit.md#findings-by-test-group) |
-| [くろいきり](https://wiki.pokemonwiki.com/wiki/くろいきり) | [Moves G to I](catalog-audit.md#moves-g-to-i), [Screens and stat stages](passing-audit.md#screens-and-stat-stages) |
+| [くろいきり](https://wiki.pokemonwiki.com/wiki/くろいきり) | [Magnitude and Rollout](mechanics.md#magnitude-and-rollout), [Moves G to I](catalog-audit.md#moves-g-to-i), [Screens and stat stages](passing-audit.md#screens-and-stat-stages) |
 | [くろいてっきゅう](https://wiki.pokemonwiki.com/wiki/くろいてっきゅう) | [Held items G to I](catalog-audit.md#held-items-g-to-i), [Knockouts and entry hazards](passing-audit.md#knockouts-and-entry-hazards) |
 | [くろいまなざし](https://wiki.pokemonwiki.com/wiki/くろいまなざし) | [Evolution and battle exit](passing-audit.md#evolution-and-battle-exit), [Moves M to O](catalog-audit.md#moves-m-to-o), [Protection and random values](passing-audit.md#protection-and-random-values), [Wild encounters](passing-audit.md#wild-encounters) |
 | [くろいヘドロ](https://wiki.pokemonwiki.com/wiki/くろいヘドロ) | [Diagnostics and the end of a turn](passing-audit.md#diagnostics-and-the-end-of-a-turn), [Held items A to C](catalog-audit.md#held-items-a-to-c) |
 | [くろいメガネ](https://wiki.pokemonwiki.com/wiki/くろいメガネ) | [Held items A to C](catalog-audit.md#held-items-a-to-c) |
 | [くろおび](https://wiki.pokemonwiki.com/wiki/くろおび) | [Held items A to C](catalog-audit.md#held-items-a-to-c) |
-| [けたぐり](https://wiki.pokemonwiki.com/wiki/けたぐり) | [Abilities J to L](catalog-audit.md#abilities-j-to-l), [Moves J to L](catalog-audit.md#moves-j-to-l) |
+| [けたぐり](https://wiki.pokemonwiki.com/wiki/けたぐり) | [Abilities J to L](catalog-audit.md#abilities-j-to-l), [Low Kick and weight](mechanics.md#low-kick-and-weight), [Moves J to L](catalog-audit.md#moves-j-to-l) |
 | [けむりだま](https://wiki.pokemonwiki.com/wiki/けむりだま) | [Held items S to U](catalog-audit.md#held-items-s-to-u) |
 | [げきりゅう](https://wiki.pokemonwiki.com/wiki/げきりゅう) | [Abilities S to U](catalog-audit.md#abilities-s-to-u) |
 | [げきりん](https://wiki.pokemonwiki.com/wiki/げきりん) | [Move restrictions and PP](passing-audit.md#move-restrictions-and-pp), [Moves M to O](catalog-audit.md#moves-m-to-o) |
@@ -788,7 +795,7 @@ Use `cargo coverage --write` to update the index.
 | [こだわりメガネ](https://wiki.pokemonwiki.com/wiki/こだわりメガネ) | [Held items A to C](catalog-audit.md#held-items-a-to-c), [Move restrictions and PP](passing-audit.md#move-restrictions-and-pp) |
 | [こだわり系アイテム](https://wiki.pokemonwiki.com/wiki/こだわり系アイテム) | [Choice items from Trick](regressions.md#choice-items-from-trick), [Findings by test group](failure-audit.md#findings-by-test-group) |
 | [こらえる](https://wiki.pokemonwiki.com/wiki/こらえる) | [Berry effects](passing-audit.md#berry-effects), [Move restrictions and PP](passing-audit.md#move-restrictions-and-pp), [Moves D to F](catalog-audit.md#moves-d-to-f), [Protection and random values](passing-audit.md#protection-and-random-values), [Repeated hits and immunity](passing-audit.md#repeated-hits-and-immunity) |
-| [ころがる](https://wiki.pokemonwiki.com/wiki/ころがる) | [Move restrictions and PP](passing-audit.md#move-restrictions-and-pp), [Moves P to R](catalog-audit.md#moves-p-to-r) |
+| [ころがる](https://wiki.pokemonwiki.com/wiki/ころがる) | [Magnitude and Rollout](mechanics.md#magnitude-and-rollout), [Move restrictions and PP](passing-audit.md#move-restrictions-and-pp), [Moves P to R](catalog-audit.md#moves-p-to-r) |
 | [こわいかお](https://wiki.pokemonwiki.com/wiki/こわいかお) | [Moves S to U](catalog-audit.md#moves-s-to-u) |
 | [こんじょう](https://wiki.pokemonwiki.com/wiki/こんじょう) | [Abilities G to I](catalog-audit.md#abilities-g-to-i) |
 | [こんらん](https://wiki.pokemonwiki.com/wiki/こんらん) | [Action order and status duration](passing-audit.md#action-order-and-status-duration), [Findings by test group](failure-audit.md#findings-by-test-group), [Status effects and cures](passing-audit.md#status-effects-and-cures), [Switches and replacements](passing-audit.md#switches-and-replacements) |
@@ -1031,8 +1038,8 @@ Use `cargo coverage --write` to update the index.
 | [まぼろしメール](https://wiki.pokemonwiki.com/wiki/まぼろしメール) | [Held items M to O](catalog-audit.md#held-items-m-to-o) |
 | [まもる](https://wiki.pokemonwiki.com/wiki/まもる) | [HP and stat calculations](passing-audit.md#hp-and-stat-calculations), [Moves P to R](catalog-audit.md#moves-p-to-r), [Protection and random values](passing-audit.md#protection-and-random-values) |
 | [まもる (状態変化)](https://wiki.pokemonwiki.com/wiki/まもる_%28状態変化%29) | [Accuracy and actions](passing-audit.md#accuracy-and-actions), [Action order and status duration](passing-audit.md#action-order-and-status-duration), [Berry effects](passing-audit.md#berry-effects), [Protection and random values](passing-audit.md#protection-and-random-values), [Rules for the comparison](catalog-audit.md#rules-for-the-comparison) |
-| [まるくなる](https://wiki.pokemonwiki.com/wiki/まるくなる) | [Moves D to F](catalog-audit.md#moves-d-to-f) |
-| [まるくなる (状態変化)](https://wiki.pokemonwiki.com/wiki/まるくなる_%28状態変化%29) | [Move restrictions and PP](passing-audit.md#move-restrictions-and-pp), [Moves P to R](catalog-audit.md#moves-p-to-r) |
+| [まるくなる](https://wiki.pokemonwiki.com/wiki/まるくなる) | [Magnitude and Rollout](mechanics.md#magnitude-and-rollout), [Moves D to F](catalog-audit.md#moves-d-to-f) |
+| [まるくなる (状態変化)](https://wiki.pokemonwiki.com/wiki/まるくなる_%28状態変化%29) | [Magnitude and Rollout](mechanics.md#magnitude-and-rollout), [Move restrictions and PP](passing-audit.md#move-restrictions-and-pp), [Moves P to R](catalog-audit.md#moves-p-to-r) |
 | [まんたんのくすり](https://wiki.pokemonwiki.com/wiki/まんたんのくすり) | [Automatic choices and reserves](passing-audit.md#automatic-choices-and-reserves), [Bag items M to O](catalog-audit.md#bag-items-m-to-o) |
 | [まんまるいし](https://wiki.pokemonwiki.com/wiki/まんまるいし) | [Evolution and battle exit](passing-audit.md#evolution-and-battle-exit) |
 | [みがわり](https://wiki.pokemonwiki.com/wiki/みがわり) | [Moves S to U](catalog-audit.md#moves-s-to-u) |
@@ -1282,7 +1289,7 @@ Use `cargo coverage --write` to update the index.
 | [ポケモンチェンジ](https://wiki.pokemonwiki.com/wiki/ポケモンチェンジ) | [Switches and replacements](passing-audit.md#switches-and-replacements) |
 | [ポケモン預かりシステム](https://wiki.pokemonwiki.com/wiki/ポケモン預かりシステム) | [Capture and the contest](passing-audit.md#capture-and-the-contest) |
 | [マイペース](https://wiki.pokemonwiki.com/wiki/マイペース) | [Abilities M to O](catalog-audit.md#abilities-m-to-o), [Held items A to C](catalog-audit.md#held-items-a-to-c), [Move restrictions and PP](passing-audit.md#move-restrictions-and-pp), [Moves A to C](catalog-audit.md#moves-a-to-c), [Switches and replacements](passing-audit.md#switches-and-replacements) |
-| [マグニチュード](https://wiki.pokemonwiki.com/wiki/マグニチュード) | [Moves M to O](catalog-audit.md#moves-m-to-o) |
+| [マグニチュード](https://wiki.pokemonwiki.com/wiki/マグニチュード) | [Magnitude and Rollout](mechanics.md#magnitude-and-rollout), [Moves M to O](catalog-audit.md#moves-m-to-o) |
 | [マグマのよろい](https://wiki.pokemonwiki.com/wiki/マグマのよろい) | [Abilities M to O](catalog-audit.md#abilities-m-to-o) |
 | [マジカルシャイン](https://wiki.pokemonwiki.com/wiki/マジカルシャイン) | [Moves D to F](catalog-audit.md#moves-d-to-f) |
 | [マジックガード](https://wiki.pokemonwiki.com/wiki/マジックガード) | [Abilities M to O](catalog-audit.md#abilities-m-to-o), [Berry effects](passing-audit.md#berry-effects), [Diagnostics and the end of a turn](passing-audit.md#diagnostics-and-the-end-of-a-turn), [Drain and recoil](passing-audit.md#drain-and-recoil), [Findings by test group](failure-audit.md#findings-by-test-group), [HP changes and survival](passing-audit.md#hp-changes-and-survival), [Move restrictions and PP](passing-audit.md#move-restrictions-and-pp), [Protection and random values](passing-audit.md#protection-and-random-values), [Type chart and weather](passing-audit.md#type-chart-and-weather) |
@@ -1319,7 +1326,7 @@ Use `cargo coverage --write` to update the index.
 | [モーモーミルク](https://wiki.pokemonwiki.com/wiki/モーモーミルク) | [Bag items M to O](catalog-audit.md#bag-items-m-to-o) |
 | [ヤタピのみ](https://wiki.pokemonwiki.com/wiki/ヤタピのみ) | [Bag items P to R](catalog-audit.md#bag-items-p-to-r), [Berry effects](passing-audit.md#berry-effects), [Held items P to R](catalog-audit.md#held-items-p-to-r) |
 | [ヨクアタール](https://wiki.pokemonwiki.com/wiki/ヨクアタール) | [Bag items V to X](catalog-audit.md#bag-items-v-to-x) |
-| [ライトメタル](https://wiki.pokemonwiki.com/wiki/ライトメタル) | [Abilities J to L](catalog-audit.md#abilities-j-to-l) |
+| [ライトメタル](https://wiki.pokemonwiki.com/wiki/ライトメタル) | [Abilities J to L](catalog-audit.md#abilities-j-to-l), [Low Kick and weight](mechanics.md#low-kick-and-weight) |
 | [ラスターカノン](https://wiki.pokemonwiki.com/wiki/ラスターカノン) | [Moves D to F](catalog-audit.md#moves-d-to-f) |
 | [ラッキーパンチ](https://wiki.pokemonwiki.com/wiki/ラッキーパンチ) | [Attack items after Transform](regressions.md#attack-items-after-transform), [Held items J to L](catalog-audit.md#held-items-j-to-l) |
 | [ラブラブボール](https://wiki.pokemonwiki.com/wiki/ラブラブボール) | [Bag items J to L](catalog-audit.md#bag-items-j-to-l), [Findings by test group](failure-audit.md#findings-by-test-group) |
