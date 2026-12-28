@@ -93,6 +93,7 @@ For platform information, refer to the [game installation instructions](https://
 | `cargo test --locked` | Check the test software without game files. |
 | `cargo battle` | Do the tests that use the game files. |
 | `cargo battle growl` | Select tests with `growl` in the name. |
+| `cargo battle messages::` | Check the text in the battle and evolution messages. |
 | `cargo battle evolution::` | Check evolution during and after a battle. |
 | `cargo regressions` | Check the known defect in item consumption. |
 | `cargo battle -- --list` | Show the names of the battle tests. |
@@ -135,6 +136,16 @@ The second argument is the opponent action.
 The game sets the action order.
 The emulator stops before the next turn or at the battle result.
 
+You can also check the text that the game puts in the message box.
+
+```rust
+let mut b = Battle::new(mon(EEVEE, [GROWL]), mon(MAGIKARP, [SPLASH]))?;
+let turn = b.turn(GROWL, SPLASH)?;
+turn.messages.assert_has("Foe Magikarp's Attack fell!");
+```
+
+Refer to [Message tests](docs/tests.md#message-tests) for partial text, message order, and the complete message list.
+
 - [Test instructions](docs/tests.md) give the team options, the turn data, and the controls for random values.
 - [Battle rules](docs/mechanics.md) give the references for the expected results.
 - [Contributor instructions](CONTRIBUTING.md) give the checks for a change to the test software or the game.
@@ -146,9 +157,24 @@ If an assertion fails, the test software saves the display image and the trace.
 An emulator error during battle setup or a turn also starts this procedure.
 
 1. Find the directory name in the test output. The default directory is under `artifacts/`.
-2. Open `failure.png` to examine the last display image.
-3. Open `trace.txt` to examine the teams, the random seed, the actions, and the program counter.
-4. Compare the images for the last turn. The test software saves an image for each checkpoint that the game reaches.
+2. Open `messages.txt` to read the messages for each turn.
+3. Open `trace.txt` to examine the teams, random seed, actions, messages, items, and program counter.
+4. Compare the images for the last turn.
+
+| File | Contents |
+| --- | --- |
+| `failure.png` | The last complete display image at the failure. |
+| `settled.png` | A copy of the display after four more vertical blank periods. |
+| `message-01.png` to `message-10.png` | Up to ten recent display images with changes in the text area. |
+| `before.png`, `after-first.png`, `before-residual.png` | The display at the start of the turn, after the first action, and before the final effects. |
+| `before-evolution.png`, `evolution.png` | The display before the evolution check and the last message image before the name change. |
+| `victory.png` | The display before the victory sequence. |
+
+The test software saves only the images that are available.
+It uses a temporary copy of the emulator for `settled.png`.
+The copy runs the game delay routine to complete the display update.
+This procedure does not change the battle under test.
+If the copy cannot complete the update, `trace.txt` gives the cause.
 
 Use `PC_ARTIFACTS` to change the directory.
 To save an image in a test, use `b.screenshot("target/checkpoint.png")?;`.

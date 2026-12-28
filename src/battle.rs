@@ -96,12 +96,19 @@ impl BattleBuilder {
             "Evolution: {:?}\nTime: {:?}\n",
             self.evolution, self.time
         ));
-        let state = setup::initialize(&mut emu, &self.teams, self.seed, self.evolution, self.time)
-            .and_then(|()| State::read(&emu, crate::Outcome::InProgress))
-            .map_err(|err| {
-                let note = artifacts::capture(&emu, &self.artifacts, &trace, &format!("{err:#}"));
-                err.context(format!("starting battle: {note}"))
-            })?;
+        let state = setup::initialize(
+            &mut emu,
+            &self.teams,
+            self.seed,
+            self.evolution,
+            self.time,
+            &mut trace,
+        )
+        .and_then(|()| State::read(&emu, crate::Outcome::InProgress))
+        .map_err(|err| {
+            let note = artifacts::capture(&emu, &self.artifacts, &trace, &format!("{err:#}"));
+            err.context(format!("starting battle: {note}"))
+        })?;
         trace.log.push_str(&format!("Start: {state:?}\n"));
         Ok(Battle {
             emu,
@@ -162,6 +169,16 @@ impl Battle {
         &self.state.opponent
     }
 
+    /// Get the messages from the last operation. Each turn and the battle exit start a new list.
+    pub fn messages(&self) -> &crate::Messages {
+        &self.trace.messages
+    }
+
+    /// Get the text from all phases of this battle, with the frame numbers.
+    pub fn transcript(&self) -> &str {
+        &self.trace.transcript
+    }
+
     /// Read the party record for an active member or a member on the bench.
     /// The first slot is 1.
     pub fn party(&self, side: Side, slot: u8) -> Result<Member> {
@@ -196,7 +213,7 @@ impl Battle {
         ensure!(!self.failed, "cannot continue a failed battle");
         self.number += 1;
         let (p, o) = (player.into(), opponent.into());
-        self.trace.start_turn(&self.emu);
+        self.trace.start_turn(&self.emu, self.number);
         self.trace.log.push_str(&format!(
             "Turn {}: {p:?} vs {o:?} {:?}\n",
             self.number, self.choices
@@ -236,6 +253,7 @@ impl Battle {
             "finish requires a trainer victory"
         );
         self.trace.log.push_str("Finish: trainer victory\n");
+        self.trace.start_messages("Finish");
         self.trace.checkpoint(&self.emu, "victory.png");
         let result = turn::finish(&mut self.emu, self.frame_budget, &mut self.trace);
         if let Err(err) = result {

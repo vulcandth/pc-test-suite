@@ -12,6 +12,11 @@ The game code gives the addresses, the data formats, and the points at which the
 
 ## Moves and turns
 
+The [message tests](../tests/battles/messages.rs) check the names, the results, and the order of the messages.
+The [game text](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/data/text/battle.asm) gives the English words and punctuation.
+The test for each message has a fixed expected result.
+The test software reads the actual text after the game inserts the names and numbers.
+
 | Tests | Rule and control | Reference |
 | --- | --- | --- |
 | [Actions](../tests/battles/actions.rs) | A faster member acts first at equal priority. Quick Attack can change that order. | [Quick Attack](https://pokemondb.net/move/quick-attack), [Trick Room](https://pokemondb.net/move/trick-room) |
@@ -61,6 +66,7 @@ A successful evolution uses the necessary item. If the conditions are incorrect,
 | Test group | Check |
 | --- | --- |
 | [Evolution time](../tests/battles/evolution.rs) | [Bulbasaur](https://www.polisheddex.app/pokemon/bulbasaur) can evolve at level 16. [Everstone](https://www.polisheddex.app/items/everstone) prevents this change. |
+| [Evolution messages](../tests/battles/evolution/messages.rs) | The game announces an evolution before the next opponent or after victory. The announcement occurs only once. |
 | [Held items](../tests/battles/evolution/held.rs) | The item can select the species or form. The test for each item also has a control without the item. |
 | [Item consumption](../tests/battles/evolution/consumption.rs) | The party, the active member, and the item backup must agree after the game uses an item. A different item must stay in its correct slot. |
 

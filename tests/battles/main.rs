@@ -9,6 +9,7 @@ mod fixtures;
 mod immunities;
 mod items;
 mod locked_moves;
+mod messages;
 mod rng;
 mod stats;
 mod status;

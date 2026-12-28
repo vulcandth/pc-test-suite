@@ -28,9 +28,11 @@ pub fn switch(slot: u8) -> Action {
 }
 
 /// This record contains the results of one turn. Subsequent turns do not change these snapshots.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Turn {
     pub number: u32,
+    /// The game displays these messages in this turn.
+    pub messages: crate::Messages,
     pub first: Side,
     pub before: State,
     /// This snapshot shows the state before the second action or at the end of the battle.
@@ -153,6 +155,7 @@ const HOOKS: &[&str] = &[
     "BattleTurn.do_move",
     "HandleBetweenTurnEffects",
     "TryToEvolve",
+    "UpdateSpeciesNameIfNotNicknamed",
     "BattleRandom",
 ];
 
@@ -190,8 +193,7 @@ pub(crate) fn execute(
     let mut last = "BattleTurn";
     emu.gb.step(); // move past the starting breakpoint
     let outcome = loop {
-        let hit = emu
-            .until(&points, deadline)
+        let hit = crate::messages::until(emu, &points, deadline, trace)
             .with_context(|| format!("after {last}"))?;
         ensure!(
             hit != RETURN,
@@ -282,7 +284,11 @@ pub(crate) fn execute(
             }
             "TryToEvolve" => {
                 trace.log.push_str("Evolution during battle\n");
-                trace.checkpoint(emu, "evolution.png");
+                trace.checkpoint(emu, "before-evolution.png");
+                emu.gb.step();
+            }
+            "UpdateSpeciesNameIfNotNicknamed" => {
+                trace.evolved();
                 emu.gb.step();
             }
             "BattleRandom" => {
@@ -326,6 +332,7 @@ pub(crate) fn execute(
     );
     Ok(Turn {
         before,
+        messages: trace.messages.clone(),
         after_first: after_first.unwrap_or(after),
         before_residual: before_residual.unwrap_or(after),
         after,
@@ -344,6 +351,7 @@ pub(crate) fn finish(
     let crash = emu.breakpoint("Crash")?;
     let check = emu.breakpoint("EvolveAfterBattle")?;
     let evolve = emu.breakpoint("TryToEvolve")?;
+    let evolved = emu.breakpoint("UpdateSpeciesNameIfNotNicknamed")?;
     let mut checked = false;
     for phase in ["WinTrainerBattle", "ExitBattle"] {
         if phase == "ExitBattle" {
@@ -351,9 +359,13 @@ pub(crate) fn finish(
         }
         let deadline = emu.gb.elapsed_dots() + FRAME * u64::from(frame_budget);
         loop {
-            let hit = emu
-                .until(&[RETURN, crash, check, evolve], deadline)
-                .with_context(|| format!("completing {phase}"))?;
+            let hit = crate::messages::until(
+                emu,
+                &[RETURN, crash, check, evolve, evolved],
+                deadline,
+                trace,
+            )
+            .with_context(|| format!("completing {phase}"))?;
             if hit == RETURN {
                 break;
             }
@@ -363,9 +375,11 @@ pub(crate) fn finish(
             if hit == check {
                 checked = true;
                 trace.log.push_str("Post-battle evolution check\n");
+            } else if hit == evolved {
+                trace.evolved();
             } else {
                 trace.log.push_str("Evolution after battle\n");
-                trace.checkpoint(emu, "evolution.png");
+                trace.checkpoint(emu, "before-evolution.png");
             }
             emu.gb.step();
         }

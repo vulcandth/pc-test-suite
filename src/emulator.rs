@@ -78,13 +78,23 @@ impl Emulator {
     }
 
     pub(crate) fn until(&mut self, points: &[Breakpoint], deadline: u64) -> Result<Breakpoint> {
+        self.until_with_frames(points, deadline, |_| {})
+    }
+
+    pub(crate) fn until_with_frames(
+        &mut self,
+        points: &[Breakpoint],
+        deadline: u64,
+        mut completed: impl FnMut(&Self),
+    ) -> Result<Breakpoint> {
         loop {
             let left = deadline.saturating_sub(self.gb.elapsed_dots());
             ensure!(left > 0, "emulation timed out at {}", self.location());
             let result = self.gb.run_until(left, points);
             match result.stop {
                 RunStop::Breakpoint(hit) => return Ok(hit),
-                RunStop::Frame | RunStop::Budget | RunStop::Serial if result.dots > 0 => {}
+                RunStop::Frame if result.dots > 0 => completed(self),
+                RunStop::Budget | RunStop::Serial if result.dots > 0 => {}
                 stop => bail!("emulator stopped ({stop:?}) at {}", self.location()),
             }
         }
@@ -170,12 +180,31 @@ impl Emulator {
         self.lcd().save(path)
     }
 
+    /// Give the display four vertical blank periods to complete pending transfers.
+    /// A temporary copy of the emulator executes only the game delay routine.
+    pub(crate) fn settled_lcd(&self) -> Result<Lcd> {
+        let bytes = self.gb.save_state_at(std::time::UNIX_EPOCH)?;
+        let mut copy = Self {
+            rom: self.rom.clone(),
+            gb: *self.gb.prepare_state(&bytes)?,
+        };
+        copy.register(Register::BC, 4);
+        copy.call("DelayFrames")?;
+        let lcd = copy.lcd();
+        ensure!(
+            lcd.number > self.gb.frame(FrameSource::Lcd).number(),
+            "no new LCD frame"
+        );
+        Ok(lcd)
+    }
+
     pub(crate) fn lcd(&self) -> Lcd {
         let frame = self.gb.frame(FrameSource::Lcd);
         let (width, height) = frame.dimensions();
         let mut pixels = Vec::new();
         frame.copy_to(&mut pixels);
         Lcd {
+            number: frame.number(),
             width,
             height,
             pixels,
@@ -183,10 +212,12 @@ impl Emulator {
     }
 }
 
+#[derive(Clone)]
 pub(crate) struct Lcd {
+    pub number: u64,
     width: usize,
     height: usize,
-    pixels: Vec<u32>,
+    pub pixels: Vec<u32>,
 }
 
 impl Lcd {

@@ -12,6 +12,7 @@ pub(crate) fn initialize(
     seed: u32,
     evolution: Option<Evolution>,
     time: TimeOfDay,
+    trace: &mut crate::artifacts::Trace,
 ) -> Result<()> {
     // The game initializes the hardware and the stack before the title sequence.
     emu.run_to("CrystalIntroSequence", 600)?;
@@ -58,7 +59,15 @@ pub(crate) fn initialize(
         .set_buttons(Player::One, Buttons::default().with(Button::A, true));
     emu.write("wRNGState", &seed.to_be_bytes())?;
     emu.begin("DoBattle")?;
-    emu.run_to("BattleTurn", 1800)?;
+    let turn = emu.breakpoint("BattleTurn")?;
+    let crash = emu.breakpoint("Crash")?;
+    let deadline = emu.gb.elapsed_dots() + 1800 * crate::emulator::FRAME;
+    let hit = crate::messages::until(emu, &[turn, crash], deadline, trace)?;
+    ensure!(
+        hit == turn,
+        "game crash before turn 1 at {}",
+        emu.location()
+    );
     Ok(())
 }
 

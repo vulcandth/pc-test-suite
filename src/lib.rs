@@ -7,6 +7,7 @@ mod artifacts;
 mod battle;
 pub mod dex;
 mod emulator;
+mod messages;
 mod rom;
 mod setup;
 mod state;
@@ -18,6 +19,7 @@ pub use dex::{
     Ability, Item, Move, Nature, Species, Type, ability, item, moves, nature, species, types,
 };
 pub use emulator::Emulator;
+pub use messages::Messages;
 pub use rom::{Rom, Symbol};
 pub use state::{Active, Member, Outcome, Side, Stat, State, Weather};
 pub use team::{Mon, Status, Team, mon};
@@ -28,7 +30,7 @@ pub mod prelude {
     pub use crate::{
         Action,
         Action::Continue,
-        Battle, Evolution, Mon, Move, Outcome, Result, Side,
+        Battle, Evolution, Messages, Mon, Move, Outcome, Result, Side,
         Side::{Opponent, Player},
         Stat,
         Stat::*,

@@ -131,6 +131,53 @@ The default is `TimeOfDay::Morning`.
 The `finish` call does not change the snapshots of the last turn.
 Use `b.experience(Player, 1)?` to get the XP of a party member.
 
+## Message tests
+
+The game puts the final names, numbers, and punctuation in the message box.
+The test software reads these characters from `wTilemap`.
+It puts a space between lines and keeps the case of the letters.
+It keeps repeated messages in display order.
+For an unknown character, the test software shows the hexadecimal tile number in angle brackets.
+
+1. After `start`, use `b.messages()` to check the first messages.
+2. For a turn, use the `messages` field of the turn.
+3. After `b.finish()?;`, use `b.messages()` to check the victory and evolution messages.
+
+```rust
+use pc_test_suite::prelude::*;
+
+#[test]
+fn growl_follows_splash() -> Result<()> {
+    let mut b = Battle::new(mon(EEVEE, [GROWL]), mon(MAGIKARP, [SPLASH]))?;
+    let turn = b.turn(GROWL, SPLASH)?;
+    turn.messages.assert_order(&["Foe Magikarp used Splash!", "Eevee used Growl!"]);
+    Ok(())
+}
+```
+
+| Check | Method |
+| --- | --- |
+| Exact message | `assert_has("Eevee used Growl!")` |
+| Part of one message | `assert_contains("used Growl")` |
+| No message with this text | `assert_absent("missed")` |
+| Text in separate messages in the specified order | `assert_order(&["used Growl", "Attack fell"])` |
+| Complete list of messages | `as_slice()` |
+
+The `assert_order` method permits other messages between the specified messages.
+For a Boolean result, use `has` or `contains`.
+Each turn keeps its own messages when you start the next turn.
+The `b.messages()` method gives only the list from the most recent operation.
+
+Use `b.transcript()` to get the text for the complete battle.
+The [failure files](../README.md#examine-a-failure) include this text in `messages.txt`.
+The frame numbers show when the game prepared each page.
+The display can show the page one or more frames later.
+The images and the messages can have different numbers.
+
+The text checks apply to the standard message box.
+They exclude menus, HP bars, and ability graphics.
+Refer to the [battle messages](../tests/battles/messages.rs) and the [evolution messages](../tests/battles/evolution/messages.rs) for examples.
+
 ## Random values
 
 The initial seed is `0x50435453`.

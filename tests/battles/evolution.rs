@@ -2,6 +2,7 @@
 //! See the evolution rules in docs/mechanics.md.
 mod consumption;
 mod held;
+mod messages;
 
 use Evolution::{AfterBattle, DuringBattle};
 use pc_test_suite::prelude::*;

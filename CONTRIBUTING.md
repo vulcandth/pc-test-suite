@@ -128,4 +128,4 @@ Keep game names, Rust identifiers, and commands exact.
 6. Examine the files in the commit. Do not include game files, save files, or local test results.
 
 The diagnostic tests cause and catch failures in `target/diagnostics`.
-These tests check the image files and the trace.
+These tests check the image files, the message list, and the trace.
