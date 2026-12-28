@@ -4,6 +4,7 @@
 Each row in a failure table shows one failed check.
 The **Expected** column gives the rule that the test checks.
 The **Actual** column gives the result from the reference game.
+The **Game commit** column links to the exact game source for that observation.
 The control tables show only tests that passed.
 Results from other builds have a separate label.
 
@@ -21,9 +22,9 @@ Results from other builds have a separate label.
 [Quick Attack](../tests/battles/abilities/innards_out.rs) causes Victreebel to faint at 10 HP.
 [Innards Out](https://pokemondb.net/ability/innards-out) must remove the same number of HP from Snorlax.
 
-| Failed check | Expected | Actual |
-| --- | --- | --- |
-| HP loss for Snorlax | Snorlax loses 10 HP. The battle ends. | The game stops with error 001 (`rst 38h`) before HP loss. |
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| HP loss for Snorlax | Snorlax loses 10 HP. The battle ends. | The game stops with error 001 (`rst 38h`) before HP loss. | [8d20fd09][game-8d20fd09] <!-- test abilities::innards_out::attacker_loses_the_targets_remaining_hp --> |
 
 | Control that passed | Expected and actual result |
 | --- | --- |
@@ -34,7 +35,7 @@ Results from other builds have a separate label.
 This address contains `BattleText_UserAteItem`.
 The routine `GetFutureSightUser` is in bank `0d` at the same address.
 
-**Other build.** A temporary build used `farcall GetFutureSightUser` in this routine.
+**Other build.** A temporary build from [8d20fd09][game-8d20fd09] used `farcall GetFutureSightUser` in this routine.
 This was the only source change.
 All three tests passed. Snorlax lost 10 HP in the knockout test.
 
@@ -45,11 +46,11 @@ Eevee then uses Growl with 3 PP.
 [Magic Bounce](https://www.polisheddex.app/abilities/magicbounce) must reflect Growl once.
 Refer to [issue 1763](https://github.com/Rangi42/polishedcrystal/issues/1763).
 
-| Failed check | Expected | Actual |
-| --- | --- | --- |
-| PP for Growl after the turn | 2 PP remain. | 0 PP remain. |
-| Attack change for Eevee | −1 stage | 0 stages |
-| Message `Foe Eevee used Splash!` | 0 occurrences | 3 occurrences |
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| PP for Growl after the turn | 2 PP remain. | 0 PP remain. | [8d20fd09][game-8d20fd09] <!-- test abilities::magic_bounce::reflected_move_costs_one_pp --> |
+| Attack change for Eevee | −1 stage | 0 stages | [8d20fd09][game-8d20fd09] <!-- test abilities::magic_bounce::reflects_growl --> |
+| Message `Foe Eevee used Splash!` | 0 occurrences | 3 occurrences | [8d20fd09][game-8d20fd09] <!-- test abilities::magic_bounce::reflection_does_not_announce_the_targets_move_for_the_foe --> |
 
 | Control that passed | Expected and actual result |
 | --- | --- |
@@ -62,10 +63,10 @@ Refer to [issue 1763](https://github.com/Rangi42/polishedcrystal/issues/1763).
 In the [tests](../tests/battles/abilities/weak_armor.rs), Tackle removes HP from Kabuto.
 [Weak Armor](https://www.polisheddex.app/abilities/weakarmor) must change two stats after a physical hit.
 
-| Failed check | Expected | Actual |
-| --- | --- | --- |
-| Defense change after Tackle | −1 stage | 0 stages |
-| Speed change after Tackle | +2 stages | 0 stages |
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Defense change after Tackle | −1 stage | 0 stages | [8d20fd09][game-8d20fd09] <!-- test abilities::weak_armor::physical_damage_lowers_defense --> |
+| Speed change after Tackle | +2 stages | 0 stages | [8d20fd09][game-8d20fd09] <!-- test abilities::weak_armor::physical_damage_raises_speed_by_two --> |
 
 | Control that passed | Expected and actual result |
 | --- | --- |
@@ -81,10 +82,10 @@ The category of Tackle was 0.
 [Cud Chew](https://pokemondb.net/ability/cud-chew) must repeat the berry effect at the end of the next turn.
 In the [tests](../tests/battles/abilities/cud_chew.rs), Dragon Rage causes the first use of the berry.
 
-| Failed check | Expected | Actual |
-| --- | --- | --- |
-| Second Oran Berry at 80 HP | Gain 10 HP. End with 90 HP. | Gain 80 HP. End with 160 HP. |
-| Second Oran Berry at 50 HP | Gain 10 HP. End with 60 HP. | Gain 50 HP. End with 100 HP. |
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Second Oran Berry at 80 HP | Gain 10 HP. End with 90 HP. | Gain 80 HP. End with 160 HP. | [8d20fd09][game-8d20fd09] <!-- test abilities::cud_chew::restores_ten_more_hp_on_the_next_turn --> |
+| Second Oran Berry at 50 HP | Gain 10 HP. End with 60 HP. | Gain 50 HP. End with 100 HP. | [8d20fd09][game-8d20fd09] <!-- test abilities::cud_chew::the_second_oran_heal_is_independent_of_hp --> |
 
 | Control that passed | Expected and actual result |
 | --- | --- |
@@ -100,10 +101,10 @@ The [standard rule](https://pokemondb.net/move/leech-seed) gives the recipient t
 The [PolishedDex entry](https://www.polisheddex.app/moves/leechseed) does not specify the amount of recovery.
 In both [tests](../tests/battles/leech_seed.rs), Snorlax loses 29 HP.
 
-| Failed check | Expected under the standard rule | Actual |
-| --- | --- | --- |
-| Recovery for Venusaur at 30 HP | Gain 29 HP. End with 59 HP. | Gain 14 HP. End with 44 HP. |
-| Recovery for Eevee at 20 HP after a switch | Gain 29 HP. End with 49 HP. | Gain 14 HP. End with 34 HP. |
+| Failed check | Expected under the standard rule | Actual | Game commit |
+| --- | --- | --- | --- |
+| Recovery for Venusaur at 30 HP | Gain 29 HP. End with 59 HP. | Gain 14 HP. End with 44 HP. | [8d20fd09][game-8d20fd09] <!-- test leech_seed::seed_heals_by_the_amount_lost --> |
+| Recovery for Eevee at 20 HP after a switch | Gain 29 HP. End with 49 HP. | Gain 14 HP. End with 34 HP. | [8d20fd09][game-8d20fd09] <!-- test leech_seed::seed_heals_the_replacement_by_the_full_amount --> |
 
 | Control that passed | Expected and actual result |
 | --- | --- |
@@ -125,40 +126,40 @@ The active record has the item for the current battle.
 The party record has the item for a team slot.
 The backup can restore the item after victory.
 
-| Failed check | Expected | Actual |
-| --- | --- | --- |
-| Kingdra, active record immediately after evolution during battle | No item | Dragon Scale |
-| Kingdra, party record after victory with evolution during battle | No item | Dragon Scale |
-| Steelix, active record immediately after evolution during battle | No item | Metal Coat |
-| Steelix, backup immediately after evolution during battle | No item (0) | Metal Coat (129) |
-| Steelix, active record for evolution after battle | No item (0) | Metal Coat (129) |
-| Steelix, backup for evolution after battle | No item (0) | Metal Coat (129) |
-| Steelix, original party slot after evolution on the bench and victory | No item | Metal Coat |
-| Steelix, active record after Trick supplies the Metal Coat | No item | Metal Coat |
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Kingdra, active record immediately after evolution during battle | No item | Dragon Scale | [8d20fd09][game-8d20fd09] <!-- test evolution::during_battle_consumes_the_dragon_scale --> |
+| Kingdra, party record after victory with evolution during battle | No item | Dragon Scale | [8d20fd09][game-8d20fd09] <!-- test evolution::during_battle_does_not_restore_the_dragon_scale_on_exit --> |
+| Steelix, active record immediately after evolution during battle | No item | Metal Coat | [8d20fd09][game-8d20fd09] <!-- test evolution::consumption::active_steelix_loses_the_metal_coat_during_battle --> |
+| Steelix, backup immediately after evolution during battle | No item (0) | Metal Coat (129) | [8d20fd09][game-8d20fd09] <!-- test evolution::consumption::evolution_clears_the_matching_item_backup --> |
+| Steelix, active record for evolution after battle | No item (0) | Metal Coat (129) | [8d20fd09][game-8d20fd09] <!-- test evolution::consumption::after_battle_clears_the_active_item_record --> |
+| Steelix, backup for evolution after battle | No item (0) | Metal Coat (129) | [8d20fd09][game-8d20fd09] <!-- test evolution::consumption::after_battle_clears_the_matching_item_backup --> |
+| Steelix, original party slot after evolution on the bench and victory | No item | Metal Coat | [8d20fd09][game-8d20fd09] <!-- test evolution::consumption::bench_evolution_consumes_only_the_item_in_the_original_slot --> |
+| Steelix, active record after Trick supplies the Metal Coat | No item | Metal Coat | [8d20fd09][game-8d20fd09] <!-- test evolution::consumption::evolution_consumes_the_active_item_from_trick --> |
 
 ### Sixteen failures in the party after victory
 
 In the [held item tests](../tests/battles/evolution/held.rs), each member evolves during battle.
 Each check reads the party slot after victory.
 
-| Failed check | Expected item after victory | Actual item after victory |
-| --- | --- | --- |
-| Poliwhirl to Politoed | No item | King's Rock |
-| Slowpoke to Slowking | No item | King's Rock |
-| Galarian Slowpoke to Galarian Slowking | No item | King's Rock |
-| Onix to Steelix | No item | Metal Coat |
-| Koffing to Galarian Weezing | No item | Charcoal |
-| Rhydon to Rhyperior | No item | Protector |
-| Scyther to Scizor | No item | Metal Coat |
-| Scyther to Kleavor | No item | Hard Stone |
-| Electabuzz to Electivire | No item | Electirizer |
-| Magmar to Magmortar | No item | Magmarizer |
-| Porygon to Porygon2 | No item | Up-Grade |
-| Porygon2 to Porygon-Z | No item | Dubious Disc |
-| Gligar to Gliscor | No item | Razor Fang |
-| Sneasel to Weavile | No item | Razor Claw |
-| Hisuian Sneasel to Sneasler | No item | Razor Claw |
-| Happiny to Chansey | No item | Oval Stone |
+| Failed check | Expected item after victory | Actual item after victory | Game commit |
+| --- | --- | --- | --- |
+| Poliwhirl to Politoed | No item | King's Rock | [8d20fd09][game-8d20fd09] <!-- test evolution::held::poliwhirl::item_stays_consumed_on_exit_after_mid_battle_evolution --> |
+| Slowpoke to Slowking | No item | King's Rock | [8d20fd09][game-8d20fd09] <!-- test evolution::held::slowpoke::item_stays_consumed_on_exit_after_mid_battle_evolution --> |
+| Galarian Slowpoke to Galarian Slowking | No item | King's Rock | [8d20fd09][game-8d20fd09] <!-- test evolution::held::galarian_slowpoke::item_stays_consumed_on_exit_after_mid_battle_evolution --> |
+| Onix to Steelix | No item | Metal Coat | [8d20fd09][game-8d20fd09] <!-- test evolution::held::onix::item_stays_consumed_on_exit_after_mid_battle_evolution --> |
+| Koffing to Galarian Weezing | No item | Charcoal | [8d20fd09][game-8d20fd09] <!-- test evolution::held::koffing::item_stays_consumed_on_exit_after_mid_battle_evolution --> |
+| Rhydon to Rhyperior | No item | Protector | [8d20fd09][game-8d20fd09] <!-- test evolution::held::rhydon::item_stays_consumed_on_exit_after_mid_battle_evolution --> |
+| Scyther to Scizor | No item | Metal Coat | [8d20fd09][game-8d20fd09] <!-- test evolution::held::scyther_metal_coat::item_stays_consumed_on_exit_after_mid_battle_evolution --> |
+| Scyther to Kleavor | No item | Hard Stone | [8d20fd09][game-8d20fd09] <!-- test evolution::held::scyther_hard_stone::item_stays_consumed_on_exit_after_mid_battle_evolution --> |
+| Electabuzz to Electivire | No item | Electirizer | [8d20fd09][game-8d20fd09] <!-- test evolution::held::electabuzz::item_stays_consumed_on_exit_after_mid_battle_evolution --> |
+| Magmar to Magmortar | No item | Magmarizer | [8d20fd09][game-8d20fd09] <!-- test evolution::held::magmar::item_stays_consumed_on_exit_after_mid_battle_evolution --> |
+| Porygon to Porygon2 | No item | Up-Grade | [8d20fd09][game-8d20fd09] <!-- test evolution::held::porygon::item_stays_consumed_on_exit_after_mid_battle_evolution --> |
+| Porygon2 to Porygon-Z | No item | Dubious Disc | [8d20fd09][game-8d20fd09] <!-- test evolution::held::porygon2::item_stays_consumed_on_exit_after_mid_battle_evolution --> |
+| Gligar to Gliscor | No item | Razor Fang | [8d20fd09][game-8d20fd09] <!-- test evolution::held::gligar::item_stays_consumed_on_exit_after_mid_battle_evolution --> |
+| Sneasel to Weavile | No item | Razor Claw | [8d20fd09][game-8d20fd09] <!-- test evolution::held::sneasel::item_stays_consumed_on_exit_after_mid_battle_evolution --> |
+| Hisuian Sneasel to Sneasler | No item | Razor Claw | [8d20fd09][game-8d20fd09] <!-- test evolution::held::hisuian_sneasel::item_stays_consumed_on_exit_after_mid_battle_evolution --> |
+| Happiny to Chansey | No item | Oval Stone | [8d20fd09][game-8d20fd09] <!-- test evolution::held::happiny::item_stays_consumed_on_exit_after_mid_battle_evolution --> |
 
 ### Controls that passed on the reference game
 
@@ -170,7 +171,7 @@ Each check reads the party slot after victory.
 | Eevee stays active while Onix evolves on the bench. | Eevee keeps its own Metal Coat. |
 | Bulbasaur evolves with Leftovers. | Ivysaur keeps Leftovers. |
 
-**Other build.** [PR 1785](https://github.com/Rangi42/polishedcrystal/pull/1785) passed all 24 item checks that failed on the reference game.
+**Other build.** [PR 1785](https://github.com/Rangi42/polishedcrystal/pull/1785) passed all 24 item checks at [d9aaae81](https://github.com/Rangi42/polishedcrystal/commit/d9aaae81a675fd27cf9c5096203c7cd4451ff4cd).
 Refer to the [procedure for the PR build](mechanics.md#check-the-proposed-correction).
 
 ## Check a difference
@@ -181,10 +182,14 @@ Refer to the [procedure for the PR build](mechanics.md#check-the-proposed-correc
 4. To include the controls, use `cargo battle abilities::magic_bounce:: -- --include-ignored`.
 5. Open the [failure files](../README.md#examine-a-failure).
 6. Compare the test output with the applicable table.
-7. If the test passes on a new revision, check the controls again.
-8. Remove the `ignore` attribute when the reference game has the correction.
+7. For a new game commit, repeat each check and its controls.
+8. If a check fails again, record the new result and the new game commit in that row.
+9. Change a commit link only after a new test of that revision.
+10. If the reference game has the correction, remove the `ignore` attribute and the failure row.
 
 A failure gives `cargo regressions` a nonzero exit code.
 The [GitHub job](../.github/workflows/test.yml) reports these results in its summary.
 A difference in this group does not stop the job.
 A build error, an incomplete run, or a failure in the usual group stops the job.
+
+[game-8d20fd09]: https://github.com/Rangi42/polishedcrystal/commit/8d20fd096ae09a194410e4d2201492b62acdd194
