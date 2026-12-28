@@ -8,6 +8,7 @@ mod bench;
 mod berries;
 mod capture;
 mod contest;
+mod copying;
 mod counterattacks;
 mod damage;
 mod diagnostics;

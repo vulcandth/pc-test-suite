@@ -146,6 +146,62 @@ The [Choice tests](../tests/battles/locks/choice.rs) compare an interruption bef
 The [Trick tests](../tests/battles/locks/exchange.rs) change the Speed of Mew to set the order of the exchange.
 See the results for [interruptions](regressions.md#choice-lock-before-the-first-move) and [item exchanges](regressions.md#choice-items-from-trick).
 
+### Moves and abilities that copy a target
+
+Use `cargo battle copying::` to run the [copy tests](../tests/battles/copying.rs).
+The tests compare the active member with the party record.
+Each side has a separate test for each battle condition.
+Only the player has a permanent party after a trainer battle.
+The four victory tests check that party.
+
+| Group | Checks | Passed | Differences |
+| --- | ---: | ---: | ---: |
+| [Transform](../tests/battles/copying/transform.rs) | 102 | 94 | [8](regressions.md#transform-and-target-selection) |
+| [Imposter](../tests/battles/copying/imposter.rs) | 40 | 40 | 0 |
+| [Sketch](../tests/battles/copying/sketch.rs) | 58 | 56 | [2](regressions.md#sketch-after-metronome) |
+| [Metronome](../tests/battles/copying/metronome.rs) | 64 | 62 | [2](regressions.md#pressure-on-a-move-from-metronome) |
+| [Defense and Speed items](../tests/battles/copying/defense_and_speed.rs) | 36 | 34 | [2](regressions.md#quick-powder-on-a-copy-of-ditto) |
+| [Attack items](../tests/battles/copying/offense.rs) | 36 | 22 | [14](regressions.md#attack-items-after-transform) |
+| [Flash Fire](../tests/battles/copying/flash_fire.rs) | 16 | 14 | [2](regressions.md#flash-fire-after-a-change-of-ability) |
+
+These counts apply to [game 8d20fd09](https://github.com/Rangi42/polishedcrystal/commit/8d20fd096ae09a194410e4d2201492b62acdd194).
+Use `cargo battle copying:: -- --ignored` to repeat the 30 separate checks.
+
+**Transform and Imposter**
+
+[Transform](https://wiki.pokemonwiki.com/wiki/へんしん), revision 711340, and the [transformed state](https://wiki.pokemonwiki.com/wiki/へんしん_%28状態変化%29), revision 711977, specify the copy.
+The user keeps its level, HP, status and item. It copies five stats, seven stat stages, types, moves and the ability.
+Each move starts with 5 PP. Sketch starts with 1 PP. A switch removes the copy.
+[Smogon](https://www.smogon.com/dex/sm/moves/transform/) also identifies the stats that change.
+The [game](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/move_effects/transform.asm#L1-L34) prevents a copy of Mewtwo with the Armor Suit.
+
+[Imposter](https://wiki.pokemonwiki.com/wiki/かわりもの), revision 686687, acts on entry.
+The tests check two Ditto, two switches on the same turn and the effect of Intimidate after the copy.
+[Neutralizing Gas](https://wiki.pokemonwiki.com/wiki/かがくへんかガス), revision 662392, prevents the copy.
+After the gas ends, Ditto must enter again to activate Imposter.
+
+**Sketch and Metronome**
+
+[Sketch](https://wiki.pokemonwiki.com/wiki/スケッチ), revision 719064, replaces the move in the party.
+The [game](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/move_effects/sketch.asm) blocks a copy through a substitute.
+This rule agrees with generations II to IV. Protect permits the copy.
+The tests check the PP in the other slots, [Choice Band](https://wiki.pokemonwiki.com/wiki/こだわりハチマキ) and [Leppa Berry](https://wiki.pokemonwiki.com/wiki/ヒメリのみ).
+
+[Metronome](https://wiki.pokemonwiki.com/wiki/ゆびをふる), revision 733728, excludes known moves in generations II and IV.
+The [move selector](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/move_effects/metronome.asm) applies this rule to all four slots.
+The tests supply each of the 12 values on the [exclusion list](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/data/moves/metronome_exception_moves.asm).
+They check the next draw, the move effect and the PP cost.
+Move 1 and move 254 are valid. Move 0 and Struggle are invalid.
+
+**Items and abilities**
+
+The [Eviolite rule](https://wiki.pokemonwiki.com/wiki/しんかのきせき), revision 662938, uses the original species.
+Eevee keeps the bonus after it copies Machamp. Ditto gets no bonus when it copies Machop.
+The [Metal Powder article](https://wiki.pokemonwiki.com/wiki/メタルパウダー), revision 735119, distinguishes the rules by generation.
+The [game without the Faithful option](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L3849-L3918) uses the original Ditto for Metal Powder.
+It increases Defense by half. It does not increase Special Defense.
+The [cartridge checks](cartridge-audit.md#transform-and-sketch) give the results for Red Card, Eviolite and Flash Fire.
+
 ### Moves that continue on the next turn
 
 | Test | Rule | Reference |

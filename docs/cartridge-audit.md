@@ -92,3 +92,19 @@ The [Mold Breaker article](https://wiki.pokemonwiki.com/wiki/かたやぶり) re
 The [Life Orb article](https://wiki.pokemonwiki.com/wiki/いのちのたま) revision 673268 distinguishes theft from the damage bonus.
 The [Synchronize article](https://wiki.pokemonwiki.com/wiki/シンクロ) revision 718809 specifies the order of the two Berries.
 [Game commit 659066bd](https://github.com/Rangi42/polishedcrystal/commit/659066bd1dd2fbd3546c08552048a5aac74e4108) specifies what happens during Fly.
+
+## Transform and Sketch
+
+These comparisons use the [copy tests](mechanics.md#moves-and-abilities-that-copy-a-target) on [game 8d20fd09](https://github.com/Rangi42/polishedcrystal/commit/8d20fd096ae09a194410e4d2201492b62acdd194).
+The table gives only the conditions that each entry identifies.
+The control results appear in the last column.
+
+| Cartridge entry | Expected result | Actual result and control |
+| --- | --- | --- |
+| [SV entry 282](https://docs.google.com/spreadsheets/d/13eJX1ldRl-K-IsGX7q_tMSlYXzeE4ZPtcCqlf_B7bkQ/edit#gid=0&range=A283:I283) | Eviolite uses the species before Transform. | [Eevee](../tests/battles/copying/defense_and_speed.rs) keeps both defense bonuses when it copies Machamp. Ditto gets neither bonus when it copies Machop. |
+| [SV entry 426](https://docs.google.com/spreadsheets/d/13eJX1ldRl-K-IsGX7q_tMSlYXzeE4ZPtcCqlf_B7bkQ/edit#gid=0&range=A427:I427) | [Red Card](https://wiki.pokemonwiki.com/wiki/レッドカード) removes the attacker before Sketch can copy its move. | [Smeargle](../tests/battles/copying/sketch.rs) keeps Sketch. Without Red Card, Smeargle learns Tackle. |
+| [Champions entry 495](https://docs.google.com/spreadsheets/d/13eJX1ldRl-K-IsGX7q_tMSlYXzeE4ZPtcCqlf_B7bkQ/edit#gid=0&range=A496:I496) | An active Flash Fire state continues after Transform. | [Mew](../tests/battles/copying/flash_fire.rs) keeps the bonus when it copies Flash Fire. If Ember did not activate the ability, Mew gets no bonus. |
+
+The Champions entry does not identify the ability after Transform.
+The [Guts comparison](regressions.md#flash-fire-after-a-change-of-ability) tests an additional condition.
+The entry does not establish the result for that condition.

@@ -96,6 +96,7 @@ For platform information, refer to the [game installation instructions](https://
 | `cargo battle abilities::chlorophyll::` | Select all the Chlorophyll tests. |
 | `cargo battle moves::tackle::` | Select all the Tackle tests. |
 | `cargo battle moves::` | Select the tests in the move modules. |
+| `cargo battle copying::` | Check [Transform, Imposter, Sketch and Metronome](docs/mechanics.md#moves-and-abilities-that-copy-a-target). |
 | `cargo battle items::leftovers::` | Select the Leftovers tests. |
 | `cargo battle ai::` | Check trainer decisions, items, and switches. |
 | `cargo battle switches::` | Check replacements, traps, Baton Pass, Pursuit, and switch items. |

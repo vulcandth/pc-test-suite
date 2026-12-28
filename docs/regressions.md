@@ -1,6 +1,6 @@
 # Separate regression tests
 
-**623 checks failed on [reference game 8d20fd09](https://github.com/Rangi42/polishedcrystal/commit/8d20fd096ae09a194410e4d2201492b62acdd194).**
+**653 checks failed on [reference game 8d20fd09](https://github.com/Rangi42/polishedcrystal/commit/8d20fd096ae09a194410e4d2201492b62acdd194).**
 The [audit of the original failures](failure-audit.md) gives the Japanese wiki references and explains corrections to the tests.
 The [passing test audit](passing-audit.md) identifies differences that the original passing checks did not detect.
 The [cartridge test results](cartridge-audit.md) identify the games and the limits of the comparisons.
@@ -104,6 +104,12 @@ Results from other builds have a separate label.
 | [Life Orb damage at the maximum roll](#life-orb-damage-at-the-maximum-roll) | 4 | Both moves take 24 HP. The standard calculation gives 25 HP. |
 | [Magic Bounce and Spikes](#magic-bounce-and-spikes) | 4 | The ability message appears three times. Neither team gets a layer of Spikes. |
 | [A second Leech Seed message](#a-second-leech-seed-message) | 2 | The game reports evasion when the target already has a seed. |
+| [Transform and target selection](#transform-and-target-selection) | 8 | Transform ignores a substitute with Infiltrator. A second copy succeeds. No Guard cannot reach a hidden target. |
+| [Attack items after Transform](#attack-items-after-transform) | 14 | Mew gets the attack or critical hit bonus of the species that it copies. |
+| [Quick Powder on a copy of Ditto](#quick-powder-on-a-copy-of-ditto) | 2 | Quick Powder doubles the Speed of Mew after it copies Ditto. The sources disagree. |
+| [Flash Fire after a change of ability](#flash-fire-after-a-change-of-ability) | 2 | Ember keeps the Flash Fire bonus when Mew copies Guts. The cartridge report does not identify the second ability. |
+| [Pressure on a move from Metronome](#pressure-on-a-move-from-metronome) | 2 | Metronome costs 1 PP when it calls Tackle against Pressure. |
+| [Sketch after Metronome](#sketch-after-metronome) | 2 | Smeargle keeps Sketch when Metronome calls Swords Dance. |
 | [Leech Seed](#leech-seed) | 28 | The game uses half the calculated damage. Check the separate limits for low HP and Magic Guard. |
 | [Held items after evolution](#held-items-after-evolution) | 24 | The active record or the backup keeps the item. Some items return after victory. |
 
@@ -2773,6 +2779,185 @@ The [game code](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a19
 
 An isolated build selected the failure message for a target that already had a seed.
 All six message checks passed in that build.
+
+## Transform and target selection
+
+The [Transform tests](../tests/battles/copying/transform.rs) use the generation V and later rules for a second copy.
+The [へんしん article](https://wiki.pokemonwiki.com/wiki/へんしん), revision 711340, permits a second copy through generation IV.
+From generation VI, [Infiltrator](https://wiki.pokemonwiki.com/wiki/すりぬけ) cannot bypass a substitute for Transform.
+The [English reference](https://bulbapedia.bulbagarden.net/wiki/Infiltrator) gives the same exception.
+[No Guard](https://wiki.pokemonwiki.com/wiki/ノーガード) on either side permits a hit during Fly or Dig.
+
+Mew can [learn Transform](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/data/pokemon/evos_attacks.asm#L3282-L3286) and [use Skill Swap](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/data/pokemon/base_stats/mew.asm#L21).
+It takes Infiltrator from Crobat or No Guard from Machamp.
+Raichu has No Guard in the Dig test.
+[Game commit a6e92229](https://github.com/Rangi42/polishedcrystal/commit/a6e92229147cc3db7c81168abb892cdac9e94ad2) added the Infiltrator exception to Transform.
+Confirm the intended rules before a change to the game.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Player. Crobat uses Substitute after Skill Swap. | Mew cannot copy Crobat. | Mew copies Crobat. | [8d20fd09][game-8d20fd09] <!-- test copying::transform::player_infiltrator_cannot_copy_a_target_behind_a_substitute --> <!-- observed true, expected false --> |
+| Opponent. Crobat uses Substitute after Skill Swap. | Mew cannot copy Crobat. | Mew copies Crobat. | [8d20fd09][game-8d20fd09] <!-- test copying::transform::opponent_infiltrator_cannot_copy_a_target_behind_a_substitute --> <!-- observed true, expected false --> |
+| Player. Mew already copied Mew. Jolteon enters. | Mew stays in the first form. | Mew copies Jolteon. | [8d20fd09][game-8d20fd09] <!-- test copying::transform::player_a_transformed_user_cannot_copy_the_replacement --> <!-- observed JOLTEON, expected MEW --> |
+| Opponent. Mew already copied Mew. Jolteon enters. | Mew stays in the first form. | Mew copies Jolteon. | [8d20fd09][game-8d20fd09] <!-- test copying::transform::opponent_a_transformed_user_cannot_copy_the_replacement --> <!-- observed JOLTEON, expected MEW --> |
+| Player. Mew has No Guard. Crobat uses Fly. | Mew copies Crobat. | Mew does not transform. | [8d20fd09][game-8d20fd09] <!-- test copying::transform::player_no_guard_allows_a_copy_during_fly --> <!-- observed false, expected true --> |
+| Opponent. Mew has No Guard. Crobat uses Fly. | Mew copies Crobat. | Mew does not transform. | [8d20fd09][game-8d20fd09] <!-- test copying::transform::opponent_no_guard_allows_a_copy_during_fly --> <!-- observed false, expected true --> |
+| Player. Raichu has No Guard and uses Dig. | Ditto copies Raichu. | Ditto does not transform. | [8d20fd09][game-8d20fd09] <!-- test copying::transform::player_no_guard_allows_a_copy_during_dig --> <!-- observed false, expected true --> |
+| Opponent. Raichu has No Guard and uses Dig. | Ditto copies Raichu. | Ditto does not transform. | [8d20fd09][game-8d20fd09] <!-- test copying::transform::opponent_no_guard_allows_a_copy_during_dig --> <!-- observed false, expected true --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| Mew takes Inner Focus. Crobat uses Substitute. | Mew cannot copy Crobat. |
+| Crobat has no substitute after Skill Swap. | Mew copies Crobat with either ability. |
+| Mew uses Transform for the first time when Jolteon enters. | Mew copies Jolteon. |
+| Mew has Guts during Fly. Raichu has Static during Dig. | Each copy fails. |
+
+The [eligibility checks](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/move_effects/transform.asm#L1-L34) test the target for a previous transformation.
+The [hidden target check](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L6483-L6487) reads the Fly and Dig flags.
+A separate build rejected a second transformation and checked the substitute for all users.
+It permitted a hidden target with No Guard on either side.
+All 100 checks in the initial comparison passed on that build.
+
+## Attack items after Transform
+
+The [attack item tests](../tests/battles/copying/offense.rs) compare an original holder with Mew after Transform.
+Both use the same move against the same defender.
+The damage tests use the maximum roll. The critical hit tests use roll 11 of 0 to 23.
+
+The articles for [Light Ball](https://wiki.pokemonwiki.com/wiki/でんきだま), [Thick Club](https://wiki.pokemonwiki.com/wiki/ふといホネ), [Leek](https://wiki.pokemonwiki.com/wiki/ながねぎ) and [Lucky Punch](https://wiki.pokemonwiki.com/wiki/ラッキーパンチ) distinguish two rules.
+Generation II and generations V and later use the original species.
+Generations III and IV use the copied species.
+The reference game uses the second rule for these items.
+The tests use the first rule. Confirm the intended generation before a change to the game.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Player. Mew copies Pikachu. Light Ball and Headbutt. | 22 HP of damage. | 43 HP of damage. | [8d20fd09][game-8d20fd09] <!-- test copying::offense::player_light_ball_does_not_boost_headbutt_for_mew_as_pikachu --> <!-- observed 43, expected 22 --> |
+| Opponent. Mew copies Pikachu. Light Ball and Headbutt. | 22 HP of damage. | 43 HP of damage. | [8d20fd09][game-8d20fd09] <!-- test copying::offense::opponent_light_ball_does_not_boost_headbutt_for_mew_as_pikachu --> <!-- observed 43, expected 22 --> |
+| Player. Mew copies Pikachu. Light Ball and Swift. | 19 HP of damage. | 37 HP of damage. | [8d20fd09][game-8d20fd09] <!-- test copying::offense::player_light_ball_does_not_boost_swift_for_mew_as_pikachu --> <!-- observed 37, expected 19 --> |
+| Opponent. Mew copies Pikachu. Light Ball and Swift. | 19 HP of damage. | 37 HP of damage. | [8d20fd09][game-8d20fd09] <!-- test copying::offense::opponent_light_ball_does_not_boost_swift_for_mew_as_pikachu --> <!-- observed 37, expected 19 --> |
+| Player. Mew copies Cubone. Thick Club and Headbutt. | 19 HP of damage. | 37 HP of damage. | [8d20fd09][game-8d20fd09] <!-- test copying::offense::player_thick_club_does_not_boost_headbutt_for_mew_as_cubone --> <!-- observed 37, expected 19 --> |
+| Opponent. Mew copies Cubone. Thick Club and Headbutt. | 19 HP of damage. | 37 HP of damage. | [8d20fd09][game-8d20fd09] <!-- test copying::offense::opponent_thick_club_does_not_boost_headbutt_for_mew_as_cubone --> <!-- observed 37, expected 19 --> |
+| Player. Mew copies Marowak. Thick Club and Headbutt. | 27 HP of damage. | 53 HP of damage. | [8d20fd09][game-8d20fd09] <!-- test copying::offense::player_thick_club_does_not_boost_headbutt_for_mew_as_marowak --> <!-- observed 53, expected 27 --> |
+| Opponent. Mew copies Marowak. Thick Club and Headbutt. | 27 HP of damage. | 53 HP of damage. | [8d20fd09][game-8d20fd09] <!-- test copying::offense::opponent_thick_club_does_not_boost_headbutt_for_mew_as_marowak --> <!-- observed 53, expected 27 --> |
+| Player. Mew copies Farfetch’d and holds Leek. | Normal hit. | Critical hit. | [8d20fd09][game-8d20fd09] <!-- test copying::offense::player_leek_does_not_give_a_critical_hit_for_mew_as_farfetchd --> <!-- observed true, expected false --> |
+| Opponent. Mew copies Farfetch’d and holds Leek. | Normal hit. | Critical hit. | [8d20fd09][game-8d20fd09] <!-- test copying::offense::opponent_leek_does_not_give_a_critical_hit_for_mew_as_farfetchd --> <!-- observed true, expected false --> |
+| Player. Mew copies Sirfetch’d and holds Leek. | Normal hit. | Critical hit. | [8d20fd09][game-8d20fd09] <!-- test copying::offense::player_leek_does_not_give_a_critical_hit_for_mew_as_sirfetchd --> <!-- observed true, expected false --> |
+| Opponent. Mew copies Sirfetch’d and holds Leek. | Normal hit. | Critical hit. | [8d20fd09][game-8d20fd09] <!-- test copying::offense::opponent_leek_does_not_give_a_critical_hit_for_mew_as_sirfetchd --> <!-- observed true, expected false --> |
+| Player. Mew copies Chansey and holds Lucky Punch. | Normal hit. | Critical hit. | [8d20fd09][game-8d20fd09] <!-- test copying::offense::player_lucky_punch_does_not_give_a_critical_hit_for_mew_as_chansey --> <!-- observed true, expected false --> |
+| Opponent. Mew copies Chansey and holds Lucky Punch. | Normal hit. | Critical hit. | [8d20fd09][game-8d20fd09] <!-- test copying::offense::opponent_lucky_punch_does_not_give_a_critical_hit_for_mew_as_chansey --> <!-- observed true, expected false --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| Pikachu holds Light Ball. | Headbutt does 43 HP of damage. Swift does 37. |
+| Cubone or Marowak holds Thick Club. | Headbutt does 37 or 53 HP of damage, respectively. |
+| Mew copies Cubone or Marowak and holds Thick Club. | Swift gets no damage increase. |
+| Farfetch’d and Sirfetch’d hold Leek. Chansey holds Lucky Punch. | Each gets a critical hit on roll 11. |
+
+The [item check](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L1341-L1407) reads the current species and form.
+It controls the [critical hit bonus](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L1220-L1234) and the [attack bonus](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L4089-L4115).
+A separate build skipped this check for transformed users and gave them no bonus.
+All 72 checks for attack, defense and Speed items passed on that build.
+This comparison does not establish the rule for a holder that was eligible before Transform.
+
+## Quick Powder on a copy of Ditto
+
+**The sources disagree.**
+The [Speed tests](../tests/battles/copying/defense_and_speed.rs) use [スピードパウダー](https://wiki.pokemonwiki.com/wiki/スピードパウダー), revision 612478.
+It excludes a holder that copies Ditto.
+[Bulbapedia](https://bulbapedia.bulbagarden.net/wiki/Transform_(move)#Items) uses the copied species for Quick Powder.
+[Game commit b953d25d](https://github.com/Rangi42/polishedcrystal/commit/b953d25d1ee7be67b3933bf97168714c2a81b73f) changed the check to use the active species.
+The [current check](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/core.asm#L401-L408) uses the same rule as Bulbapedia.
+These results need confirmation on a cartridge.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Player. Mew holds Quick Powder and copies Ditto. | Speed stays at 128. | Speed increases to 256. | [8d20fd09][game-8d20fd09] <!-- test copying::defense_and_speed::player_quick_powder_does_not_apply_to_mew_as_ditto --> <!-- observed 256, expected 128 --> |
+| Opponent. Mew holds Quick Powder and copies Ditto. | Speed stays at 128. | Speed increases to 256. | [8d20fd09][game-8d20fd09] <!-- test copying::defense_and_speed::opponent_quick_powder_does_not_apply_to_mew_as_ditto --> <!-- observed 256, expected 128 --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| Mew holds Quick Powder before it copies Ditto. | Speed does not change. |
+| Ditto holds Quick Powder before it copies Mew. | Speed doubles. |
+| Ditto holds Quick Powder after it copies Mew. | The bonus ends. |
+
+## Flash Fire after a change of ability
+
+The [tests](../tests/battles/copying/flash_fire.rs) start with Skill Swap.
+Mew takes Flash Fire. Ember activates it. Mew then copies a second Flareon with Guts.
+The second Flareon switches out. Mew uses Ember against another Mew at the maximum damage roll.
+
+[もらいび](https://wiki.pokemonwiki.com/wiki/もらいび), revision 730491, states that the bonus ends when the user loses Flash Fire.
+[Champions entry 495](https://docs.google.com/spreadsheets/d/13eJX1ldRl-K-IsGX7q_tMSlYXzeE4ZPtcCqlf_B7bkQ/edit#gid=0&range=A496:I496) reports that the Flash Fire state continues after Transform.
+It does not specify whether the user still had Flash Fire or give the damage after a change to Guts.
+The test uses the Japanese rule for a change of ability. Confirm the intended rule for this combination.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Player. Mew copies Guts after it activates Flash Fire. | Ember does 21 HP of damage. | Ember does 30 HP of damage. | [8d20fd09][game-8d20fd09] <!-- test copying::flash_fire::player_ember_loses_the_bonus_after_copying_guts --> <!-- observed 30, expected 21 --> |
+| Opponent. Mew copies Guts after it activates Flash Fire. | Ember does 21 HP of damage. | Ember does 30 HP of damage. | [8d20fd09][game-8d20fd09] <!-- test copying::flash_fire::opponent_ember_loses_the_bonus_after_copying_guts --> <!-- observed 30, expected 21 --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| Mew copies Flash Fire after it activates Flash Fire. | Ember does 30 HP of damage. |
+| Mew uses Skill Swap but receives Growl in place of Ember. | Ember does 21 HP of damage with either ability. |
+| Only the target has an active Flash Fire bonus. | Mew copies the ability without the bonus. |
+
+The [damage check](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L4350-L4363) reads the Flash Fire flag and the move type.
+
+## Pressure on a move from Metronome
+
+The [Metronome tests](../tests/battles/copying/metronome.rs) start with 4 PP.
+[プレッシャー](https://wiki.pokemonwiki.com/wiki/プレッシャー), revision 718665, distinguishes two rules.
+In generation III and generations V and later, a move that hits a Pressure target costs an extra PP.
+In generation IV, a move such as Metronome that first targets the user has no extra cost.
+The test uses the later rule. The reference game gives the generation IV result.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Player. Metronome calls Tackle against Mewtwo with Pressure. | 2 PP remain. | 3 PP remain. | [8d20fd09][game-8d20fd09] <!-- test copying::metronome::player_called_tackle_spends_an_extra_pp_against_pressure --> <!-- observed 3, expected 2 --> |
+| Opponent. Metronome calls Tackle against Mewtwo with Pressure. | 2 PP remain. | 3 PP remain. | [8d20fd09][game-8d20fd09] <!-- test copying::metronome::opponent_called_tackle_spends_an_extra_pp_against_pressure --> <!-- observed 3, expected 2 --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| Mewtwo has Insomnia. Metronome calls Tackle. | 3 PP remain. |
+| Metronome calls Defense Curl against Pressure or Insomnia. | 3 PP remain. |
+| Metronome rejects Struggle and Metronome before it calls Defense Curl. | 3 PP remain in battle and in the party. |
+
+The [move selector](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/move_effects/metronome.asm#L30-L34) calls [ResetTurn](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L628-L643).
+The [PP check](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L1148-L1157) returns early for a called move.
+
+## Sketch after Metronome
+
+The [Sketch tests](../tests/battles/copying/sketch.rs) check which move Smeargle learns.
+Jolteon acts first. Swords Dance increases its Attack by two stages in both cases.
+[スケッチ](https://wiki.pokemonwiki.com/wiki/スケッチ), revision 719064, specifies the selected move from generation IV.
+[Generation II](https://bulbapedia.bulbagarden.net/wiki/Sketch_(move)#Generation_II) uses the called move.
+The reference game gives neither result.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Player. Metronome calls Swords Dance before Sketch. | Smeargle learns Metronome. | Smeargle keeps Sketch. | [8d20fd09][game-8d20fd09] <!-- test copying::sketch::player_copies_metronome_instead_of_the_called_move --> <!-- observed SKETCH, expected METRONOME --> |
+| Opponent. Metronome calls Swords Dance before Sketch. | Smeargle learns Metronome. | Smeargle keeps Sketch. | [8d20fd09][game-8d20fd09] <!-- test copying::sketch::opponent_copies_metronome_instead_of_the_called_move --> <!-- observed SKETCH, expected METRONOME --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| Jolteon selects Swords Dance directly. | Smeargle learns Swords Dance. |
+| Jolteon selects Growl with 1 PP. | Smeargle learns Growl with 40 PP. |
+
+[Metronome](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/move_effects/metronome.asm#L1-L4) [clears the move records](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L6183-L6193).
+The [text routine](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/used_move_text.asm#L22-L40) skips the update for a called move.
+[Sketch](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/move_effects/sketch.asm#L22-L38) reads an empty record.
+
+### Separate build for the copy tests
+
+A separate build started with [game 8d20fd09][game-8d20fd09].
+It kept the selected move in the record for Sketch.
+It applied Pressure to a called attack and checked the current ability before it applied the Flash Fire bonus.
+It also applied the [Transform checks](#transform-and-target-selection) and [item restrictions](#attack-items-after-transform) from the other comparisons.
+All 352 [copy tests](mechanics.md#moves-and-abilities-that-copy-a-target) passed on this build.
+This result applies only to the conditions in these tests.
+It does not determine which generation the game should use.
 
 ## Leech Seed
 
