@@ -149,8 +149,10 @@ impl Emulator {
         Ok(())
     }
 
-    /// Setup-only routine call. Leaves registers and bank as they are on return.
-    pub(crate) fn call(&mut self, label: &str) -> Result<CpuSnapshot> {
+    /// Invoke a ROM routine after the game has initialized the stack. Stops
+    /// on return, leaving the CPU registers and bank as set by the routine.
+    /// A call across banks consumes A to run the game's bank switch.
+    pub fn call(&mut self, label: &str) -> Result<CpuSnapshot> {
         let sp = self.gb.inspect().cpu().sp;
         self.begin(label)?;
         let crash = self.breakpoint("Crash")?;

@@ -12,4 +12,5 @@ mod rng;
 mod stats;
 mod status;
 mod switches;
+mod type_chart;
 mod weather;
