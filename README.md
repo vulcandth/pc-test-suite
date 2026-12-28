@@ -106,6 +106,8 @@ For platform information, refer to the [game installation instructions](https://
 | `cargo battle type_chart::` | Check standard and inverse type matchups. |
 | `cargo battle stages::` | Check all stat stages on both sides. |
 | `cargo battle stages::accuracy::` | Check the boundary between a hit and a miss. |
+| `cargo battle protection::` | Check Protect, Endure, and the order of survival effects. |
+| `cargo battle hits::` | Check each strike, the HP of substitutes, and effects between hits. |
 | `cargo battle damage::` | Check damage rolls, critical hits, and type bonuses. |
 | `cargo battle hazards::` | Check Spikes, Toxic Spikes, and Rapid Spin. |
 | `cargo battle rules::inverse::` | Check complete turns in inverse battles. |
@@ -194,10 +196,14 @@ If an assertion fails, the test software saves the display image and the trace.
 An emulator error during battle setup or a turn also starts this procedure.
 
 1. Find the directory name in the test output. The default directory is under `artifacts/`.
-2. Open `failure.txt` to read the error, the last action, and the last 12 lines of messages.
+2. Open `failure.txt` to read the error, seed, last action, and last 12 lines of messages.
 3. Open `messages.txt` to read the messages for each turn.
 4. Open `trace.txt` to examine the teams, random seed, actions, messages, items, and program counter.
 5. Compare the images for the last turn.
+
+The short report includes the available priority, Speed tie, accuracy, escape, and capture checks for the last turn.
+Each hit shows the HP before damage, after damage, and after item effects.
+The full trace also includes the choices that the test supplied.
 
 | File | Contents |
 | --- | --- |
@@ -205,6 +211,7 @@ An emulator error during battle setup or a turn also starts this procedure.
 | `settled.png` | A copy of the display after four more vertical blank periods. |
 | `message-01.png` to `message-10.png` | Up to ten recent display images with changes in the text area. |
 | `before.png`, `after-first.png`, `before-residual.png` | The display at the start of the turn, after the first action, and before the final effects. |
+| `hit.png`, `hit-02.png`, and subsequent images | The display at the end of the damage routine for each strike. |
 | `before-evolution.png`, `evolution.png` | The display before the evolution check and the last message image before the name change. |
 | `next-member.png`, `next-member-02.png` | The first and second replacement questions in a wild battle. |
 | `forfeit.png` | The selection to stop or continue a trainer battle. |

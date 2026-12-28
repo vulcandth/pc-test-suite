@@ -556,6 +556,7 @@ The snapshots stay the same after subsequent turns.
 | `t.first` | The side that acts first. |
 | `t.order` | The priority for each side and the final Speed tie roll. An early exit can give `None`. |
 | `t.accuracy_checks` | The user, move, hit limit, and roll for each accuracy check. |
+| `t.hits` | A record for each direct hit in order of impact. |
 | `t.escape_checks` | The attempt number, limit, and roll for each random escape check. |
 | `t.opponent_action` | The opponent decision before the first action. An early exit can give `None`. |
 | `t.catch_rate` | The modified rate before the capture checks. If the game skips these checks, the value is `None`. |
@@ -578,6 +579,63 @@ For a member on the bench, use `b.party(Player, 2)?`.
 For the field, use `b.state().weather` or `b.state().trick_room`.
 To read a different byte from the game, use its symbol name.
 For example, `b.emulator().byte("wPlayerProtectCount")?` gives the Protect counter.
+
+### Direct damage
+
+`Turn`, `State`, `Active`, and `Hit` are in the prelude.
+Use `t.hits` to examine all strikes in order.
+Use `t.hits_by(Player)` to select the strikes of the player.
+`side.other()` gives the opposite side.
+A miss, recoil, and poison damage have no entries.
+A delayed attack has an entry on the turn of impact.
+
+```rust
+let mut b = Battle::new(
+    mon(MEW, [DRAGON_RAGE]),
+    mon(EEVEE, [SPLASH]).hp(100).item(item::ORAN_BERRY),
+)?;
+let t = b.turn(DRAGON_RAGE, SPLASH)?;
+let hit = t.hits_by(Player).next().expect("Dragon Rage hit");
+assert_eq!(hit.damage(), 40);
+assert_eq!((hit.hp_before, hit.hp_after, hit.hp_after_items), (100, 60, 70));
+assert_eq!(t.after.opponent.item, item::NO_ITEM);
+```
+
+| Field or method of `Hit` | Information |
+| --- | --- |
+| `user`, `movement` | The side and the move that caused the hit. |
+| `target`, `target_slot` | The side and the party slot at impact. The first slot is 1. |
+| `critical` | The game marked this strike as a critical hit. |
+| `hp_before`, `hp_after` | The HP of the target before and immediately after damage. |
+| `hp_after_items` | The HP at the end of the damage routine. A Berry can increase this value. |
+| `damage()` | The HP that the target lost before recovery. |
+| `hit_substitute` | The substitute took the hit. |
+| `substitute_before`, `substitute_after` | The HP of the substitute before and after the strike. |
+| `substitute_damage()` | The HP that the substitute lost. |
+| `survival` | The effect that prevented a knockout, or `None`. |
+
+Use `active.substitute_hp` to read the remaining HP of the substitute.
+This value is 0 when there is no substitute.
+
+### Protection and survival
+
+Use `protected()` and `enduring()` after the first action.
+The game clears these flags before the next turn.
+Use `protection_count` to read the counter for consecutive uses of Protect and Endure.
+
+```rust
+let mut b = Battle::new(mon(EEVEE, [ENDURE]).hp(3), mon(MEW, [DRAGON_RAGE]))?;
+let t = b.turn(ENDURE, DRAGON_RAGE)?;
+assert!(t.after_first.player.enduring());
+assert_eq!(t.hits[0].survival, Some(Survival::Endure));
+assert_eq!(t.after.player.hp, 1);
+assert!(!t.after.player.enduring());
+assert_eq!(t.after.player.protection_count, 1);
+```
+
+`Survival` also has the values `Sturdy`, `FocusBand`, `FocusSash`, and `Affection`.
+The game can prevent a knockout and then remove the last HP with poison.
+Use `t.before_residual` to examine the state between these events.
 
 ## Experience and evolution
 

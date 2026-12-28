@@ -10,6 +10,8 @@ pub use accuracy::AccuracyCheck;
 mod actions;
 mod choices;
 mod exit;
+mod hits;
+pub use hits::{Hit, Survival};
 mod order;
 pub use order::MoveOrder;
 
@@ -44,6 +46,8 @@ pub struct Turn {
     pub escape_checks: Vec<EscapeCheck>,
     /// Each accuracy check in the order of execution.
     pub accuracy_checks: Vec<AccuracyCheck>,
+    /// Each strike that reached the direct damage routine.
+    pub hits: Vec<Hit>,
     /// The game displays these messages in this turn.
     pub messages: crate::Messages,
     /// A successful escape or a capture can skip the priority comparison.
@@ -56,6 +60,25 @@ pub struct Turn {
     /// If a move ends the battle, this field contains the final state.
     pub before_residual: State,
     pub after: State,
+}
+
+impl Turn {
+    /// Read only the strikes from one side.
+    pub fn hits_by(&self, side: Side) -> impl Iterator<Item = &Hit> {
+        self.hits.iter().filter(move |hit| hit.user == side)
+    }
+}
+
+fn current_move(emu: &Emulator) -> Result<(Side, Move)> {
+    let user = if emu.byte("hBattleTurn")? == 0 {
+        Side::Player
+    } else {
+        Side::Opponent
+    };
+    let (_, prefix, _) = user.names();
+    let movement = Move::from_id(emu.byte(&format!("{prefix}MoveStructAnimation"))?)
+        .context("invalid active move")?;
+    Ok((user, movement))
 }
 
 const BAG_HOOKS: &[&str] = &[
@@ -90,6 +113,9 @@ const HOOKS: &[&str] = &[
     "OfferSwitch",
     "GetPlayerSwitchTarget",
     "GetEnemySwitchTarget",
+    "TakeDamage",
+    "UpdateHPBarBattleHuds",
+    "BattleCommand_applydamage.damage_taken",
     "CompareMovePriority",
     "CheckSpeed",
     "BattleTurn.do_move",
@@ -163,6 +189,7 @@ pub(crate) fn execute(
     let wild = emu.byte("wBattleMode")? == 1;
     let mut escape_checks = Vec::new();
     let mut accuracy_checks = Vec::new();
+    let mut strikes = hits::Hits::default();
     let mut escape = Outcome::Escaped;
     let mut ball = crate::capture::Throw::default();
     let mut enemy_chosen = false;
@@ -419,6 +446,18 @@ pub(crate) fn execute(
                 emu.gb.step();
             }
             "GetEnemySwitchTarget" => replace(emu, Side::Opponent, choices)?,
+            "TakeDamage" => {
+                strikes.begin(emu)?;
+                emu.gb.step();
+            }
+            "UpdateHPBarBattleHuds" => {
+                strikes.hp_bar(emu)?;
+                emu.gb.step();
+            }
+            "BattleCommand_applydamage.damage_taken" => {
+                strikes.end(emu, trace)?;
+                emu.gb.step();
+            }
             "CompareMovePriority" => {
                 ensure!(order.is_none(), "a second priority comparison occurred");
                 order = Some(MoveOrder::compare(emu, deadline, trace)?);
@@ -534,6 +573,7 @@ pub(crate) fn execute(
         capture: ball.capture,
         escape_checks,
         accuracy_checks,
+        hits: strikes.finish()?,
         messages: trace.messages.clone(),
         after_first: after_first.unwrap_or(after),
         before_residual: before_residual.unwrap_or(after),

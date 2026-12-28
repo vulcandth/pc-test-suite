@@ -594,3 +594,75 @@ fn an_accuracy_report_gives_the_move_limit_and_roll() -> Result<()> {
     );
     Ok(())
 }
+
+#[test]
+fn a_failure_preserves_both_kicks_and_their_hp_bars() -> Result<()> {
+    let path = failed_probe("two kicks", |root| {
+        let mut b = Battle::builder(mon(MEW, [DOUBLE_KICK]), mon(SNORLAX, [SPLASH]))
+            .artifacts(root)
+            .start()?;
+        b.accuracy_roll(Player, 99)
+            .roll_in(24, 23)
+            .roll_in(24, 23)
+            .turn(DOUBLE_KICK, SPLASH)?;
+        panic!("two kicks");
+    })?;
+    let report = fs::read_to_string(path.join("failure.txt"))?;
+    assert!(report.contains("Accuracy: Player DOUBLE_KICK, limit 100, roll 99"));
+    assert!(report.contains("Hit 1: Player DOUBLE_KICK -> Opponent slot 1, HP 235 ->"));
+    assert!(report.contains("Hit 2: Player DOUBLE_KICK -> Opponent slot 1"));
+    assert!(!report.contains("Choices {"));
+    let one = read_image(&path.join("hit.png"))?;
+    let two = read_image(&path.join("hit-02.png"))?;
+    // Compare the opponent's HP bar. A change in the text alone is insufficient.
+    let green = |pixels: &[[u8; 3]]| {
+        let (rows, remainder) = pixels.as_chunks::<160>();
+        assert!(remainder.is_empty());
+        rows[16..24]
+            .iter()
+            .flat_map(|line| &line[24..72])
+            .filter(|rgb| rgb[1] > rgb[0] && rgb[1] > rgb[2])
+            .count()
+    };
+    assert!(
+        green(&one) > green(&two) && green(&two) > 0,
+        "the HP bar did not decrease between the two kicks"
+    );
+    Ok(())
+}
+
+#[test]
+fn a_miss_does_not_keep_a_hit_from_an_earlier_turn() -> Result<()> {
+    let path = failed_probe("last move misses", |root| {
+        let mut b = Battle::builder(mon(MEW, [DRAGON_RAGE, AQUA_TAIL]), mon(SNORLAX, [SPLASH]))
+            .artifacts(root)
+            .start()?;
+        b.turn(DRAGON_RAGE, SPLASH)?;
+        b.accuracy_roll(Player, 90).turn(AQUA_TAIL, SPLASH)?;
+        panic!("last move misses");
+    })?;
+    let report = fs::read_to_string(path.join("failure.txt"))?;
+    assert!(report.contains("Accuracy: Player AQUA_TAIL, limit 90, roll 90"));
+    assert!(!report.contains("Hit 1:"));
+    assert!(!path.join("hit.png").exists());
+    let trace = fs::read_to_string(path.join("trace.txt"))?;
+    assert!(trace.contains("Hit 1: Player DRAGON_RAGE"));
+    Ok(())
+}
+
+#[test]
+fn the_report_separates_damage_from_healing() -> Result<()> {
+    let path = failed_probe("oran after damage", |root| {
+        let mut b = Battle::builder(
+            mon(MEW, [DRAGON_RAGE]),
+            mon(EEVEE, [SPLASH]).hp(100).item(item::ORAN_BERRY),
+        )
+        .artifacts(root)
+        .start()?;
+        b.turn(DRAGON_RAGE, SPLASH)?;
+        panic!("oran after damage");
+    })?;
+    let report = fs::read_to_string(path.join("failure.txt"))?;
+    assert!(report.contains("HP 100 -> 60, after items 70"), "{report}");
+    Ok(())
+}

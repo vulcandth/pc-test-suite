@@ -221,13 +221,40 @@ fn summary(name: &str, trace: &Trace, reason: &str, location: &str) -> String {
         .lines()
         .rfind(|line| line.starts_with("Turn "))
         .unwrap_or("Battle setup");
+    // The complete list of queued choices stays in trace.txt.
+    let action = action.split(" Choices {").next().unwrap_or(action);
+    let mut events: Vec<_> = trace
+        .log
+        .lines()
+        .rev()
+        .take_while(|line| !line.starts_with("Turn "))
+        .filter(|line| {
+            [
+                "Priority:",
+                "Speed tie:",
+                "Accuracy:",
+                "Hit ",
+                "Escape attempt ",
+                "Critical capture:",
+                "Shake ",
+                "Use next member:",
+            ]
+            .iter()
+            .any(|prefix| line.starts_with(prefix))
+        })
+        .collect();
+    events.reverse();
+    let mut recent = events.join("\n");
+    if !recent.is_empty() {
+        recent.push('\n');
+    }
     let seed = trace
         .log
         .lines()
         .find(|line| line.starts_with("Seed:"))
         .unwrap_or("");
     format!(
-        "Test: {name}\n{seed}\n{action}\nStopped: {location}\n\n{reason}\n\nRecent messages\n{}\n",
+        "Test: {name}\n{seed}\n{action}\n{recent}Stopped: {location}\n\n{reason}\n\nRecent messages\n{}\n",
         lines.join("\n")
     )
 }

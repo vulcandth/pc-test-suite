@@ -1,6 +1,6 @@
 # Separate regression tests
 
-**135 checks failed on [reference game 8d20fd09](https://github.com/Rangi42/polishedcrystal/commit/8d20fd096ae09a194410e4d2201492b62acdd194).**
+**166 checks failed on [reference game 8d20fd09](https://github.com/Rangi42/polishedcrystal/commit/8d20fd096ae09a194410e4d2201492b62acdd194).**
 Each row in a failure table shows one failed check.
 The **Expected** column gives the rule that the test checks.
 The **Actual** column gives the result from the reference game.
@@ -12,7 +12,7 @@ Results from other builds have a separate label.
 | --- | ---: | --- |
 | [Innards Out](#innards-out) | 1 | The game stops before it can remove HP from the attacker. |
 | [Magic Bounce](#magic-bounce) | 3 | The game uses all PP, shows the wrong move, and does not apply Growl to the attacker. |
-| [Weak Armor](#weak-armor) | 2 | Neither stat changes after a physical hit. |
+| [Weak Armor](#weak-armor) | 6 | Neither stat changes after a physical hit. |
 | [Cud Chew](#cud-chew) | 2 | The second use of an Oran Berry restores too many HP. |
 | [Pain Split](#pain-split) | 3 | The HP transfer occurs through Protect and a substitute. |
 | [Brave Bird](#brave-bird) | 1 | Recoil is less than one third of the damage. The game rule needs confirmation. |
@@ -41,6 +41,12 @@ Results from other builds have a separate label.
 | [Held items during two switches](#held-items-during-two-switches) | 5 | Custap Berry and Lagging Tail reverse the switch order. The game uses the berry. |
 | [Lower evasion and accuracy abilities](#lower-evasion-and-accuracy-abilities) | 3 | Keen Eye, Illuminate, and Mind’s Eye use the decrease in evasion. |
 | [Sunlight and move accuracy](#sunlight-and-move-accuracy) | 8 | In sunlight, Thunder and Hurricane use a base accuracy of 70 instead of 50. |
+| [Sturdy and Focus items](#sturdy-and-focus-items) | 4 | Onix consumes a Focus Sash or faints when a Focus Band fails. |
+| [Roar and Protect](#roar-and-protect) | 2 | Protect stops Roar. The game rule needs confirmation. |
+| [Parental Bond after a substitute breaks](#parental-bond-after-a-substitute-breaks) | 8 | The second strike removes only 1 HP with Seismic Toss, Night Shade, or Super Fang. |
+| [Parental Bond and an intact substitute](#parental-bond-and-an-intact-substitute) | 3 | The first strike leaves HP in the substitute. The game omits the second strike. |
+| [Berserk after the last hit](#berserk-after-the-last-hit) | 3 | Berserk activates after a Berry restores HP above half on the last hit. |
+| [Effects after substitute damage](#effects-after-substitute-damage) | 7 | Six effects activate when a substitute breaks. An intact substitute protects an Air Balloon. |
 | [Leech Seed](#leech-seed) | 2 | The recipient gets less HP than the target loses. The game rule needs confirmation. |
 | [Held items after evolution](#held-items-after-evolution) | 24 | The active record or the backup keeps the item. Some items return after victory. |
 
@@ -89,20 +95,31 @@ Refer to [issue 1763](https://github.com/Rangi42/polishedcrystal/issues/1763).
 
 In the [tests](../tests/battles/abilities/weak_armor.rs), Tackle removes HP from Kabuto.
 [Weak Armor](https://www.polisheddex.app/abilities/weakarmor) must change two stats after a physical hit.
+The [Bonemerang tests](../tests/battles/hits/reaction.rs) check [both hits](https://bulbapedia.bulbagarden.net/wiki/Weak_Armor_(Ability)) on each side.
 
 | Failed check | Expected | Actual | Game commit |
 | --- | --- | --- | --- |
 | Defense change after Tackle | −1 stage | 0 stages | [8d20fd09][game-8d20fd09] <!-- test abilities::weak_armor::physical_damage_lowers_defense --> <!-- observed 0, expected -1 --> |
 | Speed change after Tackle | +2 stages | 0 stages | [8d20fd09][game-8d20fd09] <!-- test abilities::weak_armor::physical_damage_raises_speed_by_two --> <!-- observed 0, expected 2 --> |
+| Defense of the player after two hits | −2 stages | 0 stages | [8d20fd09][game-8d20fd09] <!-- test hits::reaction::player_weak_armor_changes_defense_on_both_hits --> <!-- observed 0, expected -2 --> |
+| Speed of the player after two hits | +4 stages | 0 stages | [8d20fd09][game-8d20fd09] <!-- test hits::reaction::player_weak_armor_changes_speed_on_both_hits --> <!-- observed 0, expected 4 --> |
+| Defense of the opponent after two hits | −2 stages | 0 stages | [8d20fd09][game-8d20fd09] <!-- test hits::reaction::opponent_weak_armor_changes_defense_on_both_hits --> <!-- observed 0, expected -2 --> |
+| Speed of the opponent after two hits | +4 stages | 0 stages | [8d20fd09][game-8d20fd09] <!-- test hits::reaction::opponent_weak_armor_changes_speed_on_both_hits --> <!-- observed 0, expected 4 --> |
 
 | Control that passed | Expected and actual result |
 | --- | --- |
 | Water Gun hits Kabuto with Weak Armor. | Defense and Speed stay at 0 stages. |
 | Tackle hits Kabuto with Swift Swim. | Defense and Speed stay at 0 stages. |
+| Bonemerang hits Kabuto with Swift Swim on each side. | Defense and Speed stay at 0 stages. |
 
 **Diagnostic data.** The same two checks failed with the game menu on each side.
 At the start of `WeakArmorAbility`, register B had the ability number 112.
 The category of Tackle was 0.
+
+[BattleJumptable](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/home/battle.asm#L342-L362) writes the ability number to register B before the call.
+[WeakArmorAbility](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/abilities.asm#L1143-L1147) reads B as the move category.
+In a separate build, the routine restored the saved registers before the call.
+All six Weak Armor checks and their controls passed on that build.
 
 ## Cud Chew
 
@@ -775,6 +792,163 @@ The [common weather check](https://github.com/Rangi42/polishedcrystal/blob/8d20f
 
 A separate test build set the base accuracy to 50 before the hit check in sunlight.
 All 41 weather accuracy checks passed in that build.
+
+## Sturdy and Focus items
+
+The [survival tests](../tests/battles/protection/survival.rs) give Sturdy to a level 5 Onix at full HP.
+Gyarados has Moxie and uses Dragon Rage.
+The hit would remove 40 HP.
+[Sturdy](https://bulbapedia.bulbagarden.net/wiki/Sturdy_(Ability)#Effect) must save Onix before the game checks a Focus Sash.
+The [ability](https://github.com/smogon/pokemon-showdown/blob/master/data/abilities.ts#L4659-L4676) also has priority over the [Focus Band](https://github.com/smogon/pokemon-showdown/blob/master/data/items.ts#L2260-L2288).
+
+The [game](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L2701-L2723) checks the item first.
+The Focus Sash message confirms the cause of survival.
+If the Focus Band fails, the game skips Sturdy.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| The player has Onix with a Focus Sash. | Onix has 1 HP and keeps the Focus Sash. | Onix has 1 HP. The game consumes the Focus Sash. | [8d20fd09][game-8d20fd09] <!-- test protection::survival::player_sturdy_preserves_the_sash --> <!-- observed NO_ITEM, expected FOCUS_SASH --> |
+| The player has Onix with a Focus Band. | Sturdy saves Onix at 1 HP. | Onix faints at 0 HP. | [8d20fd09][game-8d20fd09] <!-- test protection::survival::player_sturdy_saves_the_band_holder --> <!-- observed 0, expected 1 --> |
+| The opponent has Onix with a Focus Sash. | Onix has 1 HP and keeps the Focus Sash. | Onix has 1 HP. The game consumes the Focus Sash. | [8d20fd09][game-8d20fd09] <!-- test protection::survival::opponent_sturdy_preserves_the_sash --> <!-- observed NO_ITEM, expected FOCUS_SASH --> |
+| The opponent has Onix with a Focus Band. | Sturdy saves Onix at 1 HP. | Onix faints at 0 HP. | [8d20fd09][game-8d20fd09] <!-- test protection::survival::opponent_sturdy_saves_the_band_holder --> <!-- observed 0, expected 1 --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| Onix has Sturdy and no item. | Onix survives at 1 HP. |
+| Onix has Rock Head and a Focus Sash. | The game consumes the Focus Sash. Onix has 1 HP. |
+| Gyarados has Mold Breaker. Onix has Sturdy and a Focus Sash. | The Focus Sash saves Onix. The game consumes the item. |
+| Onix has Sturdy and a Focus Band at 2 HP. | Byte 29 saves Onix. Byte 30 lets Onix faint. Onix keeps the band in both tests. |
+| Onix uses Endure at full HP. | Onix has 1 HP and keeps the Focus Sash. |
+
+In a separate build, the game checked Sturdy before the two items.
+All 43 survival checks passed in that build.
+
+## Roar and Protect
+
+In the [tests](../tests/battles/protection/roar.rs), Octillery has Sniper and uses Protect.
+Eevee uses Roar.
+A healthy Magikarp is in slot 2.
+The [game features](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/FEATURES.md#L35) specify Generation VI move attributes.
+In [Generation VI](https://bulbapedia.bulbagarden.net/wiki/Roar_(move)#Effect), Roar can force a switch through Protect.
+The [hit check](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L1961-L2016) applies Protect before the exception for Roar.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| The player uses Protect. | Magikarp in slot 2 replaces Octillery. | Octillery stays in slot 1. The game shows the Protect message. | [8d20fd09][game-8d20fd09] <!-- test protection::roar::player_protect_does_not_prevent_roar --> <!-- observed 1, expected 2 --> |
+| The opponent uses Protect. | Magikarp in slot 2 replaces Octillery. | Octillery stays in slot 1. The game shows the Protect message. | [8d20fd09][game-8d20fd09] <!-- test protection::roar::opponent_protect_does_not_prevent_roar --> <!-- observed 1, expected 2 --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| Octillery has Sniper and uses Splash or Endure. | Magikarp replaces Octillery. |
+| Octillery has Suction Cups and uses Splash or Protect. | Octillery stays in slot 1. |
+
+A separate build omitted the Protect check only for Roar.
+All 10 Roar checks and 26 direct move checks passed in that build.
+
+## Parental Bond after a substitute breaks
+
+In these [tests](../tests/battles/hits/substitute.rs), Kangaskhan has [Parental Bond](https://bulbapedia.bulbagarden.net/wiki/Parental_Bond_(Ability)#Effect).
+The first strike breaks the substitute.
+Seismic Toss and Night Shade must remove HP equal to the level of the user.
+Super Fang must remove half the current HP.
+The [substitute routine](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L4768-L4800) clears the move effect.
+The [second damage calculation](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L4542-L4569) then uses the power field, which is 1.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| The player uses Seismic Toss at level 50. | The second strike removes 50 HP. | The second strike removes 1 HP. | [8d20fd09][game-8d20fd09] <!-- test hits::substitute::parental_bond_reaches_the_holder_after_the_break --> <!-- observed 1, expected 50 --> |
+| The opponent uses Seismic Toss at level 50. | The second strike removes 50 HP. | The second strike removes 1 HP. | [8d20fd09][game-8d20fd09] <!-- test hits::substitute::opponent_seismic_toss_reaches_the_holder_after_the_break --> <!-- observed 1, expected 50 --> |
+| Seismic Toss at level 32 breaks the 32 HP substitute. | The second strike removes 32 HP. | The second strike removes 1 HP. | [8d20fd09][game-8d20fd09] <!-- test hits::substitute::seismic_toss_uses_its_level_after_an_exact_break --> <!-- observed 1, expected 32 --> |
+| Seismic Toss at level 33 breaks the 32 HP substitute. | The second strike removes 33 HP. | The second strike removes 1 HP. | [8d20fd09][game-8d20fd09] <!-- test hits::substitute::seismic_toss_uses_its_level_one_above_the_break --> <!-- observed 1, expected 33 --> |
+| The player uses Night Shade at level 50. | The second strike removes 50 HP. | The second strike removes 1 HP. | [8d20fd09][game-8d20fd09] <!-- test hits::substitute::night_shade_uses_its_level_after_a_break --> <!-- observed 1, expected 50 --> |
+| The opponent uses Night Shade at level 50. | The second strike removes 50 HP. | The second strike removes 1 HP. | [8d20fd09][game-8d20fd09] <!-- test hits::substitute::opponent_night_shade_uses_its_level_after_a_break --> <!-- observed 1, expected 50 --> |
+| The player uses Super Fang. Eevee has 98 HP. | The second strike removes 49 HP. | The second strike removes 1 HP. | [8d20fd09][game-8d20fd09] <!-- test hits::substitute::player_super_fang_halves_hp_after_the_break --> <!-- observed 1, expected 49 --> |
+| The opponent uses Super Fang. Eevee has 98 HP. | The second strike removes 49 HP. | The second strike removes 1 HP. | [8d20fd09][game-8d20fd09] <!-- test hits::substitute::opponent_super_fang_halves_hp_after_the_break --> <!-- observed 1, expected 49 --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| Eevee has no substitute. Kangaskhan uses Seismic Toss at level 32, 33, or 50. | The second strike removes 32, 33, or 50 HP, respectively. |
+| Mew has no substitute. Kangaskhan uses Night Shade at level 50. | The second strike removes 50 HP. |
+| Super Fang hits Eevee at 130 HP without a substitute. | The first strike removes 65 HP. The second strike removes 32 HP. |
+| Dragon Rage breaks the substitute. | The second strike removes 40 HP. |
+| Kangaskhan has Early Bird and uses Seismic Toss. | One strike breaks the substitute. Eevee loses no HP. |
+
+In a separate build, the game kept the level calculation after a break.
+All six level damage checks passed.
+The missing strike on an intact substitute still failed.
+
+## Parental Bond and an intact substitute
+
+The [tests](../tests/battles/hits/substitute.rs) use Kangaskhan against Eevee.
+[Parental Bond](https://bulbapedia.bulbagarden.net/wiki/Parental_Bond_(Ability)#Effect) must give the move two strikes.
+The [post-hit routine](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L3256-L3268) returns if a substitute remains.
+The game does not reach the [second strike check](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L3406-L3428).
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Seismic Toss at level 31 hits the 32 HP substitute. | Two strikes break the substitute. Eevee keeps 98 HP. | One strike leaves the substitute at 1 HP. | [8d20fd09][game-8d20fd09] <!-- test hits::substitute::one_point_short_of_a_break_keeps_the_second_toss_on_the_substitute --> <!-- observed 1, expected 2 --> |
+| The player uses Tackle at level 15. | Two strikes hit the substitute. | One strike hits the substitute. | [8d20fd09][game-8d20fd09] <!-- test hits::substitute::player_tackle_hits_an_intact_substitute_twice --> <!-- observed 1, expected 2 --> |
+| The opponent uses Tackle at level 15. | Two strikes hit the substitute. | One strike hits the substitute. | [8d20fd09][game-8d20fd09] <!-- test hits::substitute::opponent_tackle_hits_an_intact_substitute_twice --> <!-- observed 1, expected 2 --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| The player or opponent uses Tackle without a substitute. | Tackle hits twice. |
+| Double Kick breaks the substitute with the first strike. | The second strike removes HP from Eevee. |
+
+A separate build continued to the Parental Bond check after a hit on a substitute.
+It also kept the damage calculation for level damage and Super Fang after a break.
+All 37 substitute checks and three Parental Bond count checks passed in that build.
+
+## Berserk after the last hit
+
+[Berserk](https://bulbapedia.bulbagarden.net/wiki/Berserk_(Ability)) uses the final HP after all hits and Berry effects of a multistrike move.
+In these [tests](../tests/battles/hits/recovery.rs), half of the maximum HP of Galarian Moltres is 82 HP after rounding.
+The Berry restores HP above this limit on the last hit.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Double Kick and Oran Berry, 76 to 86 HP | No change to Sp. Atk. | +1 stage | [8d20fd09][game-8d20fd09] <!-- test hits::recovery::double_kick_uses_hp_after_the_last_oran_berry --> <!-- observed 1, expected 0 --> |
+| Double Kick and Sitrus Berry, 76 to 117 HP | No change to Sp. Atk. | +1 stage | [8d20fd09][game-8d20fd09] <!-- test hits::recovery::double_kick_uses_hp_after_the_last_sitrus_berry --> <!-- observed 1, expected 0 --> |
+| Parental Bond, Dragon Rage, and Sitrus Berry, 82 to 123 HP | No change to Sp. Atk. | +1 stage | [8d20fd09][game-8d20fd09] <!-- test hits::recovery::sitrus_berry_on_hit_two_can_prevent_berserk --> <!-- observed 1, expected 0 --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| Double Kick without a Berry | Moltres has 76 HP. Sp. Atk increases by one stage. |
+| Sitrus Berry after the first kick | Moltres has 111 HP after both kicks. Sp. Atk does not change. |
+| Sitrus Berry after Tackle | The single hit activates Berserk. Moltres has 112 HP after the Berry. |
+| Sitrus Berry after the first hit of Dragon Rage | At 82 final HP, Sp. Atk increases once. At 83 final HP, it does not change. |
+
+[The HP check](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/core.asm#L1780-L1820) occurs before the game uses the Berry.
+[The last hit](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/abilities.asm#L569-L586) uses the result of that check.
+All 34 item tests in this group passed in a separate build with a final HP check.
+
+## Effects after substitute damage
+
+The [contact tests](../tests/battles/hits/contact.rs) and [item tests](../tests/battles/hits/shield.rs) use Seismic Toss or Night Shade.
+The holder loses no HP when the substitute breaks.
+The attack makes no [contact](https://bulbapedia.bulbagarden.net/wiki/Contact) with the holder.
+An [Air Balloon](https://bulbapedia.bulbagarden.net/wiki/Air_Balloon) must pop even if the substitute stays in place.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Seismic Toss breaks the substitute in front of Iron Barbs. | Mew loses 0 HP. | Mew loses 21 HP. | [8d20fd09][game-8d20fd09] <!-- test hits::contact::a_broken_substitute_prevents_iron_barbs --> <!-- observed 21, expected 0 --> |
+| Seismic Toss breaks the substitute in front of Rocky Helmet. | Mew loses 0 HP. | Mew loses 29 HP. | [8d20fd09][game-8d20fd09] <!-- test hits::contact::a_broken_substitute_prevents_rocky_helmet --> <!-- observed 29, expected 0 --> |
+| Seismic Toss and Tangling Hair | No change to the Speed of Mew. | −1 stage | [8d20fd09][game-8d20fd09] <!-- test hits::shield::tangling_hair_stays_inactive_with_a_broken_substitute --> <!-- observed -1, expected 0 --> |
+| Night Shade and Rattled | No change to the Speed of Magikarp. | +1 stage | [8d20fd09][game-8d20fd09] <!-- test hits::shield::rattled_stays_inactive_with_a_broken_substitute --> <!-- observed 1, expected 0 --> |
+| Seismic Toss and Jaboca Berry | Mew loses 0 HP. | Mew loses 21 HP. | [8d20fd09][game-8d20fd09] <!-- test hits::shield::jaboca_stays_inactive_with_a_broken_substitute --> <!-- observed 21, expected 0 --> |
+| Night Shade and Rowap Berry | Mew loses 0 HP. | Mew loses 21 HP. | [8d20fd09][game-8d20fd09] <!-- test hits::shield::rowap_stays_inactive_with_a_broken_substitute --> <!-- observed 21, expected 0 --> |
+| Seismic Toss leaves 12 HP on the substitute. | The Air Balloon pops. | Eevee keeps the Air Balloon. | [8d20fd09][game-8d20fd09] <!-- test hits::shield::air_balloon_pops_with_an_intact_substitute --> <!-- observed AIR_BALLOON, expected NO_ITEM --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| A substitute stays in place after the hit. | Both Speed values stay the same. Mew loses no HP. The two Berries stay with their holders. |
+| The same attacks hit the holders directly. | All six effects activate. Each Berry is consumed. |
+| Seismic Toss breaks the substitute in front of Eevee. | The Air Balloon pops. |
+| Earthquake misses the target with the Air Balloon. | The Air Balloon stays in place. |
+
+[The game](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L3256-L3293) checks for a substitute after damage.
+In a separate build, the game used the target of each hit and kept the Air Balloon check.
+All 56 tests in the two files passed in that build.
 
 ## Leech Seed
 

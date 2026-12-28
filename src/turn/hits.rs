@@ -1,0 +1,121 @@
+//! Record the direct damage from each strike while the game runs.
+use super::current_move;
+use crate::{Emulator, Move, Side, artifacts::Trace};
+use anyhow::{Context, Result, bail, ensure};
+
+/// The effect that prevented the target from fainting.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Survival {
+    Endure,
+    Sturdy,
+    FocusBand,
+    FocusSash,
+    Affection,
+}
+
+/// One strike in the order of execution. Recoil and residual damage have no entry.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Hit {
+    pub user: Side,
+    pub movement: Move,
+    pub target: Side,
+    pub target_slot: u8,
+    pub critical: bool,
+    pub survival: Option<Survival>,
+    pub hit_substitute: bool,
+    pub hp_before: u16,
+    /// HP immediately after damage and before a healing item can activate.
+    pub hp_after: u16,
+    /// HP at the end of the damage routine. A berry can increase this value.
+    pub hp_after_items: u16,
+    pub substitute_before: u16,
+    pub substitute_after: u16,
+}
+
+impl Hit {
+    /// HP that the target lost to this strike.
+    pub fn damage(&self) -> u16 {
+        self.hp_before.saturating_sub(self.hp_after)
+    }
+
+    /// HP that the substitute lost to this strike.
+    pub fn substitute_damage(&self) -> u16 {
+        self.substitute_before.saturating_sub(self.substitute_after)
+    }
+}
+
+#[derive(Default)]
+pub(super) struct Hits {
+    active: Option<Hit>,
+    complete: Vec<Hit>,
+}
+
+impl Hits {
+    pub(super) fn begin(&mut self, emu: &Emulator) -> Result<()> {
+        ensure!(self.active.is_none(), "overlapping calls to TakeDamage");
+        let (user, movement) = current_move(emu)?;
+        let target = user.other();
+        let (mon, prefix, _) = target.names();
+        let hp = emu.word(&format!("{mon}HP"))?;
+        let sub = crate::state::substitute_hp(emu, prefix)?;
+        let state = emu.byte("wMoveHitState")?;
+        // BattleCommand_applydamage puts the survival code in B before the call.
+        let survival = match emu.gb.inspect().cpu().b {
+            0 => None,
+            1 => Some(Survival::Endure),
+            2 => Some(Survival::Sturdy),
+            3 => Some(Survival::FocusBand),
+            4 => Some(Survival::FocusSash),
+            5 => Some(Survival::Affection),
+            code => bail!("unknown survival code {code}"),
+        };
+        self.active = Some(Hit {
+            user,
+            movement,
+            target,
+            target_slot: target.slot(emu)?,
+            critical: state & 1 != 0,
+            hit_substitute: state & 2 != 0,
+            survival,
+            hp_before: hp,
+            hp_after: hp,
+            hp_after_items: hp,
+            substitute_before: sub,
+            substitute_after: sub,
+        });
+        Ok(())
+    }
+
+    pub(super) fn hp_bar(&mut self, emu: &Emulator) -> Result<()> {
+        if let Some(hit) = &mut self.active
+            && emu
+                .caller_in("_SubtractHP", "_SubtractHP.do_subtract")?
+                .is_some()
+            && emu.byte("hBattleTurn")? == hit.target as u8
+        {
+            let (mon, _, _) = hit.target.names();
+            hit.hp_after = emu.word(&format!("{mon}HP"))?;
+        }
+        Ok(())
+    }
+
+    pub(super) fn end(&mut self, emu: &Emulator, trace: &mut Trace) -> Result<()> {
+        let mut hit = self.active.take().context("missing start of TakeDamage")?;
+        let (mon, prefix, _) = hit.target.names();
+        hit.hp_after_items = emu.word(&format!("{mon}HP"))?;
+        hit.substitute_after = crate::state::substitute_hp(emu, prefix)?;
+        self.complete.push(hit);
+        trace.log.push_str(&format!(
+            "Hit {}: {:?} {:?} -> {:?} slot {}, HP {} -> {}, after items {}, substitute {} -> {}, critical {}, survival {:?}\n",
+            self.complete.len(),hit.user,hit.movement,hit.target,hit.target_slot,
+            hit.hp_before,hit.hp_after,hit.hp_after_items,hit.substitute_before,hit.substitute_after,hit.critical,hit.survival
+        ));
+        trace.checkpoint(emu, "hit.png");
+        Ok(())
+    }
+
+    pub(super) fn finish(self) -> Result<Vec<Hit>> {
+        ensure!(self.active.is_none(), "turn ended during a hit");
+        Ok(self.complete)
+    }
+}

@@ -114,6 +114,37 @@ The [standard formula](https://bulbapedia.bulbagarden.net/wiki/Return_(move)) us
 [Hidden Power](../tests/battles/moves/hidden_power.rs) has 70 power for both sets of DVs.
 The [game change log](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/CHANGELOG.md) also permits the Fairy type.
 
+### Protection and survival
+
+[Protect](https://bulbapedia.bulbagarden.net/wiki/Protect_(move)) stops most moves that target the user.
+[Endure](https://bulbapedia.bulbagarden.net/wiki/Endure_(move)) lets the user survive a direct hit with 1 HP.
+[The tests](../tests/battles/protection/) compare these effects on the same moves.
+They also check effects on the field, forced switches, and damage at the end of the turn.
+
+Both moves use the same counter for consecutive successes.
+The [sequence tests](../tests/battles/protection/chain.rs) check each roll and the maximum number of checks.
+A failed attempt, a switch, or a different action starts a new sequence.
+The [survival tests](../tests/battles/protection/survival.rs) check the HP, message, and item after a lethal hit.
+See the separate results for [Sturdy](regressions.md#sturdy-and-focus-items) and [Roar](regressions.md#roar-and-protect).
+
+### More than one hit
+
+The [hit tests](../tests/battles/hits/) check each strike separately.
+A loss of 0 HP can indicate a hit on a substitute or an effect that prevents a knockout.
+A miss gives no hit record.
+
+| Test | Rule | Reference |
+| --- | --- | --- |
+| [Strike count](../tests/battles/hits/counts.rs) | Fixed counts stay the same. Skill Link and Loaded Dice can change variable counts. | [Multistrike moves](https://bulbapedia.bulbagarden.net/wiki/Multistrike_move), [Loaded Dice](https://bulbapedia.bulbagarden.net/wiki/Loaded_Dice) |
+| [Critical hits](../tests/battles/hits/critical.rs) | Each strike can give a different result. | [Critical hits](https://bulbapedia.bulbagarden.net/wiki/Multistrike_move#Effect) |
+| [Survival](../tests/battles/hits/survival.rs) | Endure can save the target again. A Focus Sash can save it once. | [Endure](https://bulbapedia.bulbagarden.net/wiki/Endure_(move)), [Focus Sash](https://bulbapedia.bulbagarden.net/wiki/Focus_Sash) |
+| [Status](../tests/battles/hits/ailments.rs) | Sleep from Effect Spore stops the next strike unless the user wakes up immediately. | [Game change log](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/CHANGELOG.md#L140) |
+| [Contact](../tests/battles/hits/contact.rs) | Each strike that makes contact can cause damage to the user. | [Contact](https://bulbapedia.bulbagarden.net/wiki/Contact), [contact exceptions](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/data/moves/abnormal_contact_moves.asm) |
+| [Stat changes](../tests/battles/hits/reaction.rs) | Each applicable hit can change a stat. | [Rattled](https://bulbapedia.bulbagarden.net/wiki/Rattled_(Ability)), [Weak Armor](https://bulbapedia.bulbagarden.net/wiki/Weak_Armor_(Ability)) |
+| [Items](../tests/battles/hits/recovery.rs) | Life Orb costs HP once. Shell Bell uses the total damage. | [Life Orb](https://bulbapedia.bulbagarden.net/wiki/Life_Orb), [Shell Bell](https://bulbapedia.bulbagarden.net/wiki/Shell_Bell) |
+| [Substitute](../tests/battles/hits/substitute.rs) | The next strike can hit the holder after a substitute breaks. | [Parental Bond](https://bulbapedia.bulbagarden.net/wiki/Parental_Bond_(Ability)), [game change log](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/CHANGELOG.md#L135) |
+| [Effects on the holder](../tests/battles/hits/shield.rs) | A hit on the substitute can destroy an Air Balloon without a hit on the holder. | [Air Balloon](https://bulbapedia.bulbagarden.net/wiki/Air_Balloon), [substitute damage](https://github.com/smogon/pokemon-showdown/blob/master/data/moves.ts#L18315-L18346) |
+
 ### Secondary effects
 
 Use the [Polished Crystal move list](https://www.polisheddex.app/moves) and the [standard move list](https://pokemondb.net/move/all) to compare the effects.

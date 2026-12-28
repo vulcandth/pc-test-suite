@@ -1,7 +1,7 @@
 //! Read the final accuracy comparison from the running game.
 use super::Choices;
 use crate::{Emulator, Move, Side, artifacts::Trace};
-use anyhow::{Context, Result, ensure};
+use anyhow::{Result, ensure};
 
 /// A move that always hits can skip the accuracy check.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -33,14 +33,7 @@ impl AccuracyCheck {
         };
         // The move routine compares the result of BattleRandomRange with register B.
         let limit = emu.gb.inspect().cpu().b;
-        let user = if emu.byte("hBattleTurn")? == 0 {
-            Side::Player
-        } else {
-            Side::Opponent
-        };
-        let (_, prefix, _) = user.names();
-        let movement = Move::from_id(emu.byte(&format!("{prefix}MoveStructAnimation"))?)
-            .context("invalid move for the accuracy check")?;
+        let (user, movement) = super::current_move(emu)?;
         let random = emu.breakpoint("BattleRandom")?;
         let crash = emu.breakpoint("Crash")?;
         let mut selected = choices.accuracy[user as usize].pop_front();

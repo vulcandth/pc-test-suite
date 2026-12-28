@@ -10,6 +10,14 @@ pub enum Side {
 }
 
 impl Side {
+    /// Get the other side of the battle.
+    pub const fn other(self) -> Self {
+        match self {
+            Self::Player => Self::Opponent,
+            Self::Opponent => Self::Player,
+        }
+    }
+
     pub(crate) fn names(self) -> (&'static str, &'static str, &'static str) {
         match self {
             Self::Player => ("wBattleMon", "wPlayer", "wParty"),
@@ -127,6 +135,15 @@ impl Member {
     }
 }
 
+// The game clears the substitute flag when the substitute breaks.
+// Its HP field can still contain the value from before the last hit.
+pub(crate) fn substitute_hp(emu: &Emulator, prefix: &str) -> Result<u16> {
+    if emu.byte(&format!("{prefix}SubStatus4"))? & 0x10 == 0 {
+        return Ok(0);
+    }
+    emu.word(&format!("{prefix}SubstituteHP"))
+}
+
 /// This record contains the active member and the field data for that side.
 /// Use `battle.player().hp` to read the hit points directly.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -147,6 +164,8 @@ pub struct Active {
     pub confusion_turns: u8,
     pub encore_turns: u8,
     pub disable_turns: u8,
+    /// Consecutive uses of Protect or Endure. The game stores a maximum of six.
+    pub protection_count: u8,
     pub perish_count: u8,
     pub wrap_turns: u8,
     pub turns_taken: u8,
@@ -193,6 +212,14 @@ impl Active {
     pub fn transformed(&self) -> bool {
         self.substatus[1] & 0x10 != 0
     }
+    /// True while Protect can stop the other action.
+    pub fn protected(&self) -> bool {
+        self.substatus[0] & (1 << 2) != 0
+    }
+    /// True while Endure can prevent a knockout from a direct hit.
+    pub fn enduring(&self) -> bool {
+        self.substatus[0] & (1 << 5) != 0
+    }
     pub fn attracted(&self) -> bool {
         self.substatus[0] & 0x80 != 0
     }
@@ -225,11 +252,12 @@ impl Active {
             light_screen: screens >> 4,
             safeguard: guards & 15,
             mist: guards >> 4,
-            substitute_hp: emu.word(&format!("{prefix}SubstituteHP"))?,
+            substitute_hp: substitute_hp(emu, prefix)?,
             toxic_count: byte("ToxicCount")?,
             confusion_turns: byte("ConfuseCount")?,
             encore_turns: byte("EncoreCount")? & 15,
             disable_turns: byte("DisableCount")? & 15,
+            protection_count: byte("ProtectCount")?,
             perish_count: byte("PerishCount")?,
             // Bit 3 gives the status of Binding Band when the move hit.
             wrap_turns: byte("WrapCount")? & 7,
