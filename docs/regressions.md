@@ -716,8 +716,10 @@ For other grounded types, it clears the layers before the [poison check](https:/
 | Koffing has Levitate. Gyarados has Moxie and uses Roar. | One layer remains. |
 | Ordinary Spikes and Toxic Spikes are present. | Bulbasaur loses one eighth of its HP without boots. It loses 0 HP with boots. |
 
-**Earlier game.** On [8d20fd09][game-8d20fd09], 24 of these 27 tests passed.
+**Earlier games.** On [8d20fd09][game-8d20fd09] and [d3ee73c3](https://github.com/Rangi42/polishedcrystal/commit/d3ee73c334fb24dc7733f87a998be1ebab8b4880), 24 of these 27 tests passed.
 Only the three checks for removal with Heavy Boots failed.
+On the next commit, [b6744ac4](https://github.com/Rangi42/polishedcrystal/commit/b6744ac49636413249c18bd546261e1b503e4f0c), all 27 tests failed.
+The results on that commit match the **Actual** column of the failure table.
 
 **Comparison build.** I changed only `ret z` to `ret nz` in the removal routine on a copy of [18e2f134][game-18e2f134].
 All 27 checks in this table passed.
@@ -747,8 +749,9 @@ A healthy Eevee does not show that Synchronize works.
 | Machop uses Toxic on Abra with Synchronize. | Machop gets bad poison. |
 | Machop uses Toxic on Abra with Magic Guard. | Machop stays healthy. |
 
-**Earlier game.** On [8d20fd09][game-8d20fd09], Abra got the expected status in all eight tests.
+**Earlier games.** On [8d20fd09][game-8d20fd09] and [d3ee73c3](https://github.com/Rangi42/polishedcrystal/commit/d3ee73c334fb24dc7733f87a998be1ebab8b4880), Abra got the expected status in all eight tests.
 In three tests, Synchronize also gave Eevee a status condition. The other five tests passed.
+On the next commit, [b6744ac4](https://github.com/Rangi42/polishedcrystal/commit/b6744ac49636413249c18bd546261e1b503e4f0c), all eight tests failed at the check for Abra.
 
 **Comparison build.** A copy of [18e2f134][game-18e2f134] with only the type check corrected gave Abra the expected status.
 All three checks with Magic Guard then passed.
@@ -827,9 +830,11 @@ The emulator reports a CPU fault.
 | Wrap with Cute Charm after turn 6 and turn 7. | The trap blocks both switches. |
 | Wrap with Cute Charm after turn 8. | The game shows the release message. Clefairy can switch. |
 
-**Earlier game.** The four tests with Protect or Endure completed turn 1 on [8d20fd09][game-8d20fd09].
-The initial Grip Claw counter was 7 on that build.
-The tests stopped at the counter check. The CPU did not stop.
+**Earlier games.** The initial Grip Claw counter was 7 on [8d20fd09][game-8d20fd09].
+For the next comparison, I used the [earlier tests](https://github.com/vulcandth/pc-test-suite/blob/db2da9d97877a6043e47b79c656a3b3c9948d0ab/tests/battles/end_turn/trapping.rs) for that counter.
+On [9df1a52c](https://github.com/Rangi42/polishedcrystal/commit/9df1a52c922edb275497112a6d34238ff164710b), Magic Guard prevented HP loss after Wrap and Fire Spin. The counter did not decrease.
+On the next commit, [f1db0a35](https://github.com/Rangi42/polishedcrystal/commit/f1db0a35d58175af6139f563190602a0624dd8cd), both HP checks and both counter checks stopped with a CPU fault at `ce19`.
+The four [tests with Protect or Endure](../tests/battles/protection/residual.rs) on the reference game stop before turn 2.
 
 **Comparison build.** A copy of [18e2f134][game-18e2f134] restored DE before the early return.
 The ten initial tests passed.
@@ -896,8 +901,12 @@ It must read bit 3 of the binding counter.
 | Check the duration for each of the three moves. | The trap causes damage on four or five turns. Grip Claw gives seven turns. |
 | Check the next turn after the last damage. | The game releases the target and removes 0 HP. |
 
-**Earlier game.** All 11 Binding Band tests passed on [8d20fd09][game-8d20fd09].
-These tests include the eight checks at 208 HP and 216 HP.
+**Earlier games.** All 11 Binding Band tests passed on [8d20fd09][game-8d20fd09] and [9df1a52c](https://github.com/Rangi42/polishedcrystal/commit/9df1a52c922edb275497112a6d34238ff164710b).
+On the next commit, [f1db0a35](https://github.com/Rangi42/polishedcrystal/commit/f1db0a35d58175af6139f563190602a0624dd8cd), five of these tests failed.
+With the band on the attacker, Snorlax at 208 HP lost 29 HP. The expected loss was 39 HP.
+Without the band on the attacker, Snorlax at 216 HP lost 39 HP. The expected loss was 29 HP.
+Both differences occurred on each side of the battle.
+The fifth failure was the check for one sixth of the maximum HP with Wrap.
 
 **Comparison build.** A separate copy of [18e2f134][game-18e2f134] restored HL after the damage check.
 It also restored DE for the [Magic Guard return](#magic-guard-and-binding-moves).
@@ -988,7 +997,10 @@ The [move routine](https://github.com/Rangi42/polishedcrystal/blob/18e2f134134f5
 | The target uses Splash or Protect without Suction Cups. | Magikarp enters from slot 2. |
 | The target has Suction Cups. | The target stays in battle with or without Protect. |
 
-**Earlier game.** All eight tests in this table passed on [8d20fd09][game-8d20fd09].
+**Earlier games.** All eight No Guard tests in this table passed on [8d20fd09][game-8d20fd09] and [5ea56a42](https://github.com/Rangi42/polishedcrystal/commit/5ea56a421caaef2ec3cc0aeb96d1050f1aaad0c8).
+On the next commit, [0836b538](https://github.com/Rangi42/polishedcrystal/commit/0836b538362a33a7cd089a6a2624bcb4fb1871af), all eight tests failed.
+Both tests for Roar against Protect failed before this change. Both passed after it.
+The other 28 controls passed on both consecutive commits.
 
 **Comparison build.** I added a No Guard check for hidden targets to Roar on a copy of [18e2f134][game-18e2f134].
 All 38 checks for Roar, No Guard, Soundproof, and Suction Cups in that run passed.

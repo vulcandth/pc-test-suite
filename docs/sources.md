@@ -1,6 +1,6 @@
 # Sources for the battle tests
 
-This index contains 1636 links to 1243 pages or files.
+This index contains 1643 links to 1250 pages or files.
 Each link appears once. Two sections of the same page can have different links.
 The second column links to the rule or result that uses the source.
 
@@ -14,10 +14,10 @@ Use `cargo coverage --write` to update the index.
 
 - [Bulbapedia](#bulbapedia) (280)
 - [Cartridge tests](#cartridge-tests) (52)
-- [Game code and revisions](#game-code-and-revisions) (315)
+- [Game code and revisions](#game-code-and-revisions) (321)
 - [Issues and proposed changes](#issues-and-proposed-changes) (3)
 - [Japanese Pokémon Wiki](#japanese-pokémon-wiki) (727)
-- [Other references](#other-references) (21)
+- [Other references](#other-references) (22)
 - [Pokémon Database](#pokémon-database) (101)
 - [Pokémon Showdown and the simulator](#pokémon-showdown-and-the-simulator) (34)
 - [Polished Crystal documentation](#polished-crystal-documentation) (50)
@@ -370,6 +370,9 @@ Use `cargo coverage --write` to update the index.
 
 | Source | Test or rule |
 | --- | --- |
+| [0836b538](https://github.com/Rangi42/polishedcrystal/commit/0836b538362a33a7cd089a6a2624bcb4fb1871af) | [Roar with No Guard](regressions.md#roar-with-no-guard) |
+| [5ea56a42](https://github.com/Rangi42/polishedcrystal/commit/5ea56a421caaef2ec3cc0aeb96d1050f1aaad0c8) | [Roar with No Guard](regressions.md#roar-with-no-guard) |
+| [9df1a52c](https://github.com/Rangi42/polishedcrystal/commit/9df1a52c922edb275497112a6d34238ff164710b) | [Binding damage](regressions.md#binding-damage), [Magic Guard and binding moves](regressions.md#magic-guard-and-binding-moves) |
 | [`constants/battle_constants.asm#L151-L155`](https://github.com/Rangi42/polishedcrystal/blob/18e2f134134f5fa2702c53451e94231fd1ee0b64/constants/battle_constants.asm#L151-L155) | [Special wild battles](mechanics.md#special-wild-battles) |
 | [`constants/battle_constants.asm#L360-L376`](https://github.com/Rangi42/polishedcrystal/blob/18e2f134134f5fa2702c53451e94231fd1ee0b64/constants/battle_constants.asm#L360-L376) | [Transfers and results](mechanics.md#transfers-and-results) |
 | [`constants/item_data_constants.asm#L43-L46`](https://github.com/Rangi42/polishedcrystal/blob/18e2f134134f5fa2702c53451e94231fd1ee0b64/constants/item_data_constants.asm#L43-L46) | [Wild items and the bag](mechanics.md#wild-items-and-the-bag) |
@@ -667,9 +670,12 @@ Use `cargo coverage --write` to update the index.
 | [`home/pokemon.asm#L240-L284`](https://github.com/Rangi42/polishedcrystal/blob/18e2f134134f5fa2702c53451e94231fd1ee0b64/home/pokemon.asm#L240-L284) | [Trainer switch choices](regressions.md#trainer-switch-choices) |
 | [`home/serial.asm#L92-L142`](https://github.com/Rangi42/polishedcrystal/blob/18e2f134134f5fa2702c53451e94231fd1ee0b64/home/serial.asm#L92-L142) | [Transfers and results](mechanics.md#transfers-and-results) |
 | [`maps/MurkySwamp.asm#L193-L211`](https://github.com/Rangi42/polishedcrystal/blob/18e2f134134f5fa2702c53451e94231fd1ee0b64/maps/MurkySwamp.asm#L193-L211) | [Locations](mechanics.md#locations) |
+| [b6744ac4](https://github.com/Rangi42/polishedcrystal/commit/b6744ac49636413249c18bd546261e1b503e4f0c) | [Synchronize and Toxic Spikes](regressions.md#synchronize-and-toxic-spikes), [Toxic Spikes and grounded members](regressions.md#toxic-spikes-and-grounded-members) |
 | [Bloodmoon change](https://github.com/Rangi42/polishedcrystal/commit/9b866797162391a0f8366a1a1ada2e3f0ab3e792) | [Locations](mechanics.md#locations) |
 | [changed Future Sight in 2019](https://github.com/Rangi42/polishedcrystal/commit/7232b17af22ece16e1a15e246cc802670321a08b) | [Moxie after Future Sight](regressions.md#moxie-after-future-sight) |
+| [d3ee73c3](https://github.com/Rangi42/polishedcrystal/commit/d3ee73c334fb24dc7733f87a998be1ebab8b4880) | [Synchronize and Toxic Spikes](regressions.md#synchronize-and-toxic-spikes), [Toxic Spikes and grounded members](regressions.md#toxic-spikes-and-grounded-members) |
 | [earlier change](https://github.com/Rangi42/polishedcrystal/commit/008f33b501c7785562061ab684fe90dd5308dfa0) | [HP and stat calculations](passing-audit.md#hp-and-stat-calculations) |
+| [f1db0a35](https://github.com/Rangi42/polishedcrystal/commit/f1db0a35d58175af6139f563190602a0624dd8cd) | [Binding damage](regressions.md#binding-damage), [Magic Guard and binding moves](regressions.md#magic-guard-and-binding-moves) |
 | [game 18e2f134](https://github.com/Rangi42/polishedcrystal/commit/18e2f134134f5fa2702c53451e94231fd1ee0b64) | [Known difference in the reference game](mechanics.md#known-difference-in-the-reference-game), [Moves and abilities that copy a target](mechanics.md#moves-and-abilities-that-copy-a-target), [Separate regression tests](regressions.md#separate-regression-tests) |
 | [game change](https://github.com/Rangi42/polishedcrystal/commit/56541fcd15647594b03df85b5b69afde5a025d43) | [Pay Day](mechanics.md#pay-day) |
 | [game change](https://github.com/Rangi42/polishedcrystal/commit/d8e0747cd9a32d09cf0d4f099eeb37ff5ea9054e) | [Pay Day against a substitute](regressions.md#pay-day-against-a-substitute) |
@@ -1449,6 +1455,7 @@ Use `cargo coverage --write` to update the index.
 | [`src/party.c#L128-L138`](https://github.com/pret/pokeplatinum/blob/458f65910f3e7a7dc0b3aca3b28c2086ca1b5b96/src/party.c#L128-L138) | [Party order](mechanics.md#party-order) |
 | [`src/pokemon.c#L3676-L3682`](https://github.com/pret/pokeplatinum/blob/458f65910f3e7a7dc0b3aca3b28c2086ca1b5b96/src/pokemon.c#L3676-L3682) | [Party order](mechanics.md#party-order) |
 | [`src/pokemon.c#L811-L829`](https://github.com/pret/pokeplatinum/blob/458f65910f3e7a7dc0b3aca3b28c2086ca1b5b96/src/pokemon.c#L811-L829) | [Party order](mechanics.md#party-order) |
+| [`tests/battles/end_turn/trapping.rs`](https://github.com/vulcandth/pc-test-suite/blob/db2da9d97877a6043e47b79c656a3b3c9948d0ab/tests/battles/end_turn/trapping.rs) | [Magic Guard and binding moves](regressions.md#magic-guard-and-binding-moves) |
 | [www.dragonflycave.com – capture formula](https://www.dragonflycave.com/mechanics/gen-vi-vii-capturing) | [Capture rates](mechanics.md#capture-rates) |
 | [www.psypokes.com – Wrap](https://www.psypokes.com/dex/techdex/035) | [Effects at the end of the turn](mechanics.md#effects-at-the-end-of-the-turn) |
 
