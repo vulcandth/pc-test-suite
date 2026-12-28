@@ -57,7 +57,7 @@ pub enum Forecast {
     Thunderstorm,
 }
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct Rules {
     pub format: BattleFormat,
     pub map: Option<crate::Map>,

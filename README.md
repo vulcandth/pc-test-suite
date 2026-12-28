@@ -157,6 +157,29 @@ Select **Run workflow**. Select the branch and start the run.
 The baseline job runs the usual tests and reports the separate results.
 The other game job checks all evolution tests against [the proposed correction](https://github.com/Rangi42/polishedcrystal/pull/1785).
 
+## Decrease the test time
+
+Use a test name or a module name to select the tests for a change.
+For example, use `cargo battle stages::damage::` to check the effect of stat stages on damage.
+For a long run, use `cargo battle --release`. The first build can take more time.
+
+The software skips the title screen and disables the battle animations.
+The game executes the entry effects before the first decision.
+The test process keeps up to 32 recent battle openings in memory.
+It can use an opening again if both teams, the seed, the options, the Bag, and the entry choices are the same.
+The opening includes the machine state, messages, and display images.
+Each test uses a separate emulator. The test applies initial stat stages after the opening.
+A call to `BattleBuilder::rom` always starts the game again.
+
+Set `PC_OPENING_CACHE` to `0` to start the game again for each battle.
+Remove the variable to enable the cache.
+Use `cargo battle diagnostics::openings::` to check the results with fresh and repeated openings.
+
+The emulator can also process several clock cycles together when the CPU waits for the display.
+It still runs each instruction and completes each frame.
+Set `PC_BATCH_HALT` to `0` to disable this function.
+Use `cargo battle diagnostics::waits::` to compare the frames with the usual emulator steps.
+
 ## Write a battle test
 
 1. Select a file in [tests/battles](tests/battles).

@@ -85,6 +85,7 @@ fn safe_name(name: &str) -> String {
         .collect()
 }
 
+#[derive(Clone)]
 pub(crate) struct Trace {
     pub log: String,
     // The test software makes PNG files only after a failure.

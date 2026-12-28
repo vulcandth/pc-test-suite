@@ -7,6 +7,9 @@ use std::{
     time::SystemTime,
 };
 
+mod openings;
+mod waits;
+
 fn scratch() -> PathBuf {
     let stamp = SystemTime::now()
         .duration_since(SystemTime::UNIX_EPOCH)

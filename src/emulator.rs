@@ -8,6 +8,8 @@ use vibe_emu_core::{
     gameboy::{BankMatch, Breakpoint, FrameSource, RunStop},
 };
 
+mod idle;
+
 pub(crate) const FRAME: u64 = 70_224;
 // Stop before the CPU executes an instruction at the return address.
 pub(crate) const RETURN: Breakpoint = Breakpoint {
@@ -115,13 +117,31 @@ impl Emulator {
         &mut self,
         points: &[Breakpoint],
         deadline: u64,
-        mut completed: impl FnMut(&Self),
+        mut completed: impl FnMut(&mut Self),
     ) -> Result<Breakpoint> {
+        let halt = idle::breakpoint(self, points);
+        let mut watched = Vec::new();
+        let points = if let Some(wait) = halt {
+            watched.reserve(points.len() + 1);
+            watched.extend_from_slice(points);
+            watched.push(wait);
+            &watched
+        } else {
+            points
+        };
         loop {
             let left = deadline.saturating_sub(self.gb.elapsed_dots());
             ensure!(left > 0, "emulation timed out at {}", self.location());
             let result = self.gb.run_until(left, points);
             match result.stop {
+                RunStop::Breakpoint(hit) if Some(hit) == halt => {
+                    let step = self.gb.step();
+                    ensure!(step.hit.is_none(), "watchpoint on HALT: {:?}", step.hit);
+                    if step.frames != 0 {
+                        completed(self);
+                    }
+                    idle::wait(self, deadline)?;
+                }
                 RunStop::Breakpoint(hit) => return Ok(hit),
                 RunStop::Frame if result.dots > 0 => completed(self),
                 RunStop::Budget | RunStop::Serial if result.dots > 0 => {}
@@ -132,11 +152,21 @@ impl Emulator {
 
     /// Stop before the instruction at the breakpoint. The frame limit prevents an indefinite wait.
     pub fn run_to(&mut self, name: &str, frame_budget: u32) -> Result<()> {
+        self.run_to_with_frames(name, frame_budget, |_| {})
+    }
+
+    /// Stop at a symbol. Use the callback to check each LCD frame or set the next input.
+    pub fn run_to_with_frames(
+        &mut self,
+        name: &str,
+        frame_budget: u32,
+        completed: impl FnMut(&mut Self),
+    ) -> Result<()> {
         let target = self.breakpoint(name)?;
         let crash = self.breakpoint("Crash")?;
         let deadline = self.gb.elapsed_dots() + FRAME * u64::from(frame_budget);
         let hit = self
-            .until(&[target, crash], deadline)
+            .until_with_frames(&[target, crash], deadline, completed)
             .with_context(|| format!("waiting for {name}"))?;
         ensure!(
             hit == target,

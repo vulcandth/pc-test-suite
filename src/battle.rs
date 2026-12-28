@@ -324,6 +324,7 @@ impl BattleBuilder {
         }
         ensure!(self.seed != 0, "use a nonzero game RNG seed");
         ensure!(self.frame_budget > 0, "frame budget must be positive");
+        let configured_rom = self.rom.is_none();
         let rom = match self.rom {
             Some(r) => r,
             None => Rom::configured()?,
@@ -341,21 +342,22 @@ impl BattleBuilder {
             "Bag: {:?}\nCollection: {:?}\nContest entry: {:?}\n",
             self.bag, self.collection, self.entry
         ));
-        let state = setup::initialize(
+        let state = setup::start(
             &mut emu,
-            &self.teams,
             setup::Settings {
+                teams: self.teams,
                 seed: self.seed,
                 rules: self.rules,
                 time: self.time,
                 style: self.style,
                 encounter: self.encounter,
-                bag: &self.bag,
-                collection: &self.collection,
-                entry: self.entry.as_ref(),
+                bag: self.bag,
+                collection: self.collection,
+                entry: self.entry,
                 opening: self.opening,
             },
             &mut trace,
+            configured_rom,
         )
         .and_then(|()| {
             for &(side, stat, value) in &self.stages {

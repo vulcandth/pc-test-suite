@@ -45,7 +45,7 @@ impl Status {
 }
 
 /// Each party member can have moves that the species cannot usually learn.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 #[must_use]
 pub struct Mon {
     pub(crate) species: Species,
@@ -255,7 +255,7 @@ impl Mon {
 }
 
 /// Use one member, an array, or a vector to specify a team.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Team(pub(crate) Vec<Mon>);
 
 impl From<Mon> for Team {

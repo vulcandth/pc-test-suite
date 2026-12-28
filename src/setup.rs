@@ -52,35 +52,41 @@ pub enum WildLocation {
     Surf,
 }
 
-pub(crate) struct Settings<'a> {
+mod cache;
+pub(crate) use cache::start;
+
+// This value includes all inputs up to the first decision in the battle.
+#[derive(PartialEq, Eq)]
+pub(crate) struct Settings {
+    pub teams: [Team; 2],
     pub seed: u32,
     pub rules: crate::rules::Rules,
     pub time: TimeOfDay,
     pub style: crate::BattleStyle,
     pub encounter: Encounter,
-    pub bag: &'a [(crate::Item, u8)],
-    pub collection: &'a crate::capture::Collection,
-    pub entry: Option<&'a Mon>,
+    pub bag: Vec<(crate::Item, u8)>,
+    pub collection: crate::capture::Collection,
+    pub entry: Option<Mon>,
     pub opening: [std::collections::VecDeque<u8>; 2],
 }
 
-pub(crate) fn initialize(
+fn initialize(
     emu: &mut Emulator,
-    teams: &[Team; 2],
-    settings: Settings<'_>,
+    settings: &Settings,
     trace: &mut crate::artifacts::Trace,
 ) -> Result<()> {
     let Settings {
+        ref teams,
         seed,
         rules,
         time,
         style,
         encounter,
-        bag,
-        collection,
-        entry,
-        opening,
-    } = settings;
+        ref bag,
+        ref collection,
+        ref entry,
+        ref opening,
+    } = *settings;
     // The game initializes the hardware and the stack before the title sequence.
     emu.run_to("CrystalIntroSequence", 600)?;
     emu.set("wOptions1", 0x0f)?; // instant text, A/B autoscroll, battle scene off
@@ -211,7 +217,7 @@ pub(crate) fn initialize(
     let player = emu.breakpoint("GetPlayerSwitchTarget")?;
     let opponent = emu.breakpoint("GetEnemySwitchTarget")?;
     let mut choices = crate::turn::Choices {
-        replacements: opening,
+        replacements: opening.clone(),
         ..Default::default()
     };
     loop {

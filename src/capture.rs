@@ -56,7 +56,7 @@ pub(crate) fn boxed(emu: &Emulator, box_number: u8, slot: u8) -> Result<Option<c
     Ok(Some(crate::Member::read(&copy, "wTempMon")?))
 }
 
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub(crate) struct Collection {
     pub species: Vec<Species>,
     pub target: bool,
