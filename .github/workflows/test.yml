@@ -91,7 +91,7 @@ jobs:
         with:
           name: battle-failures-${{ matrix.target }}
           path: |
-            artifacts/*/*.png
-            artifacts/*/*.txt
+            artifacts/**/*.png
+            artifacts/**/*.txt
           if-no-files-found: ignore
           retention-days: 7

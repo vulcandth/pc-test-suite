@@ -1,6 +1,6 @@
 # Sources for the battle tests
 
-This index contains 1533 links to 1199 pages or files.
+This index contains 1546 links to 1206 pages or files.
 Each link appears once. Two sections of the same page can have different links.
 The second column links to the rule or result that uses the source.
 
@@ -12,9 +12,9 @@ Issue reports identify previous observations. They do not establish a rule.
 
 Use `cargo coverage --write` to update the index.
 
-- [Bulbapedia](#bulbapedia) (284)
-- [Cartridge tests](#cartridge-tests) (49)
-- [Game code and revisions](#game-code-and-revisions) (245)
+- [Bulbapedia](#bulbapedia) (285)
+- [Cartridge tests](#cartridge-tests) (50)
+- [Game code and revisions](#game-code-and-revisions) (256)
 - [Issues and proposed changes](#issues-and-proposed-changes) (3)
 - [Japanese Pokémon Wiki](#japanese-pokémon-wiki) (711)
 - [Other references](#other-references) (7)
@@ -188,6 +188,7 @@ Use `cargo coverage --write` to update the index.
 | [Paralysis (status condition)](https://bulbapedia.bulbagarden.net/wiki/Paralysis_(status_condition)) | [Types, status, and abilities](mechanics.md#types-status-and-abilities) |
 | [Parental Bond (Ability)](https://bulbapedia.bulbagarden.net/wiki/Parental_Bond_(Ability)) | [More than one hit](mechanics.md#more-than-one-hit) |
 | [Parental Bond (Ability)#Effect](https://bulbapedia.bulbagarden.net/wiki/Parental_Bond_(Ability)#Effect) | [Counter and Mirror Coat](mechanics.md#counter-and-mirror-coat), [Parental Bond after a substitute breaks](regressions.md#parental-bond-after-a-substitute-breaks), [Parental Bond and an intact substitute](regressions.md#parental-bond-and-an-intact-substitute) |
+| [Pay Day (move)#Effect](https://bulbapedia.bulbagarden.net/wiki/Pay_Day_(move)#Effect) | [Pay Day](mechanics.md#pay-day) |
 | [Perish Song (move)#Effect](https://bulbapedia.bulbagarden.net/wiki/Perish_Song_(move)#Effect) | [Knockouts and replacements](mechanics.md#knockouts-and-replacements) |
 | [Petal Dance (move)](https://bulbapedia.bulbagarden.net/wiki/Petal_Dance_(move)) | [Moves that continue on the next turn](mechanics.md#moves-that-continue-on-the-next-turn) |
 | [Pickpocket (Ability)#Effect](https://bulbapedia.bulbagarden.net/wiki/Pickpocket_(Ability)#Effect) | [Item loss through a substitute](regressions.md#item-loss-through-a-substitute) |
@@ -362,6 +363,7 @@ Use `cargo coverage --write` to update the index.
 | [SV entry 83](https://docs.google.com/spreadsheets/d/13eJX1ldRl-K-IsGX7q_tMSlYXzeE4ZPtcCqlf_B7bkQ/edit#gid=0&range=A84:I84) | [Controls and passing checks](cartridge-audit.md#controls-and-passing-checks) |
 | [SV entry 85](https://docs.google.com/spreadsheets/d/13eJX1ldRl-K-IsGX7q_tMSlYXzeE4ZPtcCqlf_B7bkQ/edit#gid=0&range=A86:I86) | [Controls and passing checks](cartridge-audit.md#controls-and-passing-checks) |
 | [SwSh / SV entry 29](https://docs.google.com/spreadsheets/d/13eJX1ldRl-K-IsGX7q_tMSlYXzeE4ZPtcCqlf_B7bkQ/edit#gid=0&range=A30:I30) | [Limits of the evidence](cartridge-audit.md#limits-of-the-evidence) |
+| [SwSh entry 35](https://docs.google.com/spreadsheets/d/13eJX1ldRl-K-IsGX7q_tMSlYXzeE4ZPtcCqlf_B7bkQ/edit#gid=0&range=A36:I36) | [Pay Day and Sheer Force](cartridge-audit.md#pay-day-and-sheer-force) |
 | [terms](https://docs.google.com/spreadsheets/d/13eJX1ldRl-K-IsGX7q_tMSlYXzeE4ZPtcCqlf_B7bkQ/edit#gid=1420058923) | [Cartridge test results](cartridge-audit.md#cartridge-test-results) |
 | [USUM entry 220](https://docs.google.com/spreadsheets/d/13eJX1ldRl-K-IsGX7q_tMSlYXzeE4ZPtcCqlf_B7bkQ/edit#gid=0&range=A221:I221) | [Controls and passing checks](cartridge-audit.md#controls-and-passing-checks) |
 | [USUM entry 316](https://docs.google.com/spreadsheets/d/13eJX1ldRl-K-IsGX7q_tMSlYXzeE4ZPtcCqlf_B7bkQ/edit#gid=0&range=A317:I317) | [Checks of the cartridge results](cartridge-audit.md#checks-of-the-cartridge-results) |
@@ -404,6 +406,7 @@ Use `cargo coverage --write` to update the index.
 | [`data/moves/metronome_exception_moves.asm`](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/data/moves/metronome_exception_moves.asm) | [Moves and abilities that copy a target](mechanics.md#moves-and-abilities-that-copy-a-target) |
 | [`data/moves/moves.asm#L246-L250`](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/data/moves/moves.asm#L246-L250) | [Secondary effects](mechanics.md#secondary-effects) |
 | [`data/moves/moves.asm#L307`](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/data/moves/moves.asm#L307) | [Sunlight and move accuracy](regressions.md#sunlight-and-move-accuracy) |
+| [`data/moves/reversal_power.asm`](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/data/moves/reversal_power.asm) | [Reversal and Hidden Power](mechanics.md#reversal-and-hidden-power) |
 | [`data/pokemon/base_stats/ekans.asm`](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/data/pokemon/base_stats/ekans.asm) | [Explosion after Unnerve ends](regressions.md#explosion-after-unnerve-ends) |
 | [`data/pokemon/base_stats/golduck.asm`](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/data/pokemon/base_stats/golduck.asm) | [Damp on the user of Explosion](regressions.md#damp-on-the-user-of-explosion) |
 | [`data/pokemon/base_stats/mew.asm#L21`](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/data/pokemon/base_stats/mew.asm#L21) | [Explosion after Unnerve ends](regressions.md#explosion-after-unnerve-ends), [Transform and target selection](regressions.md#transform-and-target-selection) |
@@ -443,6 +446,7 @@ Use `cargo coverage --write` to update the index.
 | [`engine/battle/core.asm#L1822-L1835`](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/core.asm#L1822-L1835) | [Knockouts and replacements](mechanics.md#knockouts-and-replacements) |
 | [`engine/battle/core.asm#L1889-L1916`](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/core.asm#L1889-L1916) | [Enigma Berry at zero HP](regressions.md#enigma-berry-at-zero-hp) |
 | [`engine/battle/core.asm#L2221-L2237`](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/core.asm#L2221-L2237) | [Berry consumption and recovery](mechanics.md#berry-consumption-and-recovery) |
+| [`engine/battle/core.asm#L2302-L2317`](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/core.asm#L2302-L2317) | [Pay Day after capture and in the Battle Tower](regressions.md#pay-day-after-capture-and-in-the-battle-tower) |
 | [`engine/battle/core.asm#L2542-L2555`](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/core.asm#L2542-L2555) | [Knockouts and replacements](mechanics.md#knockouts-and-replacements) |
 | [`engine/battle/core.asm#L3072-L3078`](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/core.asm#L3072-L3078) | [Move history after Baton Pass](regressions.md#move-history-after-baton-pass) |
 | [`engine/battle/core.asm#L3083-L3092`](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/core.asm#L3083-L3092) | [Bad poison after Baton Pass](regressions.md#bad-poison-after-baton-pass) |
@@ -465,13 +469,14 @@ Use `cargo coverage --write` to update the index.
 | [`engine/battle/core.asm#L5880-L5887`](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/core.asm#L5880-L5887) | [Rage before the next action](regressions.md#rage-before-the-next-action) |
 | [`engine/battle/core.asm#L632-L690`](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/core.asm#L632-L690) | [Priority and Speed](mechanics.md#priority-and-speed) |
 | [`engine/battle/core.asm#L770-L838`](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/core.asm#L770-L838) | [Knockouts and replacements](mechanics.md#knockouts-and-replacements) |
+| [`engine/battle/core.asm#L8190-L8231`](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/core.asm#L8190-L8231) | [Pay Day after capture and in the Battle Tower](regressions.md#pay-day-after-capture-and-in-the-battle-tower) |
 | [`engine/battle/core.asm#L8435-L8465`](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/core.asm#L8435-L8465) | [Special wild battles](mechanics.md#special-wild-battles) |
 | [`engine/battle/core.asm#L863-L886`](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/core.asm#L863-L886) | [Suction Cups and the Eject Button](regressions.md#suction-cups-and-the-eject-button) |
 | [`engine/battle/core.asm#L8920-L8974`](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/core.asm#L8920-L8974) | [Map weather](mechanics.md#map-weather) |
 | [`engine/battle/effect_commands.asm#L1113-L1152`](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L1113-L1152) | [Pressure and the entire field](regressions.md#pressure-and-the-entire-field) |
 | [`engine/battle/effect_commands.asm#L1148-L1157`](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L1148-L1157) | [Pressure on a move from Metronome](regressions.md#pressure-on-a-move-from-metronome) |
 | [`engine/battle/effect_commands.asm#L1220-L1234`](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L1220-L1234) | [Attack items after Transform](regressions.md#attack-items-after-transform) |
-| [`engine/battle/effect_commands.asm#L1327-L1334`](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L1327-L1334) | [Flinches after a substitute breaks](regressions.md#flinches-after-a-substitute-breaks) |
+| [`engine/battle/effect_commands.asm#L1327-L1334`](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L1327-L1334) | [Flinches after a substitute breaks](regressions.md#flinches-after-a-substitute-breaks), [Pay Day against a substitute](regressions.md#pay-day-against-a-substitute) |
 | [`engine/battle/effect_commands.asm#L1341-L1407`](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L1341-L1407) | [Attack items after Transform](regressions.md#attack-items-after-transform) |
 | [`engine/battle/effect_commands.asm#L1411-L1421`](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L1411-L1421) | [Armor Suit on ordinary Mewtwo](regressions.md#armor-suit-on-ordinary-mewtwo), [Item ownership](mechanics.md#item-ownership) |
 | [`engine/battle/effect_commands.asm#L1413-L1432`](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L1413-L1432) | [Mail and Knock Off](mechanics.md#mail-and-knock-off) |
@@ -510,6 +515,7 @@ Use `cargo coverage --write` to update the index.
 | [`engine/battle/effect_commands.asm#L4350-L4363`](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L4350-L4363) | [Flash Fire after a change of ability](regressions.md#flash-fire-after-a-change-of-ability) |
 | [`engine/battle/effect_commands.asm#L4376-L4403`](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L4376-L4403) | [Cases that need care](catalog-audit.md#cases-that-need-care), [Life Orb damage at the maximum roll](regressions.md#life-orb-damage-at-the-maximum-roll) |
 | [`engine/battle/effect_commands.asm#L4542-L4569`](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L4542-L4569) | [Parental Bond after a substitute breaks](regressions.md#parental-bond-after-a-substitute-breaks) |
+| [`engine/battle/effect_commands.asm#L4598-L4664`](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L4598-L4664) | [Reversal with more than 255 HP](regressions.md#reversal-with-more-than-255-hp) |
 | [`engine/battle/effect_commands.asm#L4710-L4725`](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L4710-L4725) | [Survival after confusion damage](regressions.md#survival-after-confusion-damage) |
 | [`engine/battle/effect_commands.asm#L4768-L4800`](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L4768-L4800) | [Parental Bond after a substitute breaks](regressions.md#parental-bond-after-a-substitute-breaks) |
 | [`engine/battle/effect_commands.asm#L4954-L4964`](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L4954-L4964) | [Freeze in sunlight](regressions.md#freeze-in-sunlight) |
@@ -545,6 +551,7 @@ Use `cargo coverage --write` to update the index.
 | [`engine/battle/endturn.asm#L673-L703`](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/endturn.asm#L673-L703) | [Magic Guard and trap duration](regressions.md#magic-guard-and-trap-duration) |
 | [`engine/battle/endturn.asm#L673-L736`](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/endturn.asm#L673-L736) | [Damage on the last turn of a trap](regressions.md#damage-on-the-last-turn-of-a-trap) |
 | [`engine/battle/endturn.asm#L78-L192`](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/endturn.asm#L78-L192) | [Knockouts and replacements](mechanics.md#knockouts-and-replacements) |
+| [`engine/battle/hidden_power.asm`](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/hidden_power.asm) | [Hidden Power after Transform](regressions.md#hidden-power-after-transform), [Reversal and Hidden Power](mechanics.md#reversal-and-hidden-power) |
 | [`engine/battle/move_effects/belly_drum.asm#L1-L12`](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/move_effects/belly_drum.asm#L1-L12) | [Belly Drum with Contrary](regressions.md#belly-drum-with-contrary) |
 | [`engine/battle/move_effects/bug_bite.asm#L1-L31`](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/move_effects/bug_bite.asm#L1-L31) | [Game rules for Berries](mechanics.md#game-rules-for-berries) |
 | [`engine/battle/move_effects/bug_bite.asm#L1-L43`](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/move_effects/bug_bite.asm#L1-L43) | [Bug Bite against a substitute](regressions.md#bug-bite-against-a-substitute) |
@@ -563,6 +570,7 @@ Use `cargo coverage --write` to update the index.
 | [`engine/battle/move_effects/metronome.asm#L30-L34`](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/move_effects/metronome.asm#L30-L34) | [Pressure on a move from Metronome](regressions.md#pressure-on-a-move-from-metronome) |
 | [`engine/battle/move_effects/metronome.asm`](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/move_effects/metronome.asm) | [Moves and abilities that copy a target](mechanics.md#moves-and-abilities-that-copy-a-target) |
 | [`engine/battle/move_effects/pain_split.asm#L1-L6`](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/move_effects/pain_split.asm#L1-L6) | [Pain Split](regressions.md#pain-split) |
+| [`engine/battle/move_effects/pay_day.asm#L1-L12`](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/move_effects/pay_day.asm#L1-L12) | [Pay Day against a substitute](regressions.md#pay-day-against-a-substitute) |
 | [`engine/battle/move_effects/rapid_spin.asm#L1-L45`](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/move_effects/rapid_spin.asm#L1-L45) | [Sheer Force and Rapid Spin](regressions.md#sheer-force-and-rapid-spin) |
 | [`engine/battle/move_effects/sketch.asm#L21-L33`](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/move_effects/sketch.asm#L21-L33) | [Move history after Baton Pass](regressions.md#move-history-after-baton-pass) |
 | [`engine/battle/move_effects/sketch.asm#L22-L38`](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/move_effects/sketch.asm#L22-L38) | [Sketch after Metronome](regressions.md#sketch-after-metronome) |
@@ -571,6 +579,7 @@ Use `cargo coverage --write` to update the index.
 | [`engine/battle/move_effects/thief.asm#L1-L16`](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/move_effects/thief.asm#L1-L16) | [Item loss through a substitute](regressions.md#item-loss-through-a-substitute) |
 | [`engine/battle/move_effects/thief.asm#L16-L51`](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/move_effects/thief.asm#L16-L51) | [Unburden after item receipt](regressions.md#unburden-after-item-receipt) |
 | [`engine/battle/move_effects/transform.asm#L1-L34`](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/move_effects/transform.asm#L1-L34) | [Moves and abilities that copy a target](mechanics.md#moves-and-abilities-that-copy-a-target), [Transform and target selection](regressions.md#transform-and-target-selection) |
+| [`engine/battle/move_effects/transform.asm`](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/move_effects/transform.asm) | [Hidden Power after Transform](regressions.md#hidden-power-after-transform) |
 | [`engine/battle/move_effects/trick.asm#L23-L48`](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/move_effects/trick.asm#L23-L48) | [Unburden after item receipt](regressions.md#unburden-after-item-receipt) |
 | [`engine/battle/move_effects/trick.asm#L28-L59`](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/move_effects/trick.asm#L28-L59) | [Choice items from Trick](regressions.md#choice-items-from-trick) |
 | [`engine/battle/move_effects/trick.asm#L39-L65`](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/move_effects/trick.asm#L39-L65) | [Berry use after Trick](regressions.md#berry-use-after-trick) |
@@ -580,6 +589,7 @@ Use `cargo coverage --write` to update the index.
 | [`engine/battle_anims/pokeball_wobble.asm`](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle_anims/pokeball_wobble.asm) | [Capture rates](mechanics.md#capture-rates) |
 | [`engine/events/battle_tower/battle_tower.asm`](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/events/battle_tower/battle_tower.asm) | [Battle Tower](mechanics.md#battle-tower) |
 | [`engine/events/overcast.asm`](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/events/overcast.asm) | [Map weather](mechanics.md#map-weather) |
+| [`engine/items/item_effects.asm#L254-L255`](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/items/item_effects.asm#L254-L255) | [Pay Day after capture and in the Battle Tower](regressions.md#pay-day-after-capture-and-in-the-battle-tower) |
 | [`engine/items/item_effects.asm#L2874-L2920`](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/items/item_effects.asm#L2874-L2920) | [Move selection and PP](mechanics.md#move-selection-and-pp) |
 | [`engine/items/poke_balls.asm#L1-L8`](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/items/poke_balls.asm#L1-L8) | [Maximum HP in the catch rate](regressions.md#maximum-hp-in-the-catch-rate) |
 | [`engine/items/poke_balls.asm#L127-L137`](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/items/poke_balls.asm#L127-L137) | [Critical capture at the rate limit](regressions.md#critical-capture-at-the-rate-limit) |
@@ -607,6 +617,8 @@ Use `cargo coverage --write` to update the index.
 | [changed Future Sight in 2019](https://github.com/Rangi42/polishedcrystal/commit/7232b17af22ece16e1a15e246cc802670321a08b) | [Moxie after Future Sight](regressions.md#moxie-after-future-sight) |
 | [earlier change](https://github.com/Rangi42/polishedcrystal/commit/008f33b501c7785562061ab684fe90dd5308dfa0) | [HP and stat calculations](passing-audit.md#hp-and-stat-calculations) |
 | [game 8d20fd09](https://github.com/Rangi42/polishedcrystal/commit/8d20fd096ae09a194410e4d2201492b62acdd194) | [Audit of the failed battle tests](failure-audit.md#audit-of-the-failed-battle-tests), [Audit of the passing battle tests](passing-audit.md#audit-of-the-passing-battle-tests), [Check of abilities, moves and items](catalog-audit.md#check-of-abilities-moves-and-items), [Checks of the cartridge results](cartridge-audit.md#checks-of-the-cartridge-results), [Known difference in the reference game](mechanics.md#known-difference-in-the-reference-game), [Moves and abilities that copy a target](mechanics.md#moves-and-abilities-that-copy-a-target), [Separate regression tests](regressions.md#separate-regression-tests), [Transform and Sketch](cartridge-audit.md#transform-and-sketch) |
+| [game change](https://github.com/Rangi42/polishedcrystal/commit/56541fcd15647594b03df85b5b69afde5a025d43) | [Pay Day](mechanics.md#pay-day) |
+| [game change](https://github.com/Rangi42/polishedcrystal/commit/d8e0747cd9a32d09cf0d4f099eeb37ff5ea9054e) | [Pay Day against a substitute](regressions.md#pay-day-against-a-substitute) |
 | [Game commit 659066bd](https://github.com/Rangi42/polishedcrystal/commit/659066bd1dd2fbd3546c08552048a5aac74e4108) | [Additional checks](cartridge-audit.md#additional-checks) |
 | [Game commit a6e92229](https://github.com/Rangi42/polishedcrystal/commit/a6e92229147cc3db7c81168abb892cdac9e94ad2) | [Transform and target selection](regressions.md#transform-and-target-selection) |
 | [Game commit b953d25d](https://github.com/Rangi42/polishedcrystal/commit/b953d25d1ee7be67b3933bf97168714c2a81b73f) | [Quick Powder on a copy of Ditto](regressions.md#quick-powder-on-a-copy-of-ditto) |
@@ -614,6 +626,7 @@ Use `cargo coverage --write` to update the index.
 | [Polished Crystal](https://github.com/Rangi42/polishedcrystal/commit/f0dc1d1a686e40bc4a8c5bfd1b8c3721949c73f0) | [HP loss and recovery](mechanics.md#hp-loss-and-recovery), [Leech Seed](regressions.md#leech-seed), [Limits of the comparison](failure-audit.md#limits-of-the-comparison) |
 | [PR revision](https://github.com/Rangi42/polishedcrystal/commit/d9aaae81a675fd27cf9c5096203c7cd4451ff4cd) | [Check the proposed correction](mechanics.md#check-the-proposed-correction), [Controls that passed on the reference game](regressions.md#controls-that-passed-on-the-reference-game) |
 | [Red Card and Eject Button](https://github.com/Rangi42/polishedcrystal/commit/8fe5eb238d752652cbd95bdf54981d3456e6e14e) | [Who gets credit for Future Sight](cartridge-audit.md#who-gets-credit-for-future-sight) |
+| [Reversal has no random damage variation](https://github.com/Rangi42/polishedcrystal/commit/c6825f63939afebce2cecfe15c21b8d77f540b1d) | [Reversal with more than 255 HP](regressions.md#reversal-with-more-than-255-hp) |
 | [Shell Bell](https://github.com/Rangi42/polishedcrystal/commit/98e864b51252ab96b18dbc7bfbd001beb35b63c3) | [Who gets credit for Future Sight](cartridge-audit.md#who-gets-credit-for-future-sight) |
 | [the attacker on the bench](https://github.com/Rangi42/polishedcrystal/commit/3e28d294249a97a2ad0971a40163d4316bb87733) | [Who gets credit for Future Sight](cartridge-audit.md#who-gets-credit-for-future-sight) |
 
@@ -686,7 +699,7 @@ Use `cargo coverage --write` to update the index.
 | [おおきなねっこ](https://wiki.pokemonwiki.com/wiki/おおきなねっこ) | [Drain and recoil](passing-audit.md#drain-and-recoil), [Findings by test group](failure-audit.md#findings-by-test-group), [HP changes and survival](passing-audit.md#hp-changes-and-survival), [Held items A to C](catalog-audit.md#held-items-a-to-c) |
 | [おどろかす](https://wiki.pokemonwiki.com/wiki/おどろかす) | [Moves A to C](catalog-audit.md#moves-a-to-c) |
 | [おにび](https://wiki.pokemonwiki.com/wiki/おにび) | [Moves V to X](catalog-audit.md#moves-v-to-x) |
-| [おまもりこばん](https://wiki.pokemonwiki.com/wiki/おまもりこばん) | [Held items A to C](catalog-audit.md#held-items-a-to-c) |
+| [おまもりこばん](https://wiki.pokemonwiki.com/wiki/おまもりこばん) | [Held items A to C](catalog-audit.md#held-items-a-to-c), [Pay Day](mechanics.md#pay-day) |
 | [おみとおし](https://wiki.pokemonwiki.com/wiki/おみとおし) | [Abilities D to F](catalog-audit.md#abilities-d-to-f) |
 | [おやこあい](https://wiki.pokemonwiki.com/wiki/おやこあい) | [Abilities P to R](catalog-audit.md#abilities-p-to-r), [Counterattacks and damage](passing-audit.md#counterattacks-and-damage), [Findings by test group](failure-audit.md#findings-by-test-group) |
 | [おんがえし](https://wiki.pokemonwiki.com/wiki/おんがえし) | [Findings by test group](failure-audit.md#findings-by-test-group), [Moves P to R](catalog-audit.md#moves-p-to-r) |
@@ -730,7 +743,7 @@ Use `cargo coverage --write` to update the index.
 | [きあいのタスキ](https://wiki.pokemonwiki.com/wiki/きあいのタスキ) | [Action order and status duration](passing-audit.md#action-order-and-status-duration), [Findings by test group](failure-audit.md#findings-by-test-group), [Held item ownership](passing-audit.md#held-item-ownership), [Held items D to F](catalog-audit.md#held-items-d-to-f), [Protection and random values](passing-audit.md#protection-and-random-values), [Repeated hits and immunity](passing-audit.md#repeated-hits-and-immunity) |
 | [きあいのハチマキ](https://wiki.pokemonwiki.com/wiki/きあいのハチマキ) | [Action order and status duration](passing-audit.md#action-order-and-status-duration), [Findings by test group](failure-audit.md#findings-by-test-group), [Held items D to F](catalog-audit.md#held-items-d-to-f), [Protection and random values](passing-audit.md#protection-and-random-values) |
 | [きけんよち](https://wiki.pokemonwiki.com/wiki/きけんよち) | [Abilities A to C](catalog-audit.md#abilities-a-to-c) |
-| [きしかいせい](https://wiki.pokemonwiki.com/wiki/きしかいせい) | [Moves P to R](catalog-audit.md#moves-p-to-r) |
+| [きしかいせい](https://wiki.pokemonwiki.com/wiki/きしかいせい) | [Moves P to R](catalog-audit.md#moves-p-to-r), [Reversal and Hidden Power](mechanics.md#reversal-and-hidden-power), [Reversal with more than 255 HP](regressions.md#reversal-with-more-than-255-hp) |
 | [きせきのタネ](https://wiki.pokemonwiki.com/wiki/きせきのタネ) | [Held items M to O](catalog-audit.md#held-items-m-to-o) |
 | [きのみ](https://wiki.pokemonwiki.com/wiki/きのみ) | [Berry effects](passing-audit.md#berry-effects) |
 | [きのみジュース](https://wiki.pokemonwiki.com/wiki/きのみジュース) | [Bag items A to C](catalog-audit.md#bag-items-a-to-c), [Berry effects](passing-audit.md#berry-effects), [Held items A to C](catalog-audit.md#held-items-a-to-c) |
@@ -855,7 +868,7 @@ Use `cargo coverage --write` to update the index.
 | [だましうち](https://wiki.pokemonwiki.com/wiki/だましうち) | [Moves D to F](catalog-audit.md#moves-d-to-f) |
 | [ちいさくなる](https://wiki.pokemonwiki.com/wiki/ちいさくなる) | [Moves M to O](catalog-audit.md#moves-m-to-o) |
 | [ちいさくなる (状態変化)](https://wiki.pokemonwiki.com/wiki/ちいさくなる_%28状態変化%29) | [Accuracy and actions](passing-audit.md#accuracy-and-actions), [Switches and replacements](passing-audit.md#switches-and-replacements) |
-| [ちからずく](https://wiki.pokemonwiki.com/wiki/ちからずく) | [Abilities S to U](catalog-audit.md#abilities-s-to-u), [Berry effects](passing-audit.md#berry-effects), [HP changes and survival](passing-audit.md#hp-changes-and-survival), [Knockouts and entry hazards](passing-audit.md#knockouts-and-entry-hazards), [Moves D to F](catalog-audit.md#moves-d-to-f), [Switches and replacements](passing-audit.md#switches-and-replacements) |
+| [ちからずく](https://wiki.pokemonwiki.com/wiki/ちからずく) | [Abilities S to U](catalog-audit.md#abilities-s-to-u), [Berry effects](passing-audit.md#berry-effects), [HP changes and survival](passing-audit.md#hp-changes-and-survival), [Knockouts and entry hazards](passing-audit.md#knockouts-and-entry-hazards), [Moves D to F](catalog-audit.md#moves-d-to-f), [Pay Day and Sheer Force](cartridge-audit.md#pay-day-and-sheer-force), [Switches and replacements](passing-audit.md#switches-and-replacements) |
 | [ちからのこな](https://wiki.pokemonwiki.com/wiki/ちからのこな) | [Bag items D to F](catalog-audit.md#bag-items-d-to-f) |
 | [ちからのねっこ](https://wiki.pokemonwiki.com/wiki/ちからのねっこ) | [Bag items D to F](catalog-audit.md#bag-items-d-to-f) |
 | [ちからのハチマキ](https://wiki.pokemonwiki.com/wiki/ちからのハチマキ) | [Held items M to O](catalog-audit.md#held-items-m-to-o) |
@@ -1043,8 +1056,8 @@ Use `cargo coverage --write` to update the index.
 | [むしのさざめき](https://wiki.pokemonwiki.com/wiki/むしのさざめき) | [Moves A to C](catalog-audit.md#moves-a-to-c) |
 | [むしのしらせ](https://wiki.pokemonwiki.com/wiki/むしのしらせ) | [Abilities S to U](catalog-audit.md#abilities-s-to-u) |
 | [めいそう](https://wiki.pokemonwiki.com/wiki/めいそう) | [Moves A to C](catalog-audit.md#moves-a-to-c) |
-| [めざめるパワー](https://wiki.pokemonwiki.com/wiki/めざめるパワー) | [Moves G to I](catalog-audit.md#moves-g-to-i) |
-| [めざめるパワー計算法](https://wiki.pokemonwiki.com/wiki/めざめるパワー計算法) | [Moves G to I](catalog-audit.md#moves-g-to-i) |
+| [めざめるパワー](https://wiki.pokemonwiki.com/wiki/めざめるパワー) | [Hidden Power after Transform](regressions.md#hidden-power-after-transform), [Moves G to I](catalog-audit.md#moves-g-to-i) |
+| [めざめるパワー計算法](https://wiki.pokemonwiki.com/wiki/めざめるパワー計算法) | [Moves G to I](catalog-audit.md#moves-g-to-i), [Reversal and Hidden Power](mechanics.md#reversal-and-hidden-power) |
 | [めんえき](https://wiki.pokemonwiki.com/wiki/めんえき) | [Abilities G to I](catalog-audit.md#abilities-g-to-i) |
 | [もうか](https://wiki.pokemonwiki.com/wiki/もうか) | [Abilities A to C](catalog-audit.md#abilities-a-to-c) |
 | [もうどく](https://wiki.pokemonwiki.com/wiki/もうどく) | [Diagnostics and the end of a turn](passing-audit.md#diagnostics-and-the-end-of-a-turn), [Evolution and battle exit](passing-audit.md#evolution-and-battle-exit), [Findings by test group](failure-audit.md#findings-by-test-group), [Held items S to U](catalog-audit.md#held-items-s-to-u), [Moves S to U](catalog-audit.md#moves-s-to-u), [Switches and replacements](passing-audit.md#switches-and-replacements), [Wild encounters](passing-audit.md#wild-encounters) |
@@ -1204,7 +1217,7 @@ Use `cargo coverage --write` to update the index.
 | [ナナシのみ](https://wiki.pokemonwiki.com/wiki/ナナシのみ) | [Bag items A to C](catalog-audit.md#bag-items-a-to-c), [Berry effects](passing-audit.md#berry-effects), [Held items A to C](catalog-audit.md#held-items-a-to-c) |
 | [ニトロチャージ](https://wiki.pokemonwiki.com/wiki/ニトロチャージ) | [Moves D to F](catalog-audit.md#moves-d-to-f) |
 | [ニビあられ](https://wiki.pokemonwiki.com/wiki/ニビあられ) | [Bag items P to R](catalog-audit.md#bag-items-p-to-r) |
-| [ネコにこばん](https://wiki.pokemonwiki.com/wiki/ネコにこばん) | [Moves P to R](catalog-audit.md#moves-p-to-r) |
+| [ネコにこばん](https://wiki.pokemonwiki.com/wiki/ネコにこばん) | [Moves P to R](catalog-audit.md#moves-p-to-r), [Pay Day after capture and in the Battle Tower](regressions.md#pay-day-after-capture-and-in-the-battle-tower), [Pay Day](mechanics.md#pay-day) |
 | [ネコブのみ](https://wiki.pokemonwiki.com/wiki/ネコブのみ) | [Held items J to L](catalog-audit.md#held-items-j-to-l) |
 | [ネストボール](https://wiki.pokemonwiki.com/wiki/ネストボール) | [Bag items M to O](catalog-audit.md#bag-items-m-to-o) |
 | [ネットボール](https://wiki.pokemonwiki.com/wiki/ネットボール) | [Bag items M to O](catalog-audit.md#bag-items-m-to-o) |

@@ -1,0 +1,2 @@
+mod coins;
+mod wallet;

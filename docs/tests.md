@@ -824,6 +824,7 @@ assert_eq!(t.after.opponent.item, item::NO_ITEM);
 | Field or method of `Hit` | Information |
 | --- | --- |
 | `user`, `movement` | The side and the move that caused the hit. |
+| `move_type` | The type of the move when damage occurs. Use this field for Hidden Power. |
 | `target`, `target_slot` | The side and the party slot at impact. The first slot is 1. |
 | `critical` | The game marked this strike as a critical hit. |
 | `hp_before`, `hp_after` | The HP of the target before and immediately after damage. |
@@ -928,6 +929,7 @@ The [prize tests](../tests/battles/items/amulet_coin.rs) compare wallet amounts 
 | `b.happiness(Player, 1)?` | Friendship of the first member |
 | `b.evs(Player, 1)?` | Effort values in the same order as `mon(...).evs(...)` |
 | `b.money()?` | Wallet amount |
+| `b.pay_day_money()?` | Coins from Pay Day before the end of the battle |
 
 ### New moves
 

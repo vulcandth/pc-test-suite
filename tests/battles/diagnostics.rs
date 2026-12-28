@@ -625,6 +625,7 @@ fn a_failure_preserves_both_kicks_and_their_hp_bars() -> Result<()> {
     assert!(report.contains("Accuracy: Player DOUBLE_KICK, limit 100, roll 99"));
     assert!(report.contains("Hit 1: Player DOUBLE_KICK -> Opponent slot 1, HP 235 ->"));
     assert!(report.contains("Hit 2: Player DOUBLE_KICK -> Opponent slot 1"));
+    assert_eq!(report.matches("type FIGHTING").count(), 2);
     assert!(!report.contains("Choices {"));
     let one = read_image(&path.join("hit.png"))?;
     let two = read_image(&path.join("hit-02.png"))?;

@@ -127,6 +127,39 @@ The [standard formula](https://bulbapedia.bulbagarden.net/wiki/Return_(move)) us
 [Hidden Power](../tests/battles/moves/hidden_power.rs) has 70 power for both sets of DVs.
 The [game change log](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/CHANGELOG.md) also permits the Fairy type.
 
+### Reversal and Hidden Power
+
+The [Reversal tests](../tests/battles/power/reversal.rs) use the two HP values at each change in power.
+Use the integer part of 48 times the current HP divided by the maximum HP.
+[きしかいせい](https://wiki.pokemonwiki.com/wiki/きしかいせい), revision 685835, gives the limits 2, 5, 10, 17 and 33.
+The [game table](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/data/moves/reversal_power.asm) gives the six power values 200, 150, 100, 80, 40 and 20.
+The checks use the HP when the user attacks.
+An earlier hit from Dragon Rage can change the power.
+See the [HP differences](regressions.md#reversal-with-more-than-255-hp).
+
+The [Hidden Power tests](../tests/battles/power/hidden_power.rs) use each possible combination of six even or odd DVs.
+[めざめるパワー計算法](https://wiki.pokemonwiki.com/wiki/めざめるパワー計算法), revision 655612, specifies the bit order.
+Use HP, Attack, Defense, Speed, Special Attack and Special Defense, in that order.
+An odd HP value sets bit 0. An odd Special Defense value sets bit 5.
+The [non-Faithful build](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/hidden_power.asm) uses the integer part of this number times 16 divided by 63.
+This change adds Fairy to the types.
+The tests check the actual type of each hit.
+See the [Transform comparison](regressions.md#hidden-power-after-transform).
+
+### Pay Day
+
+[ネコにこばん](https://wiki.pokemonwiki.com/wiki/ネコにこばん), revision 695179, describes the money from Pay Day.
+The [game change](https://github.com/Rangi42/polishedcrystal/commit/56541fcd15647594b03df85b5b69afde5a025d43) gives five times the level of the user.
+The [coin tests](../tests/battles/pay_day/coins.rs) check the total before payment.
+They include levels 51 and 52. The amount changes from ¥255 to ¥260.
+A [substitute that breaks](regressions.md#pay-day-against-a-substitute) can change the result.
+See the [version differences](https://bulbapedia.bulbagarden.net/wiki/Pay_Day_(move)#Effect) and the [Sheer Force comparison](cartridge-audit.md#pay-day-and-sheer-force).
+
+The [payment tests](../tests/battles/pay_day/wallet.rs) check the money after the battle ends.
+[おまもりこばん](https://wiki.pokemonwiki.com/wiki/おまもりこばん), revision 688904, specifies a single bonus for an active holder.
+The tests check the amount and the message with and without the bonus.
+See the [capture and Battle Tower comparisons](regressions.md#pay-day-after-capture-and-in-the-battle-tower).
+
 ### Move selection and PP
 
 The [Fight menu tests](../tests/battles/locks/menu.rs) check the available moves and the cause of each restriction.

@@ -1,6 +1,6 @@
 //! Record the direct damage from each strike while the game runs.
 use super::current_move;
-use crate::{Emulator, Move, Side, artifacts::Trace};
+use crate::{Emulator, Move, Side, Type, artifacts::Trace};
 use anyhow::{Context, Result, bail, ensure};
 
 /// The effect that prevented the target from fainting.
@@ -18,6 +18,8 @@ pub enum Survival {
 pub struct Hit {
     pub user: Side,
     pub movement: Move,
+    /// Type in the active move record when the game applies damage.
+    pub move_type: Type,
     pub target: Side,
     pub target_slot: u8,
     pub critical: bool,
@@ -54,6 +56,10 @@ impl Hits {
     pub(super) fn begin(&mut self, emu: &Emulator) -> Result<()> {
         ensure!(self.active.is_none(), "overlapping calls to TakeDamage");
         let (user, movement) = current_move(emu)?;
+        let field = format!("{}MoveStructType", user.names().1);
+        let value = emu.byte(&field)?;
+        let move_type = Type::from_id(value)
+            .with_context(|| format!("invalid move type {value} for {movement:?} in {field}"))?;
         let target = user.other();
         let (mon, prefix, _) = target.names();
         let hp = emu.word(&format!("{mon}HP"))?;
@@ -72,6 +78,7 @@ impl Hits {
         self.active = Some(Hit {
             user,
             movement,
+            move_type,
             target,
             target_slot: target.slot(emu)?,
             critical: state & 1 != 0,
@@ -123,9 +130,20 @@ impl Hits {
         hit.substitute_after = crate::state::substitute_hp(emu, prefix)?;
         self.complete.push(hit);
         trace.log.push_str(&format!(
-            "Hit {}: {:?} {:?} -> {:?} slot {}, HP {} -> {}, after items {}, substitute {} -> {}, critical {}, survival {:?}\n",
-            self.complete.len(),hit.user,hit.movement,hit.target,hit.target_slot,
-            hit.hp_before,hit.hp_after,hit.hp_after_items,hit.substitute_before,hit.substitute_after,hit.critical,hit.survival
+            "Hit {}: {:?} {:?} -> {:?} slot {}, HP {} -> {}, after items {}, substitute {} -> {}, critical {}, survival {:?}, type {:?}\n",
+            self.complete.len(),
+            hit.user,
+            hit.movement,
+            hit.target,
+            hit.target_slot,
+            hit.hp_before,
+            hit.hp_after,
+            hit.hp_after_items,
+            hit.substitute_before,
+            hit.substitute_after,
+            hit.critical,
+            hit.survival,
+            hit.move_type
         ));
         trace.checkpoint(emu, "hit.png");
         Ok(())

@@ -1,6 +1,6 @@
 # Separate regression tests
 
-**653 checks failed on [reference game 8d20fd09](https://github.com/Rangi42/polishedcrystal/commit/8d20fd096ae09a194410e4d2201492b62acdd194).**
+**667 checks failed on [reference game 8d20fd09](https://github.com/Rangi42/polishedcrystal/commit/8d20fd096ae09a194410e4d2201492b62acdd194).**
 The [audit of the original failures](failure-audit.md) gives the Japanese wiki references and explains corrections to the tests.
 The [passing test audit](passing-audit.md) identifies differences that the original passing checks did not detect.
 The [cartridge test results](cartridge-audit.md) identify the games and the limits of the comparisons.
@@ -110,6 +110,10 @@ Results from other builds have a separate label.
 | [Flash Fire after a change of ability](#flash-fire-after-a-change-of-ability) | 2 | Ember keeps the Flash Fire bonus when Mew copies Guts. The cartridge report does not identify the second ability. |
 | [Pressure on a move from Metronome](#pressure-on-a-move-from-metronome) | 2 | Metronome costs 1 PP when it calls Tackle against Pressure. |
 | [Sketch after Metronome](#sketch-after-metronome) | 2 | Smeargle keeps Sketch when Metronome calls Swords Dance. |
+| [Reversal with more than 255 HP](#reversal-with-more-than-255-hp) | 6 | Reversal changes to a lower power one HP too early at three limits. |
+| [Hidden Power after Transform](#hidden-power-after-transform) | 4 | Hidden Power uses the DVs of the target after Transform. |
+| [Pay Day against a substitute](#pay-day-against-a-substitute) | 2 | Pay Day adds coins if the hit breaks the substitute. |
+| [Pay Day after capture and in the Battle Tower](#pay-day-after-capture-and-in-the-battle-tower) | 2 | The game pays ¥150 in each case. These comparisons depend on the game rules. |
 | [Leech Seed](#leech-seed) | 28 | The game uses half the calculated damage. Check the separate limits for low HP and Magic Guard. |
 | [Held items after evolution](#held-items-after-evolution) | 24 | The active record or the backup keeps the item. Some items return after victory. |
 
@@ -2958,6 +2962,104 @@ It also applied the [Transform checks](#transform-and-target-selection) and [ite
 All 352 [copy tests](mechanics.md#moves-and-abilities-that-copy-a-target) passed on this build.
 This result applies only to the conditions in these tests.
 It does not determine which generation the game should use.
+
+## Reversal with more than 255 HP
+
+The [tests](../tests/battles/power/reversal.rs) use Squirtle as the target.
+[Reversal has no random damage variation](https://github.com/Rangi42/polishedcrystal/commit/c6825f63939afebce2cecfe15c21b8d77f540b1d). The attack is not a critical hit.
+[きしかいせい](https://wiki.pokemonwiki.com/wiki/きしかいせい), revision 685835, gives the power for each HP range.
+Multiply the current HP by 48. Divide by the maximum HP. Discard the fraction.
+
+The [game calculation](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L4598-L4664) divides both numbers by four if the maximum HP exceeds 255.
+It discards part of the maximum HP.
+The calculation uses the equivalent of 324 HP for Snorlax and 520 HP for Blissey.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Player. Snorlax has 115 of 325 HP. | Power 80. Damage 54 HP. | Power 40. Damage 28 HP. | [8d20fd09][game-8d20fd09] <!-- test power::reversal::player_power_80_at_115_of_325_hp --> <!-- observed 28, expected 54 --> |
+| Opponent. Snorlax has 115 of 325 HP. | Power 80. Damage 54 HP. | Power 40. Damage 28 HP. | [8d20fd09][game-8d20fd09] <!-- test power::reversal::opponent_power_80_at_115_of_325_hp --> <!-- observed 28, expected 54 --> |
+| Player. Snorlax has 223 of 325 HP. | Power 40. Damage 28 HP. | Power 20. Damage 15 HP. | [8d20fd09][game-8d20fd09] <!-- test power::reversal::player_power_40_at_223_of_325_hp --> <!-- observed 15, expected 28 --> |
+| Opponent. Snorlax has 223 of 325 HP. | Power 40. Damage 28 HP. | Power 20. Damage 15 HP. | [8d20fd09][game-8d20fd09] <!-- test power::reversal::opponent_power_40_at_223_of_325_hp --> <!-- observed 15, expected 28 --> |
+| Player. Blissey has 358 of 522 HP. | Power 40. Damage 9 HP. | Power 20. Damage 5 HP. | [8d20fd09][game-8d20fd09] <!-- test power::reversal::player_power_40_at_358_of_522_hp --> <!-- observed 5, expected 9 --> |
+| Opponent. Blissey has 358 of 522 HP. | Power 40. Damage 9 HP. | Power 20. Damage 5 HP. | [8d20fd09][game-8d20fd09] <!-- test power::reversal::opponent_power_40_at_358_of_522_hp --> <!-- observed 5, expected 9 --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| Snorlax has 114 or 116 of 325 HP. | Damage is 54 HP at 114 HP and 28 HP at 116 HP. |
+| Snorlax has 222 or 224 of 325 HP. | Damage is 28 HP at 222 HP and 15 HP at 224 HP. |
+| Blissey has 357 or 359 of 522 HP. | Damage is 9 HP at 357 HP and 5 HP at 359 HP. |
+| Raichu has 97 maximum HP. Snorlax has 316 maximum HP. | Each power change occurs at the specified HP on both sides. |
+
+A separate local build used the full maximum HP in the division.
+All 94 Reversal checks passed on that build.
+
+## Hidden Power after Transform
+
+The [tests](../tests/battles/power/hidden_power.rs) give one Mew six even DVs and the other Mew six odd DVs.
+The first Mew uses Transform. Then it uses Hidden Power.
+[めざめるパワー](https://wiki.pokemonwiki.com/wiki/めざめるパワー), revision 690534, specifies the original values of the user after Transform.
+The [game rule](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/hidden_power.asm) permits Fairy in the non-Faithful build.
+The routine reads the DVs in the active record.
+[Transform](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/move_effects/transform.asm) puts the DVs of the target in that record.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Player. The user has even DVs before Transform. | Fighting | Fairy | [8d20fd09][game-8d20fd09] <!-- test power::hidden_power::player_even_dvs_keep_the_fighting_type_after_transform --> <!-- observed FAIRY, expected FIGHTING --> |
+| Opponent. The user has even DVs before Transform. | Fighting | Fairy | [8d20fd09][game-8d20fd09] <!-- test power::hidden_power::opponent_even_dvs_keep_the_fighting_type_after_transform --> <!-- observed FAIRY, expected FIGHTING --> |
+| Player. The user has odd DVs before Transform. | Fairy | Fighting | [8d20fd09][game-8d20fd09] <!-- test power::hidden_power::player_odd_dvs_keep_the_fairy_type_after_transform --> <!-- observed FIGHTING, expected FAIRY --> |
+| Opponent. The user has odd DVs before Transform. | Fairy | Fighting | [8d20fd09][game-8d20fd09] <!-- test power::hidden_power::opponent_odd_dvs_keep_the_fairy_type_after_transform --> <!-- observed FIGHTING, expected FAIRY --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| The user has even DVs and uses Defense Curl first. | Hidden Power has the Fighting type. |
+| The user has odd DVs and uses Defense Curl first. | Hidden Power has the Fairy type. |
+| The user keeps its own DVs. | All 64 combinations of even and odd DVs give the specified type on each side. |
+
+## Pay Day against a substitute
+
+The [tests](../tests/battles/pay_day/coins.rs) check the coin total immediately after the attack.
+The [game change](https://github.com/Rangi42/polishedcrystal/commit/d8e0747cd9a32d09cf0d4f099eeb37ff5ea9054e) prevents coins when the hit goes to a substitute.
+[Pay Day](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/move_effects/pay_day.asm#L1-L12) checks for a substitute after damage.
+At that time the substitute is gone.
+The [hit record](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L1327-L1334) still identifies the recipient of the damage.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Player. Level 100 Mew breaks the substitute of Jolteon. | ¥0 | ¥500 | [8d20fd09][game-8d20fd09] <!-- test pay_day::coins::player_breaking_a_substitute_gives_no_coins --> <!-- observed 500, expected 0 --> |
+| Opponent. Level 100 Mew breaks the substitute of Jolteon. | ¥0 | ¥500 | [8d20fd09][game-8d20fd09] <!-- test pay_day::coins::opponent_breaking_a_substitute_gives_no_coins --> <!-- observed 500, expected 0 --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| Level 30 Mew hits the substitute. It stays in place. | The coin total is ¥0. |
+| Level 30 Crobat has Inner Focus and hits the substitute. | The coin total is ¥0. |
+| Level 30 Crobat has Infiltrator and hits Jolteon directly. | The coin total is ¥150. |
+
+## Pay Day after capture and in the Battle Tower
+
+These two [tests](../tests/battles/pay_day/wallet.rs) compare the game with later versions.
+They do not establish a defect in Polished Crystal.
+[ネコにこばん](https://wiki.pokemonwiki.com/wiki/ネコにこばん), revision 695179, excludes the Battle Tower and a capture from payment.
+Generation II permits payment after a capture.
+The game sets a [capture flag](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/items/item_effects.asm#L254-L255).
+The [payment routine](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/core.asm#L8190-L8231) checks the low four bits of the result.
+The [Battle Tower code](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/core.asm#L2302-L2317) has a separate check for coins.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Use Pay Day. Then catch the target with a Master Ball. | No money added. | The player gets ¥150. | [8d20fd09][game-8d20fd09] <!-- test pay_day::wallet::a_capture_gives_no_payment --> <!-- observed 150, expected 0 --> |
+| Use Pay Day to win in the Battle Tower. | No money added. | The player gets ¥150. | [8d20fd09][game-8d20fd09] <!-- test pay_day::wallet::the_battle_tower_pays_no_coins_for_pay_day --> <!-- observed 150, expected 0 --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| Use Tackle before a capture or to win in the Battle Tower. | The player gets ¥0. |
+| Use Pay Day and then escape, use Roar, lose or give up. | The player gets ¥0. |
+| Win a wild battle with Pay Day. | The player gets ¥150. The message shows ¥150. |
+| Use an Amulet Coin in the same wild battle. | The player gets ¥300. The message shows ¥300. |
+| Win a standard trainer battle with Pay Day. | The player gets the prize and ¥150. |
+
+A separate local build changed the Reversal calculation, the DV source and the Pay Day checks.
+All 314 checks in the [power](../tests/battles/power) and [Pay Day](../tests/battles/pay_day) groups passed on that build.
+This comparison identifies the effect of the changes. It does not specify the intended game rules.
 
 ## Leech Seed
 

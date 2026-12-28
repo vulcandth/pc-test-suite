@@ -108,3 +108,12 @@ The control results appear in the last column.
 The Champions entry does not identify the ability after Transform.
 The [Guts comparison](regressions.md#flash-fire-after-a-change-of-ability) tests an additional condition.
 The entry does not establish the result for that condition.
+
+## Pay Day and Sheer Force
+
+[SwSh entry 35](https://docs.google.com/spreadsheets/d/13eJX1ldRl-K-IsGX7q_tMSlYXzeE4ZPtcCqlf_B7bkQ/edit#gid=0&range=A36:I36) reports that Sheer Force has no effect on Pay Day.
+See [ちからずく](https://wiki.pokemonwiki.com/wiki/ちからずく), revision 692303.
+The [tests](../tests/battles/pay_day/coins.rs) use level 50 Krabby on each side.
+One pair checks damage at power 40. A second pair checks for ¥250.
+All four checks pass with Sheer Force.
+The four controls with Hyper Cutter also pass.

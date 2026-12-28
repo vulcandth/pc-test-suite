@@ -1,4 +1,6 @@
 //! Verify the test modules, the tables, and the source index.
+#[path = "coverage/diagnostics.rs"]
+mod diagnostics;
 #[path = "coverage/sources.rs"]
 mod sources;
 
@@ -351,11 +353,14 @@ fn main() -> Result<()> {
         [option, file] if option == "--regressions" => {
             check_regressions(&fs::read_to_string(file)?)
         }
+        [option, file, root] if option == "--artifacts" => {
+            diagnostics::verify(&fs::read_to_string(file)?, Path::new(root))
+        }
         [option, all, separate] if option == "--compiled" => {
             compiled(&fs::read_to_string(all)?, &fs::read_to_string(separate)?)
         }
         _ => anyhow::bail!(
-            "Use cargo coverage [--write | --regressions LOG | --compiled ALL SEPARATE]"
+            "Use cargo coverage [--write | --regressions LOG | --artifacts LOG DIR | --compiled ALL SEPARATE]"
         ),
     }
 }

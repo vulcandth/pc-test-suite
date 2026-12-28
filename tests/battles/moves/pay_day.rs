@@ -9,13 +9,13 @@ fn scatter(response: Move) -> Result<Battle> {
 #[test]
 fn adds_five_times_the_user_level() -> Result<()> {
     let b = scatter(SPLASH)?;
-    assert_eq!(b.emulator().read::<3>("wPayDayMoney")?, [0, 0, 150]);
+    assert_eq!(b.pay_day_money()?, 150);
     Ok(())
 }
 
 #[test]
 fn a_substitute_prevents_the_payment() -> Result<()> {
     let b = scatter(SUBSTITUTE)?;
-    assert_eq!(b.emulator().read::<3>("wPayDayMoney")?, [0, 0, 0]);
+    assert_eq!(b.pay_day_money()?, 0);
     Ok(())
 }

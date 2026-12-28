@@ -11,7 +11,7 @@ fn hit(
     copied: bool,
     movement: Move,
     crit_roll: u8,
-) -> Result<Turn> {
+) -> Result<(Battle, Turn)> {
     let model = mon(species, [SPLASH, movement]);
     let holder = if copied {
         mon(MEW, [TRANSFORM])
@@ -25,7 +25,7 @@ fn hit(
     b.roll_in(24, crit_roll).roll_in(16, 15);
     let t = play(&mut b, side, movement, switch(2))?;
     assert_eq!(t.after_first.active(side.other()).slot, 2);
-    Ok(t)
+    Ok((b, t))
 }
 
 fn damage(
@@ -36,7 +36,7 @@ fn damage(
     movement: Move,
     factor: u32,
 ) -> Result<()> {
-    let t = hit(side, species, item, copied, movement, 23)?;
+    let (_battle, t) = hit(side, species, item, copied, movement, 23)?;
     let user = t.before.active(side);
     let target = t.after_first.active(side.other());
     let (power, offense, defense) = match movement {
@@ -50,7 +50,7 @@ fn damage(
 }
 
 fn critical(side: Side, species: Species, item: Item, copied: bool, expected: bool) -> Result<()> {
-    let t = hit(side, species, item, copied, HEADBUTT, 11)?;
+    let (_battle, t) = hit(side, species, item, copied, HEADBUTT, 11)?;
     assert_eq!(t.hits[0].critical, expected);
     Ok(())
 }

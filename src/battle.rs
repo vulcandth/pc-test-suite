@@ -688,7 +688,16 @@ impl<S> Battle<S> {
 
     /// Get the amount in the wallet. Use `finish` before you check a prize.
     pub fn money(&self) -> Result<u32> {
-        let [hi, mid, lo] = self.emu.read("wMoney")?;
+        self.money_at("wMoney")
+    }
+
+    /// Get the coins from Pay Day. Read this amount before `finish` applies the Amulet Coin bonus.
+    pub fn pay_day_money(&self) -> Result<u32> {
+        self.money_at("wPayDayMoney")
+    }
+
+    fn money_at(&self, label: &str) -> Result<u32> {
+        let [hi, mid, lo] = self.emu.read(label)?;
         Ok(u32::from_be_bytes([0, hi, mid, lo]))
     }
 

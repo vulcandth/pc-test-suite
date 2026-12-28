@@ -20,25 +20,26 @@ fn target() -> Mon {
         .pp(SPLASH, 8)
 }
 
-fn copy(side: Side, choice: Move) -> Result<Turn> {
+fn copy(side: Side, choice: Move) -> Result<(Battle, Turn)> {
     let mut b = battle(side, user(), target())?;
-    play(&mut b, side, choice, SPLASH)
+    let t = play(&mut b, side, choice, SPLASH)?;
+    Ok((b, t))
 }
 
 fn species(side: Side, choice: Move, expected: Species) -> Result<()> {
-    let t = copy(side, choice)?;
+    let (_battle, t) = copy(side, choice)?;
     assert_eq!(t.after.active(side).species, expected);
     Ok(())
 }
 
 fn types(side: Side, choice: Move, expected: Type) -> Result<()> {
-    let t = copy(side, choice)?;
+    let (_battle, t) = copy(side, choice)?;
     assert_eq!(t.after.active(side).types, [expected; 2]);
     Ok(())
 }
 
 fn ability(side: Side, choice: Move, expected: Ability) -> Result<()> {
-    let t = copy(side, choice)?;
+    let (_battle, t) = copy(side, choice)?;
     assert_eq!(t.after.active(side).ability, expected);
     Ok(())
 }
@@ -58,7 +59,7 @@ fn electric_hit(side: Side, choice: Move, heals: bool) -> Result<()> {
 }
 
 fn health(side: Side, choice: Move) -> Result<()> {
-    let t = copy(side, choice)?;
+    let (_battle, t) = copy(side, choice)?;
     let before = t.before.active(side);
     let after = t.after.active(side);
     assert_eq!((after.hp, after.max_hp), (before.hp, before.max_hp));
@@ -66,13 +67,13 @@ fn health(side: Side, choice: Move) -> Result<()> {
 }
 
 fn level(side: Side, choice: Move) -> Result<()> {
-    let t = copy(side, choice)?;
+    let (_battle, t) = copy(side, choice)?;
     assert_eq!(t.after.active(side).level, 44);
     Ok(())
 }
 
 fn item(side: Side, choice: Move) -> Result<()> {
-    let t = copy(side, choice)?;
+    let (_battle, t) = copy(side, choice)?;
     assert_eq!(t.after.active(side).item, item::SILK_SCARF);
     Ok(())
 }
@@ -98,7 +99,7 @@ fn poison(side: Side, user_poisoned: bool, expected: Status) -> Result<()> {
 }
 
 fn stats(side: Side, choice: Move, copied: bool) -> Result<()> {
-    let t = copy(side, choice)?;
+    let (_battle, t) = copy(side, choice)?;
     let value = |p: &Active| [p.attack, p.defense, p.speed, p.sp_attack, p.sp_defense];
     let expected = t.before.active(if copied { side.other() } else { side });
     assert_ne!(
@@ -118,7 +119,8 @@ fn stages(side: Side, choice: Move, copied: bool) -> Result<()> {
     for (stat, n) in stats.into_iter().zip(changes) {
         setup = setup.stage(side, stat, -n).stage(side.other(), stat, n);
     }
-    let t = play(&mut setup.start()?, side, choice, SPLASH)?;
+    let mut b = setup.start()?;
+    let t = play(&mut b, side, choice, SPLASH)?;
     for (stat, n) in stats.into_iter().zip(changes) {
         assert_eq!(
             t.after.active(side).stage(stat),
@@ -130,7 +132,7 @@ fn stages(side: Side, choice: Move, copied: bool) -> Result<()> {
 }
 
 fn moves(side: Side, choice: Move, expected: [Move; 4]) -> Result<()> {
-    let t = copy(side, choice)?;
+    let (_battle, t) = copy(side, choice)?;
     assert_eq!(t.after.active(side).moves, expected);
     Ok(())
 }

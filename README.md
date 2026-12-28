@@ -97,6 +97,9 @@ For platform information, refer to the [game installation instructions](https://
 | `cargo battle moves::tackle::` | Select all the Tackle tests. |
 | `cargo battle moves::` | Select the tests in the move modules. |
 | `cargo battle copying::` | Check [Transform, Imposter, Sketch and Metronome](docs/mechanics.md#moves-and-abilities-that-copy-a-target). |
+| `cargo battle power::reversal::` | Check the HP limit for each change in Reversal power. |
+| `cargo battle power::hidden_power::` | Check all 64 DV combinations and the type after Transform. |
+| `cargo battle pay_day::` | Check Pay Day hits, coin totals, messages and payments. |
 | `cargo battle items::leftovers::` | Select the Leftovers tests. |
 | `cargo battle ai::` | Check trainer decisions, items, and switches. |
 | `cargo battle switches::` | Check replacements, traps, Baton Pass, Pursuit, and switch items. |
@@ -237,6 +240,8 @@ Refer to [Message tests](docs/tests.md#message-tests) for partial text, message 
 ## Examine a failure
 
 Keep the `Battle` variable in scope for each assertion.
+If a helper returns a battle and a turn, use `let (_battle, t) = helper()?;`.
+The pattern `(_, t)` discards the battle before the assertion.
 If an assertion fails, the test software saves the display image and the trace.
 An emulator error during battle setup or a turn also starts this procedure.
 
@@ -249,7 +254,8 @@ An emulator error during battle setup or a turn also starts this procedure.
 The short report includes the available priority, Speed tie, accuracy, escape, and capture checks for the last turn.
 The report lists the optional random values that the test supplied.
 Separate lines show which values the game used.
-Each hit shows the HP before damage, after damage, and after item effects.
+Each hit shows the move type.
+It also shows the HP before damage, after damage, and after item effects.
 The full trace also includes the choices that the test supplied.
 
 | File | Contents |
@@ -278,6 +284,13 @@ This procedure does not change the battle under test.
 If the copy cannot complete the update, `trace.txt` gives the cause.
 
 Use `PC_ARTIFACTS` to change the directory.
+Use an empty directory for each run.
+To check the failure files, run `cargo coverage --artifacts LOG DIRECTORY`.
+Use the test output file for `LOG` and the value of `PC_ARTIFACTS` for `DIRECTORY`.
+The command checks the summary, the message log and the trace for each failed test.
+It decodes `failure.png` and `settled.png` and checks that each image has 160 × 144 pixels.
+The [regression script](scripts/report-regressions.sh) does this check after each run.
+
 To save an image in a test, use `b.screenshot("target/checkpoint.png")?;`.
 For the delayed image, use `b.emulator().settled_screenshot("target/display.png")?;`.
 
