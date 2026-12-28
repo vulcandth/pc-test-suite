@@ -1,6 +1,6 @@
 # Separate regression tests
 
-**89 checks failed on [reference game 8d20fd09](https://github.com/Rangi42/polishedcrystal/commit/8d20fd096ae09a194410e4d2201492b62acdd194).**
+**109 checks failed on [reference game 8d20fd09](https://github.com/Rangi42/polishedcrystal/commit/8d20fd096ae09a194410e4d2201492b62acdd194).**
 Each row in a failure table shows one failed check.
 The **Expected** column gives the rule that the test checks.
 The **Actual** column gives the result from the reference game.
@@ -32,6 +32,10 @@ Results from other builds have a separate label.
 | [Heavy Boots and Toxic Spikes](#heavy-boots-and-toxic-spikes) | 3 | A grounded Poison type with Heavy Boots leaves all layers on the field. |
 | [Synchronize and Toxic Spikes](#synchronize-and-toxic-spikes) | 3 | The game also gives poison to the opponent when Abra enters Toxic Spikes. |
 | [Sheer Force and Rapid Spin](#sheer-force-and-rapid-spin) | 4 | Rapid Spin removes four effects when the user has Sheer Force. |
+| [Magic Guard and bad poison](#magic-guard-and-bad-poison) | 3 | Magic Guard stops the bad poison counter. The next damage is too low. |
+| [Magic Guard and Black Sludge](#magic-guard-and-black-sludge) | 3 | Black Sludge damages both holders through Magic Guard. |
+| [Magic Guard and trap duration](#magic-guard-and-trap-duration) | 5 | Wrap, Fire Spin, and Whirlpool do not count down against Magic Guard. |
+| [Damage on the last turn of a trap](#damage-on-the-last-turn-of-a-trap) | 9 | Each trap causes damage once less than the duration. Confirm the intended rule. |
 | [Leech Seed](#leech-seed) | 2 | The recipient gets less HP than the target loses. The game rule needs confirmation. |
 | [Held items after evolution](#held-items-after-evolution) | 24 | The active record or the backup keeps the item. Some items return after victory. |
 
@@ -542,6 +546,100 @@ The [removal command](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096a
 A separate local build skipped the removal command when the user had Sheer Force.
 All 16 [Rapid Spin checks](../tests/battles/hazards/rapid_spin.rs) passed on that build.
 The reference game has no such change.
+
+## Magic Guard and bad poison
+
+The [tests](../tests/battles/end_turn/poison.rs) use a badly poisoned Clefairy.
+[Magic Guard](https://bulbapedia.bulbagarden.net/wiki/Magic_Guard_(Ability)#Effect) prevents damage.
+The bad poison counter must increase on each turn.
+The [damage routine](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/endturn.asm#L594-L637) returns before the counter increases.
+After a change of ability, the first damage is 9 HP in each test.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Magic Guard is active at the end of turn 1. | The counter is 1. | The counter is 0. | [8d20fd09][game-8d20fd09] <!-- test end_turn::poison::magic_guard_counts_bad_poison --> <!-- observed 0, expected 1 --> |
+| Skill Swap removes Magic Guard on turn 2. | Clefairy loses 18 HP. | Clefairy loses 9 HP. | [8d20fd09][game-8d20fd09] <!-- test end_turn::poison::removal_of_magic_guard_on_turn_two_gives_double_damage --> <!-- observed 9, expected 18 --> |
+| Neutralizing Gas stops Magic Guard on turn 3. | Clefairy loses 27 HP. | Clefairy loses 9 HP. | [8d20fd09][game-8d20fd09] <!-- test end_turn::poison::gas_on_turn_three_reveals_three_turns_of_bad_poison --> <!-- observed 9, expected 27 --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| Magic Guard is active for one turn. | Clefairy loses no HP. |
+| Skill Swap or Neutralizing Gas stops Magic Guard on turn 1. | Clefairy loses 9 HP. |
+| Clefairy has Cute Charm and bad poison. | The counter is 1 after the first turn. |
+| Gliscor has Poison Heal and bad poison. | The counter increases to 15. It stays at 15 on turn 16. |
+
+## Magic Guard and Black Sludge
+
+The [tests](../tests/battles/end_turn/black_sludge.rs) give Black Sludge to Clefairy.
+[Magic Guard prevents this damage](https://bulbapedia.bulbagarden.net/wiki/Black_Sludge#Effect).
+The [item routine](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/endturn.asm#L471-L497) checks the type of the holder.
+It does not check Magic Guard before it removes HP.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| The player has Clefairy with Magic Guard. | Clefairy loses 0 HP. | Clefairy loses 18 HP. | [8d20fd09][game-8d20fd09] <!-- test end_turn::black_sludge::magic_guard_blocks_black_sludge_for_the_player --> <!-- observed 18, expected 0 --> |
+| The opponent has Clefairy with Magic Guard. | Clefairy loses 0 HP. | Clefairy loses 18 HP. | [8d20fd09][game-8d20fd09] <!-- test end_turn::black_sludge::magic_guard_blocks_black_sludge_for_the_opponent --> <!-- observed 18, expected 0 --> |
+| The only player member has Magic Guard and 1 HP. | The battle continues. | The player loses. | [8d20fd09][game-8d20fd09] <!-- test end_turn::black_sludge::magic_guard_prevents_a_black_sludge_knockout --> <!-- observed Lost, expected InProgress --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| Clefairy has Cute Charm on either team. | Clefairy loses 18 HP. |
+| The only player member has Cute Charm and 1 HP. | The player loses. |
+| Zubat has Black Sludge and 50 HP. | Zubat recovers 1/16 of its maximum HP. |
+
+## Magic Guard and trap duration
+
+The [tests](../tests/battles/end_turn/trapping.rs) use Grip Claw for a constant duration.
+[Magic Guard](https://bulbapedia.bulbagarden.net/wiki/Magic_Guard_(Ability)#Effect) prevents damage from a trap.
+The trap must have the same duration as the control with Cute Charm.
+The [game routine](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/endturn.asm#L673-L703) returns before the counter decreases.
+The counter stays at 7 on each of the seven turns with Wrap.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Wrap hits Clefairy with Magic Guard on turn 1. | The counter decreases from 7 to 6. | The counter stays at 7. | [8d20fd09][game-8d20fd09] <!-- test end_turn::trapping::wrap_counts_down_with_magic_guard --> <!-- observed 7, expected 6 --> |
+| Fire Spin hits Clefairy with Magic Guard on turn 1. | The counter decreases from 7 to 6. | The counter stays at 7. | [8d20fd09][game-8d20fd09] <!-- test end_turn::trapping::fire_spin_counts_down_with_magic_guard --> <!-- observed 7, expected 6 --> |
+| Whirlpool hits Clefairy with Magic Guard on turn 1. | The counter decreases from 7 to 6. | The counter stays at 7. | [8d20fd09][game-8d20fd09] <!-- test end_turn::trapping::whirlpool_counts_down_with_magic_guard --> <!-- observed 7, expected 6 --> |
+| The opponent tries to switch after seven turns of Wrap. | The game permits a switch. | Wrap prevents the switch. | [8d20fd09][game-8d20fd09] <!-- test end_turn::trapping::magic_guard_can_switch_after_seven_turns --> <!-- observed Wrap still prevents a switch after seven turns --> |
+| Wrap reaches the end of turn 7. | The game shows the release message. | The message does not appear. | [8d20fd09][game-8d20fd09] <!-- test end_turn::trapping::magic_guard_gets_a_release_message --> <!-- observed No release message on turn seven --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| Clefairy has Cute Charm. | Each trap counter decreases from 7 to 6. |
+| Wrap is active for six turns. | Neither Clefairy can switch. |
+| Clefairy has Cute Charm after seven turns. | The game shows the release message and permits a switch. |
+| Clefairy has Magic Guard on the first turn. | Each move hits. The trap causes no additional damage. |
+
+## Damage on the last turn of a trap
+
+The [tests](../tests/battles/end_turn/trap_damage.rs) measure HP loss after the direct hit.
+Snorlax has 235 maximum HP.
+Each turn of damage costs 29 HP.
+The [move reference](https://www.psypokes.com/dex/techdex/035) specifies damage on each turn.
+[Grip Claw](https://bulbapedia.bulbagarden.net/wiki/Grip_Claw#Effect) gives a duration of seven turns.
+
+The [game routine](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/endturn.asm#L673-L736) releases the target before the last damage.
+The table gives the total damage from the trap.
+Confirm the intended number of damage applications for Polished Crystal.
+These tests do not use Magic Guard.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Wrap lasts 4 turns. | 116 HP | 87 HP | [8d20fd09][game-8d20fd09] <!-- test end_turn::trap_damage::wrap_without_grip_claw_damages_for_4_turns --> <!-- observed 87, expected 116 --> |
+| Wrap lasts 5 turns. | 145 HP | 116 HP | [8d20fd09][game-8d20fd09] <!-- test end_turn::trap_damage::wrap_without_grip_claw_damages_for_5_turns --> <!-- observed 116, expected 145 --> |
+| Wrap lasts 7 turns with Grip Claw. | 203 HP | 174 HP | [8d20fd09][game-8d20fd09] <!-- test end_turn::trap_damage::wrap_with_grip_claw_damages_for_7_turns --> <!-- observed 174, expected 203 --> |
+| Fire Spin lasts 4 turns. | 116 HP | 87 HP | [8d20fd09][game-8d20fd09] <!-- test end_turn::trap_damage::fire_spin_without_grip_claw_damages_for_4_turns --> <!-- observed 87, expected 116 --> |
+| Fire Spin lasts 5 turns. | 145 HP | 116 HP | [8d20fd09][game-8d20fd09] <!-- test end_turn::trap_damage::fire_spin_without_grip_claw_damages_for_5_turns --> <!-- observed 116, expected 145 --> |
+| Fire Spin lasts 7 turns with Grip Claw. | 203 HP | 174 HP | [8d20fd09][game-8d20fd09] <!-- test end_turn::trap_damage::fire_spin_with_grip_claw_damages_for_7_turns --> <!-- observed 174, expected 203 --> |
+| Whirlpool lasts 4 turns. | 116 HP | 87 HP | [8d20fd09][game-8d20fd09] <!-- test end_turn::trap_damage::whirlpool_without_grip_claw_damages_for_4_turns --> <!-- observed 87, expected 116 --> |
+| Whirlpool lasts 5 turns. | 145 HP | 116 HP | [8d20fd09][game-8d20fd09] <!-- test end_turn::trap_damage::whirlpool_without_grip_claw_damages_for_5_turns --> <!-- observed 116, expected 145 --> |
+| Whirlpool lasts 7 turns with Grip Claw. | 203 HP | 174 HP | [8d20fd09][game-8d20fd09] <!-- test end_turn::trap_damage::whirlpool_with_grip_claw_damages_for_7_turns --> <!-- observed 174, expected 203 --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| Each move with a four-turn trap after turn 3. | Snorlax lost 87 HP. |
+| Each move with a five-turn trap after turn 4. | Snorlax lost 116 HP. |
+| Each move with Grip Claw after turn 6. | Snorlax lost 174 HP. |
 
 ## Leech Seed
 

@@ -47,16 +47,16 @@ pub use rules::{BattleFormat, Effort, Experience, Forecast, Weekday};
 pub use setup::{WildKind, WildLocation};
 pub use state::{Active, Member, Outcome, Side, Stat, State, Weather};
 pub use team::{Mon, Status, Team, mon};
-pub use turn::{Action, Turn, switch};
+pub use turn::{Action, EscapeCheck, Turn, switch};
 
 /// This module gives access to the test types, species names, and move names.
 pub mod prelude {
     pub use crate::{
         Ability, Action,
         Action::{Auto, Continue, Fight, Forfeit, ParkBall, Run},
-        Battle, BattleFormat, BattleStyle, Capture, Effort, Evolution, Experience, Forecast, Item,
-        ItemUse, Map, Messages, Mon, Move, Outcome, Registration, Result, Roamer, SafariAction,
-        SafariBattle, SafariState, SafariTurn, Side,
+        Battle, BattleFormat, BattleStyle, Capture, Effort, EscapeCheck, Evolution, Experience,
+        Forecast, Item, ItemUse, Map, Messages, Mon, Move, Outcome, Registration, Result, Roamer,
+        SafariAction, SafariBattle, SafariState, SafariTurn, Side,
         Side::{Opponent, Player},
         Species, Stat,
         Stat::*,

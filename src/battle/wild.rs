@@ -12,6 +12,27 @@ pub struct Roamer {
 }
 
 impl Battle {
+    /// Set the next random byte for the escape check in this turn.
+    /// The game skips this check for guaranteed escape.
+    pub fn escape_roll(&mut self, value: u8) -> &mut Self {
+        self.choices.escape_rolls.push_back(value);
+        self
+    }
+
+    /// Answer Yes when the game asks for a replacement in a wild battle.
+    /// Select the specified party slot. The first slot is 1.
+    pub fn use_next(&mut self, slot: u8) -> &mut Self {
+        self.choices.after_faint.push_back(Some(slot));
+        self
+    }
+
+    /// Answer No when the game asks for a replacement in a wild battle.
+    /// If escape fails, use `send_in` to specify the replacement.
+    pub fn escape_on_faint(&mut self) -> &mut Self {
+        self.choices.after_faint.push_back(None);
+        self
+    }
+
     /// Read the saved opponent. After a capture or a knockout, `finish` clears this record.
     pub fn roamer(&self) -> Result<Option<Roamer>> {
         ensure!(

@@ -198,7 +198,35 @@ The test stops before the game loads a map.
 | [Item transfers](../tests/battles/exit/restoration.rs) | Thief can put a wild item into the last available Bag slot. A full pocket prevents the transfer. | [Game change log](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/CHANGELOG.md#L244), [Thief](https://bulbapedia.bulbagarden.net/wiki/Thief_(move)) |
 | [Item restoration](../tests/battles/exit/restoration.rs) | A lost Metal Coat returns. A berry that the holder ate stays absent. | [Item backup](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/home/battle.asm#L287-L323), [berry rule](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L3156-L3174) |
 
-## Special wild battles
+### Knockouts and replacements
+
+The [knockout tests](../tests/battles/faints.rs) check the result and the order of the messages.
+If only one team has an available member, that team wins.
+If both teams have available members, the game can request two replacements.
+
+| Test group | Expected result | Reference |
+| --- | --- | --- |
+| [Double knockout](../tests/battles/faints/double.rs) | An ordinary draw is a loss for the player. In the Battle Tower, the first side to faint loses. | [Game rule](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/core.asm#L770-L838) |
+| [Wild encounter](../tests/battles/faints/wild.rs) | The player can try to escape after a knockout. Escape can fail. | [Choice](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/core.asm#L2542-L2555), [Speed check](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/core.asm#L4850-L4912) |
+| [Replacements](../tests/battles/faints/replacement.rs) | Both replacements enter before Intimidate applies. The slower weather ability sets the final weather. | [Entry sequence](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/endturn.asm#L105-L192) |
+| [Spikes](../tests/battles/faints/spikes.rs) | A knockout from Spikes can cause another replacement. A fainted Vulpix cannot start sun. | [Spikes](https://bulbapedia.bulbagarden.net/wiki/Spikes_(move)), [replacement loop](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/endturn.asm#L78-L192) |
+| [Perish Song](../tests/battles/faints/perish.rs) | The count decreases to 0. Baton Pass transfers the count to a member with Soundproof. An ordinary switch removes the count. | [Perish Song](https://bulbapedia.bulbagarden.net/wiki/Perish_Song_(move)#Effect) |## Effects at the end of the turn
+
+Use the `before_residual` snapshot to exclude damage from the moves.
+Compare this snapshot with `after` to check the effects at the end of the turn.
+The [sequence tests](../tests/battles/end_turn/order.rs) also check the order of the messages.
+The [game routine](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/endturn.asm#L1-L74) checks for knockouts between groups of effects.
+
+| Test group | Expected result | Reference |
+| --- | --- | --- |
+| [Poison](../tests/battles/end_turn/poison.rs) | Bad poison starts at 1/16 of maximum HP. The counter increases to 15. | [Poison](https://bulbapedia.bulbagarden.net/wiki/Poison_(status_condition)#Effect) |
+| [Poison Heal](../tests/battles/end_turn/poison.rs) | The counter increases even at full HP. Recovery stays at 1/8 of maximum HP. | [Poison Heal](https://bulbapedia.bulbagarden.net/wiki/Poison_Heal_(Ability)#Effect) |
+| [Black Sludge](../tests/battles/end_turn/black_sludge.rs) | Magic Guard prevents damage to the holder. | [Black Sludge](https://bulbapedia.bulbagarden.net/wiki/Black_Sludge#Effect) |
+| [Traps](../tests/battles/end_turn/trapping.rs) | Magic Guard prevents damage after the hit. The trap still ends. | [Magic Guard](https://bulbapedia.bulbagarden.net/wiki/Magic_Guard_(Ability)#Effect) |
+| [Trap damage](../tests/battles/end_turn/trap_damage.rs) | The damage after the hit is 1/8 of maximum HP per turn. Grip Claw gives seven turns. | [Wrap](https://www.psypokes.com/dex/techdex/035), [Grip Claw](https://bulbapedia.bulbagarden.net/wiki/Grip_Claw#Effect) |
+| [Orbs](../tests/battles/end_turn/orbs.rs) | The status starts after the first turn. Damage starts after the second turn. | [Flame Orb](https://bulbapedia.bulbagarden.net/wiki/Flame_Orb#Effect), [Toxic Orb](https://bulbapedia.bulbagarden.net/wiki/Toxic_Orb#Effect) |
+| [Screens](../tests/battles/end_turn/timers.rs) | Light Clay increases the duration of Reflect and Light Screen from five turns to eight. Safeguard lasts five turns. | [Light Clay](https://bulbapedia.bulbagarden.net/wiki/Light_Clay#Effect), [Safeguard](https://bulbapedia.bulbagarden.net/wiki/Safeguard_(move)#Effect) |
+| [Trick Room](../tests/battles/end_turn/timers.rs) | Normal Speed order returns on turn 6. | [Trick Room](https://bulbapedia.bulbagarden.net/wiki/Trick_Room_(move)#Effect) |## Special wild battles
 
 | Tests | Expected result | Reference |
 | --- | --- | --- |

@@ -1,3 +1,11 @@
+mod black_sludge;
+mod orbs;
+mod order;
+mod poison;
+mod timers;
+mod trap_damage;
+mod trapping;
+
 use pc_test_suite::prelude::*;
 
 fn ending(status: Status, hp: u16, result: Outcome) -> Result<()> {

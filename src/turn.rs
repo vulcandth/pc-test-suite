@@ -11,9 +11,19 @@ mod exit;
 
 pub(crate) use actions::validate;
 pub use actions::{Action, switch};
-use actions::{offer, replace};
+use actions::{confirm, offer, replace};
 pub(crate) use choices::Choices;
 pub(crate) use exit::finish;
+
+/// The game uses an inclusive limit for each random escape check.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct EscapeCheck {
+    /// The first attempt is 1.
+    pub attempt: u8,
+    /// The highest roll that permits escape.
+    pub limit: u8,
+    pub roll: u8,
+}
 
 /// This record contains the results of one turn. Subsequent turns do not change these snapshots.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -25,6 +35,9 @@ pub struct Turn {
     pub catch_rate: Option<u8>,
     /// The critical capture and shake checks. No value if the game prevents the throw.
     pub capture: Option<crate::Capture>,
+    /// A failed escape and a knockout can give two checks in one turn.
+    /// A guaranteed escape has no check.
+    pub escape_checks: Vec<EscapeCheck>,
     /// The game displays these messages in this turn.
     pub messages: crate::Messages,
     pub first: Side,
@@ -65,6 +78,7 @@ const HOOKS: &[&str] = &[
     "VerticalMenu",
     "DoMenuJoypadLoop",
     "MoveSelectionScreen.place_textbox_start_over",
+    "AskUseNextPokemon",
     "OfferSwitch",
     "GetPlayerSwitchTarget",
     "GetEnemySwitchTarget",
@@ -134,6 +148,8 @@ pub(crate) fn execute(
     let mut forfeit_prompt = None;
     let mut bag = crate::bag::Menu::default();
     let mut caught = false;
+    let wild = emu.byte("wBattleMode")? == 1;
+    let mut escape_checks = Vec::new();
     let mut escape = Outcome::Escaped;
     let mut ball = crate::capture::Throw::default();
     let mut enemy_chosen = false;
@@ -256,8 +272,13 @@ pub(crate) fn execute(
             "VerticalMenu" => {
                 if let Some(accept) = forfeit_prompt.take() {
                     trace.log.push_str(&format!("Confirm forfeit: {accept}\n"));
-                    emu.set("wMenuCursorY", if accept { 2 } else { 1 })?;
-                    emu.ret(1, 0)?;
+                    crate::messages::select_row(
+                        emu,
+                        if accept { 2 } else { 1 },
+                        deadline,
+                        trace,
+                        "forfeit.png",
+                    )?;
                 } else {
                     emu.gb.step();
                 }
@@ -312,17 +333,10 @@ pub(crate) fn execute(
                     let replace = choices.contest.pop_front().context(
                         "choose keep_entry or replace_entry for a second contest capture",
                     )?;
-                    let yes_no = emu.breakpoint("YesNoBox")?;
-                    let crash = emu.breakpoint("Crash")?;
-                    ensure!(
-                        crate::messages::until(emu, &[yes_no, crash], deadline, trace)? == yes_no,
-                        "game crash before contest choice"
-                    );
-                    trace.checkpoint(emu, "contest-offer.png");
                     trace
                         .log
                         .push_str(&format!("Replace contest entry: {replace}\n"));
-                    emu.ret(u8::from(replace), if replace { 0 } else { 0x10 })?;
+                    confirm(emu, deadline, trace, "contest-offer.png", replace)?;
                 } else {
                     emu.gb.step();
                 }
@@ -372,6 +386,18 @@ pub(crate) fn execute(
                 emu.ret(1, 0)?;
             }
             "MoveSelectionScreen.place_textbox_start_over" => bail!("game rejected {player:?}"),
+            "AskUseNextPokemon" if wild => {
+                let answer = choices.after_faint.pop_front();
+                if let Some(Some(slot)) = answer {
+                    choices.replacements[Side::Player as usize].push_front(slot);
+                }
+                let stay = answer != Some(None);
+                trace.log.push_str(&format!("Use next member: {stay}\n"));
+                confirm(emu, deadline, trace, "next-member.png", stay)?;
+            }
+            "AskUseNextPokemon" => {
+                emu.gb.step();
+            }
             "OfferSwitch" => offer(emu, choices, deadline, trace)?,
             "GetPlayerSwitchTarget" => replace(emu, Side::Player, choices)?,
             "GetEnemySwitchTarget"
@@ -430,6 +456,13 @@ pub(crate) fn execute(
                 emu.gb.step();
             }
             "BattleRandom" => {
+                if wild
+                    && range.is_none()
+                    && let Some(check) = choices.escape_check(emu, deadline, trace)?
+                {
+                    escape_checks.push(check);
+                    continue;
+                }
                 choices.handle_roll(emu, range.take(), trace)?;
             }
             _ => unreachable!(),
@@ -466,6 +499,7 @@ pub(crate) fn execute(
         before,
         catch_rate: ball.rate,
         capture: ball.capture,
+        escape_checks,
         messages: trace.messages.clone(),
         after_first: after_first.unwrap_or(after),
         before_residual: before_residual.unwrap_or(after),

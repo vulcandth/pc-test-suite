@@ -31,7 +31,7 @@ impl Choice {
             "no confirmation for {offered:?}"
         );
         if let Some(old) = self.replace {
-            emu.ret(1, 0)?; // Yes, delete one move.
+            crate::messages::select_row(emu, 1, deadline, trace, "forget-move.png")?;
             ensure!(next(emu, trace)? == select, "no selection for {offered:?}");
             let moves = emu.read::<4>("wListMoves_MoveIndicesBuffer")?;
             let slot = moves
@@ -41,12 +41,12 @@ impl Choice {
             emu.set("wMoveScreenSelectedMove", old.id())?;
             emu.ret(slot as u8 + 1, 0)
         } else {
-            emu.ret(0, 0x10)?; // No, keep all four moves.
+            crate::messages::select_row(emu, 2, deadline, trace, "forget-move.png")?;
             ensure!(
                 next(emu, trace)? == prompt,
                 "no cancellation prompt for {offered:?}"
             );
-            emu.ret(1, 0) // Yes, stop.
+            crate::messages::select_row(emu, 1, deadline, trace, "stop-learning.png")
         }
     }
 }

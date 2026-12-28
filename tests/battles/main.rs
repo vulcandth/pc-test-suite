@@ -12,6 +12,7 @@ mod diagnostics;
 mod end_turn;
 mod evolution;
 mod exit;
+mod faints;
 mod fixtures;
 mod freeze;
 mod hazards;

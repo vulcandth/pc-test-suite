@@ -15,7 +15,7 @@ fn scratch() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(format!("target/diagnostics/{stamp}"))
 }
 
-fn check_image(path: &Path) -> Result<()> {
+fn read_image(path: &Path) -> Result<Vec<[u8; 3]>> {
     let file = BufReader::new(fs::File::open(path)?);
     let mut reader = png::Decoder::new(file).read_info()?;
     let mut pixels = vec![0; reader.output_buffer_size().unwrap()];
@@ -27,7 +27,25 @@ fn check_image(path: &Path) -> Result<()> {
         "blank screenshot at {}",
         path.display()
     );
-    Ok(())
+    Ok(rgb.to_vec())
+}
+
+fn check_image(path: &Path) -> Result<()> {
+    read_image(path).map(drop)
+}
+
+fn check_question(path: &Path) -> Result<Vec<[u8; 3]>> {
+    let rgb = read_image(path)?;
+    // Exclude the border, the party sprites, and the menu from the text check.
+    let text = (108..132).any(|y| {
+        let start = y * 160 + 8;
+        rgb[start..start + 144].iter().any(|p| p != &rgb[start])
+    });
+    assert!(text, "empty question area in {}", path.display());
+    // Keep only the cursor column of the Yes/No menu.
+    Ok((64..88)
+        .flat_map(|y| rgb[160 * y + 120..160 * y + 128].iter().copied())
+        .collect())
 }
 
 fn failed_probe(
@@ -372,5 +390,104 @@ fn a_failed_shake_report_includes_the_values_and_the_message() -> Result<()> {
     assert!(trace.contains("Shake 2: limit 208, roll 208"));
     let report = fs::read_to_string(path.join("failure.txt"))?;
     assert!(report.contains("It appeared to be caught!"));
+    Ok(())
+}
+
+fn no_faint() -> Result<Battle> {
+    Battle::builder(
+        [mon(MEW, [SPLASH]).hp(41), mon(EEVEE, [SPLASH])],
+        mon(SNORLAX, [DRAGON_RAGE]),
+    )
+    .wild()
+    .artifacts(scratch())
+    .start()
+}
+
+#[test]
+fn an_unused_replacement_answer_is_an_error() -> Result<()> {
+    let mut b = no_faint()?;
+    let e = b.use_next(2).turn(SPLASH, DRAGON_RAGE).unwrap_err();
+    assert!(format!("{e:#}").contains("did not ask"), "{e:#}");
+    Ok(())
+}
+
+#[test]
+fn an_unused_escape_answer_is_an_error() -> Result<()> {
+    let mut b = no_faint()?;
+    let e = b.escape_on_faint().turn(SPLASH, DRAGON_RAGE).unwrap_err();
+    assert!(format!("{e:#}").contains("did not ask"), "{e:#}");
+    Ok(())
+}
+
+#[test]
+fn a_failed_wild_battle_includes_the_replacement_prompt() -> Result<()> {
+    let path = failed_probe("replacement report", |root| {
+        let mut b = Battle::builder(
+            [mon(MEW, [SPLASH]).hp(40), mon(EEVEE, [SPLASH])],
+            mon(SNORLAX, [DRAGON_RAGE]),
+        )
+        .wild()
+        .artifacts(root)
+        .start()?;
+        b.use_next(2).turn(SPLASH, DRAGON_RAGE)?;
+        panic!("replacement report");
+    })?;
+    check_question(&path.join("next-member.png"))?;
+    let trace = fs::read_to_string(path.join("trace.txt"))?;
+    assert!(trace.contains("Use next member: true"));
+    let report = fs::read_to_string(path.join("failure.txt"))?;
+    assert!(report.contains("Use next Pokémon?"));
+    Ok(())
+}
+
+#[test]
+fn guaranteed_escape_rejects_a_random_roll() -> Result<()> {
+    let mut b = no_faint()?;
+    let e = b.escape_roll(0).turn(Run, DRAGON_RAGE).unwrap_err();
+    assert!(format!("{e:#}").contains("unused escape rolls"), "{e:#}");
+    Ok(())
+}
+
+#[test]
+fn a_failed_escape_report_has_the_limit_and_roll() -> Result<()> {
+    let path = failed_probe("escape report", |root| {
+        let mut b = Battle::builder(mon(SNORLAX, [SPLASH]), mon(JOLTEON, [SPLASH]))
+            .wild()
+            .artifacts(root)
+            .start()?;
+        b.escape_roll(44).turn(Run, SPLASH)?;
+        panic!("escape report");
+    })?;
+    let trace = fs::read_to_string(path.join("trace.txt"))?;
+    assert!(trace.contains("Escape attempt 1: limit 43, roll 44"));
+    let report = fs::read_to_string(path.join("failure.txt"))?;
+    assert!(report.contains("Can't escape!"));
+    Ok(())
+}
+
+#[test]
+fn two_wild_choices_have_separate_images_and_cursor_positions() -> Result<()> {
+    let path = failed_probe("two choices", |root| {
+        let mut b = Battle::builder(
+            [
+                mon(MAGIKARP, [SPLASH]).hp(40),
+                mon(EEVEE, [SPLASH]).hp(1),
+                mon(SNORLAX, [SPLASH]),
+            ],
+            mon(MEW, [SPIKES, DRAGON_RAGE]),
+        )
+        .wild()
+        .artifacts(root)
+        .start()?;
+        b.turn(SPLASH, SPIKES)?;
+        b.use_next(2)
+            .escape_on_faint()
+            .escape_roll(0)
+            .turn(SPLASH, DRAGON_RAGE)?;
+        panic!("two choices");
+    })?;
+    let yes = check_question(&path.join("next-member.png"))?;
+    let no = check_question(&path.join("next-member-02.png"))?;
+    assert_ne!(yes, no, "both images have the same cursor");
     Ok(())
 }

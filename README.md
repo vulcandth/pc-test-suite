@@ -206,12 +206,16 @@ An emulator error during battle setup or a turn also starts this procedure.
 | `message-01.png` to `message-10.png` | Up to ten recent display images with changes in the text area. |
 | `before.png`, `after-first.png`, `before-residual.png` | The display at the start of the turn, after the first action, and before the final effects. |
 | `before-evolution.png`, `evolution.png` | The display before the evolution check and the last message image before the name change. |
+| `next-member.png`, `next-member-02.png` | The first and second replacement questions in a wild battle. |
+| `forfeit.png` | The selection to stop or continue a trainer battle. |
+| `forget-move.png`, `stop-learning.png` | The choices when a member has four moves. |
 | `switch-offer.png` | The display when the trainer offers a switch. |
 | `contest-offer.png` | The display when the player can change the contest entry. |
 | `fled.png`, `out-of-balls.png` | The display before battle exit when the target leaves or the contest balls are empty. |
 | `victory.png`, `loss.png`, `capture.png`, `escape.png` | The display before `finish` completes the battle. |
 
 The test software saves only the images that are available.
+For repeated choices in one turn, the next file names have the suffixes `-02`, `-03`, and so on.
 It uses a temporary copy of the emulator for `settled.png`.
 The copy runs the game delay routine to complete the display update.
 If the game stops at `Crash`, the copy waits for the error screen.

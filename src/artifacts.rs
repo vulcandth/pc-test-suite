@@ -256,8 +256,16 @@ fn save(emu: &Emulator, root: &Path, trace: &Trace, reason: &str) -> Result<Path
     // Keep the original trace if the image encoder or a later file operation fails.
     fs::write(dir.join("trace.txt"), &log)?;
     failure.save(dir.join("failure.png"))?;
-    for (file, frame) in &trace.frames {
-        frame.save(dir.join(file))?;
+    let mut copies = std::collections::HashMap::new();
+    for &(name, ref frame) in &trace.frames {
+        let count = copies.entry(name).or_insert(0);
+        *count += 1;
+        let file = if *count == 1 {
+            name.to_string()
+        } else {
+            format!("{}-{count:02}.png", name.trim_end_matches(".png"))
+        };
+        frame.save(dir.join(&file))?;
         log.push_str(&format!("Frame {}: {file}\n", frame.number));
     }
     for (index, frame) in trace.screens.iter().enumerate() {

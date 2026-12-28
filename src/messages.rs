@@ -202,6 +202,41 @@ fn ability(emu: &Emulator, trace: &mut Trace) -> Result<()> {
     Ok(())
 }
 
+/// Select a row after the game draws the menu and its cursor.
+/// The first row is 1.
+pub(crate) fn select_row(
+    emu: &mut Emulator,
+    row: u8,
+    deadline: u64,
+    trace: &mut Trace,
+    image: &'static str,
+) -> Result<()> {
+    let crash = emu.breakpoint("Crash")?;
+    let menu = emu.breakpoint("DoMenuJoypadLoop")?;
+    let input = emu.breakpoint("Do2DMenuRTCJoypad")?;
+    anyhow::ensure!(
+        until(emu, &[menu, crash], deadline, trace)? == menu,
+        "game crash before the menu"
+    );
+    let done = emu.caller()?;
+    emu.set("wMenuCursorY", row)?;
+    anyhow::ensure!(
+        until(emu, &[input, crash], deadline, trace)? == input,
+        "game crash before the menu input"
+    );
+    trace.checkpoint(emu, image);
+    // The menu reads the A button from hJoyPressed after the input routine returns carry.
+    emu.set("hJoyPressed", 1)?;
+    emu.set("hJoyLast", 1)?;
+    emu.ret(1, 0x10)?;
+    anyhow::ensure!(
+        until(emu, &[done, crash], deadline, trace)? == done,
+        "game crash after the menu input"
+    );
+    emu.set("hJoyPressed", 0)?;
+    emu.set("hJoyLast", 0)
+}
+
 pub(crate) fn until(
     emu: &mut Emulator,
     points: &[Breakpoint],

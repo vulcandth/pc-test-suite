@@ -171,6 +171,22 @@ pub(crate) fn validate(
     }
 }
 
+pub(super) fn confirm(
+    emu: &mut Emulator,
+    deadline: u64,
+    trace: &mut crate::artifacts::Trace,
+    image: &'static str,
+    yes: bool,
+) -> Result<()> {
+    let prompt = emu.breakpoint("YesNoBox")?;
+    let crash = emu.breakpoint("Crash")?;
+    ensure!(
+        crate::messages::until(emu, &[prompt, crash], deadline, trace)? == prompt,
+        "game crash before Yes/No choice"
+    );
+    crate::messages::select_row(emu, if yes { 1 } else { 2 }, deadline, trace, image)
+}
+
 pub(super) fn offer(
     emu: &mut Emulator,
     choices: &mut Choices,
@@ -178,23 +194,21 @@ pub(super) fn offer(
     trace: &mut crate::artifacts::Trace,
 ) -> Result<()> {
     let selection = choices.offers.pop_front().flatten();
-    let crash = emu.breakpoint("Crash")?;
-    let prompt = emu.breakpoint("YesNoBox")?;
-    ensure!(
-        crate::messages::until(emu, &[prompt, crash], deadline, trace)? == prompt,
-        "game crash before switch offer"
-    );
     trace
         .log
         .push_str(&format!("Switch offer: {selection:?}\n"));
-    trace.checkpoint(emu, "switch-offer.png");
+    confirm(
+        emu,
+        deadline,
+        trace,
+        "switch-offer.png",
+        selection.is_some(),
+    )?;
     let Some(slot) = selection else {
-        emu.set("wMenuCursorY", 2)?;
-        return emu.ret(0, 0x10);
+        return Ok(());
     };
     check_switch(emu, Side::Player, slot)?;
-    emu.set("wMenuCursorY", 1)?;
-    emu.ret(1, 0)?;
+    let crash = emu.breakpoint("Crash")?;
     let menu = emu.breakpoint("DoMenuJoypadLoop")?;
     ensure!(
         crate::messages::until(emu, &[menu, crash], deadline, trace)? == menu,

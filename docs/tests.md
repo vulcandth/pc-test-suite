@@ -276,7 +276,33 @@ Use `b.expect_run_refusal().turn(SPLASH, TACKLE)?;` if a trap must prevent escap
 The game must permit a new choice in the same turn.
 Refer to [the wild battle tests](../tests/battles/wild.rs).
 
-### Special encounters
+### A knockout in a wild battle
+
+The game can ask `Use next Pokémon?` after a knockout.
+The default answer is Yes.
+The first available member replaces the fainted member.
+Use `use_next(3)` to require the question and select slot 3.
+Use `escape_on_faint()` to answer No.
+If escape fails, `send_in(Player, 2)` selects slot 2.
+
+```rust
+let team = [mon(SNORLAX, [SPLASH]).hp(40), mon(EEVEE, [SPLASH])];
+let mut b = Battle::wild(team, mon(JOLTEON, [DRAGON_RAGE]))?;
+let t = b.escape_on_faint().escape_roll(44).turn(SPLASH, DRAGON_RAGE)?;
+t.messages.assert_order(&["Use next Pokémon?", "Can't escape!", "Go! Eevee!"]);
+assert_eq!(t.after.player.slot, 2);
+assert_eq!(t.escape_checks[0].limit, 43);
+```
+
+Use `escape_roll(value)` to set the next random byte for an escape check.
+An earlier accuracy check cannot use this byte.
+The limit includes the highest value that permits escape.
+An unused byte causes an error.
+
+Each entry in `t.escape_checks` gives the attempt number, the limit, and the roll.
+A guaranteed escape has no random check.
+A failed attempt and a knockout can give two checks in one turn.
+Refer to [the Speed tests](../tests/battles/wild/speed.rs).### Special encounters
 
 Use `wild_kind` before `start` for a special encounter.
 Use `WildKind::Trap` or `WildKind::Legendary` for a battle that prevents escape.
