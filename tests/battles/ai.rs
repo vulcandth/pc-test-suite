@@ -1,8 +1,8 @@
 //! Auto leaves each decision to the game. An explicit action still overrides the trainer.
-mod items;
-mod moves;
+mod choices;
+mod medicine;
+mod reserves;
 mod status;
-mod switches;
 
 use pc_test_suite::prelude::*;
 

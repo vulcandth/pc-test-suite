@@ -9,6 +9,53 @@ use std::{
 };
 use vibe_emu_core::gameboy::FrameSource;
 
+// Keep the test runner's output. A thread with several live battles can save each one.
+#[cfg(feature = "rom")]
+mod assertion {
+    use std::{cell::RefCell, panic, sync::Once};
+
+    thread_local! {
+        static REPORT: RefCell<Option<String>> = const { RefCell::new(None) };
+    }
+
+    pub(super) fn listen() {
+        static REGISTER: Once = Once::new();
+        if std::thread::panicking() {
+            return;
+        }
+        REGISTER.call_once(|| {
+            let previous = panic::take_hook();
+            panic::set_hook(Box::new(move |info| {
+                let _ = REPORT.try_with(|cell| {
+                    if let Ok(mut slot) = cell.try_borrow_mut()
+                        && slot.is_some()
+                    {
+                        *slot = Some(info.to_string());
+                    }
+                });
+                previous(info);
+            }));
+        });
+        REPORT.with(|cell| *cell.borrow_mut() = Some(String::new()));
+    }
+
+    pub(super) fn message() -> Option<String> {
+        REPORT
+            .try_with(|cell| cell.try_borrow().ok()?.clone())
+            .ok()
+            .flatten()
+            .filter(|s| !s.is_empty())
+    }
+}
+
+pub(crate) fn panic_reason() -> String {
+    #[cfg(feature = "rom")]
+    if let Some(message) = assertion::message() {
+        return message;
+    }
+    "test panicked (see test output)".to_string()
+}
+
 const HISTORY: usize = 10;
 const LCD_WIDTH: usize = 160;
 const TEXT_ROWS: std::ops::Range<usize> = 106 * LCD_WIDTH..136 * LCD_WIDTH;
@@ -50,6 +97,8 @@ pub(crate) struct Trace {
 
 impl Trace {
     pub fn new(log: String) -> Self {
+        #[cfg(feature = "rom")]
+        assertion::listen();
         Self {
             log,
             frames: Vec::new(),
@@ -164,10 +213,33 @@ fn items(emu: &Emulator) -> Result<String> {
     Ok(log)
 }
 
+fn summary(name: &str, trace: &Trace, reason: &str, location: &str) -> String {
+    let mut lines: Vec<_> = trace.transcript.lines().rev().take(12).collect();
+    lines.reverse();
+    let action = trace
+        .log
+        .lines()
+        .rfind(|line| line.starts_with("Turn "))
+        .unwrap_or("Battle setup");
+    let seed = trace
+        .log
+        .lines()
+        .find(|line| line.starts_with("Seed:"))
+        .unwrap_or("");
+    format!(
+        "Test: {name}\n{seed}\n{action}\nStopped: {location}\n\n{reason}\n\nRecent messages\n{}\n",
+        lines.join("\n")
+    )
+}
+
 fn save(emu: &Emulator, root: &Path, trace: &Trace, reason: &str) -> Result<PathBuf> {
     let test = std::thread::current();
     let name = test.name().unwrap_or("battle");
     let dir = directory(root, name)?;
+    fs::write(
+        dir.join("failure.txt"),
+        summary(name, trace, reason, &emu.location()),
+    )?;
     fs::write(dir.join("messages.txt"), &trace.transcript)?;
     let failure = emu.lcd();
     let cpu = emu.gb.inspect().cpu();
@@ -209,6 +281,21 @@ fn save(emu: &Emulator, root: &Path, trace: &Trace, reason: &str) -> Result<Path
     }
     fs::write(dir.join("trace.txt"), log)?;
     Ok(dir)
+}
+
+#[test]
+fn short_report_keeps_the_last_twelve_lines_in_order() {
+    let mut trace = Trace::new("Seed: 7\nTurn 1: Tackle\nTurn 2: Growl\n".to_string());
+    for i in 1..=16 {
+        trace.message(i, format!("Message {i}"));
+    }
+    let text = summary("probe", &trace, "bad result", "BattleTurn");
+    assert!(!text.contains("Message 4\n"));
+    assert!(text.contains("Message 5\n"));
+    assert!(text.ends_with("Message 16\n"));
+    assert!(!text.contains("Turn 1: Tackle"));
+    assert!(text.contains("Turn 2: Growl"));
+    assert!(trace.transcript.contains("Message 4\n"));
 }
 
 #[test]

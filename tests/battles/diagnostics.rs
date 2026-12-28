@@ -75,6 +75,18 @@ fn failed_assertion_captures_a_rendered_lcd_frame() -> Result<()> {
     }
     let log = fs::read_to_string(dir.join("trace.txt"))?;
     assert!(log.contains("Turn 1: Move(GROWL) vs Move(SPLASH)"));
+    let failure = fs::read_to_string(dir.join("failure.txt"))?;
+    for line in [
+        "diagnostics.rs:",
+        "diagnostic probe",
+        "left: -1",
+        "right: 99",
+        "Turn 1: Move(GROWL) vs Move(SPLASH)",
+        "Eevee used Growl!",
+    ] {
+        assert!(failure.contains(line), "missing {line:?} in {failure}");
+        assert!(log.contains(line), "missing {line:?} in the trace");
+    }
     let frame = |prefix: &str| -> u64 {
         let value = log
             .lines()
@@ -127,6 +139,10 @@ fn failed_message_assertion_exports_the_whole_battle() -> Result<()> {
     let log = fs::read_to_string(dir.join("trace.txt"))?;
     assert!(log.contains("Eevee used Growl!"));
     assert!(log.contains("Eevee used Tackle!"));
+    let failure = fs::read_to_string(dir.join("failure.txt"))?;
+    assert!(failure.contains("missing message"));
+    assert!(failure.contains("Turn 2: Move(TACKLE) vs Move(SPLASH)"));
+    assert!(failure.contains("Eevee used Tackle!"));
     Ok(())
 }
 
@@ -256,5 +272,54 @@ fn trapped_opponent_cannot_switch() -> Result<()> {
     b.turn(MEAN_LOOK, SPLASH)?;
     let err = b.turn(SPLASH, switch(2)).unwrap_err();
     assert!(format!("{err:#}").contains("Opponent is trapped"));
+    Ok(())
+}
+
+#[test]
+fn an_invalid_action_exports_the_reason_without_a_panic() -> Result<()> {
+    let root = scratch();
+    let mut b = Battle::builder(mon(EEVEE, [SPLASH]), mon(MAGIKARP, [SPLASH]))
+        .artifacts(&root)
+        .start()?;
+    assert!(b.turn(GROWL, SPLASH).is_err());
+    let dir = fs::read_dir(&root)?
+        .next()
+        .expect("missing failure")?
+        .path();
+    let message = fs::read_to_string(dir.join("failure.txt"))?;
+    assert!(message.contains("does not know GROWL"), "{message}");
+    assert!(message.contains("Turn 1: Move(GROWL)"));
+    Ok(())
+}
+
+#[test]
+fn concurrent_failures_keep_separate_assertion_text() -> Result<()> {
+    fn report(marker: &'static str) -> Result<String> {
+        let path = failed_probe(marker, |root| {
+            let _b = Battle::builder(mon(EEVEE, [SPLASH]), mon(MAGIKARP, [SPLASH]))
+                .artifacts(root)
+                .start()?;
+            panic!("{marker}");
+        })?;
+        Ok(fs::read_to_string(path.join("failure.txt"))?)
+    }
+    let a = std::thread::spawn(|| report("first probe"));
+    let b = std::thread::spawn(|| report("second probe"));
+    let a = a.join().expect("first test thread")?;
+    let b = b.join().expect("second test thread")?;
+    assert!(a.contains("first probe") && !a.contains("second probe"));
+    assert!(b.contains("second probe") && !b.contains("first probe"));
+    Ok(())
+}
+
+#[test]
+fn a_cave_encounter_reports_an_outdoor_map() -> Result<()> {
+    let result = Battle::builder(mon(EEVEE, [SPLASH]), mon(MAGIKARP, [SPLASH]))
+        .wild_at(WildLocation::Cave)
+        .map(map::ROUTE_29)
+        .artifacts(scratch())
+        .start();
+    let error = result.err().expect("cave on a route");
+    assert!(format!("{error:#}").contains("selected map is not a cave"));
     Ok(())
 }

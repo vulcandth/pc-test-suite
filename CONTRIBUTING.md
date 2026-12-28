@@ -29,6 +29,20 @@ Use `cargo coverage --write` to update the [ability](docs/abilities.md), [move](
 Use `cargo coverage` to check the four tables.
 The check counts test functions. Review the control for each result.
 
+Rust selects all test names that contain the filter text.
+For example, `ai::moves::` would also match `moves::`.
+Use `ai::choices::` for the trainer decisions.
+For a Rust keyword, use the full name, for example `cargo battle 'moves::r#return::'`.
+
+The GitHub job compares the compiled names with all four tables and the list of separate tests.
+Use these commands in Bash for the same check.
+
+```sh
+cargo battle -- --list > target/battles.list
+cargo regressions --list > target/regressions.list
+cargo coverage --compiled target/battles.list target/regressions.list
+```
+
 Use a limit test for a number.
 For example, the two Thunder Wave tests use adjacent random values.
 One value causes a hit. The other value causes a miss.
@@ -68,6 +82,7 @@ The tests do not need a boot ROM, a save state, or a change to the game source.
 | [rom](src/rom.rs) | The loader checks the game title, code, and move data against the symbol file. |
 | [emulator](src/emulator.rs) | The emulator stops at breakpoints in specified banks. It can read RAM, call game routines, and save display images. |
 | [setup](src/setup.rs) | The game initializes the hardware. At `CrystalIntroSequence`, the test software prepares both teams. |
+| [rules](src/rules.rs) | This module sets the initial game options for both teams. |
 | [team](src/team.rs) | This module checks the data for each member before the battle. |
 | [turn](src/turn.rs) | The test software starts a turn and records the results. |
 | [actions](src/turn/actions.rs) | The game checks selections and offers switches. |
@@ -130,7 +145,9 @@ The game constants can also change between revisions.
 7. Check the memory layouts, the option bits, and the [battle routines](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/core.asm).
 8. Start the tests with the new game file.
 
-The generator reads the species, move, item, ability, nature, and type constants.
+The generator reads the species, move, item, ability, nature, type, trainer class, and map constants.
+The high byte of a map ID gives the map group.
+The low byte gives the map number in that group.
 It keeps the reserved slots.
 It reads the held effect column in `data/items/attributes.asm` to select the held items.
 The battle menu column gives the list of items for the Bag tests.
@@ -164,4 +181,8 @@ Keep game names, Rust identifiers, and commands exact.
 6. Examine the files in the commit. Do not include game files, save files, or local test results.
 
 The diagnostic tests cause and catch failures in `target/diagnostics`.
-These tests check the image files, the message list, and the trace.
+These tests check the images, the message list, the failure report, and the trace.
+With the `rom` feature, the test software installs one panic hook for the process.
+The hook keeps the assertion text and the source location for each test thread.
+It then calls the previous hook.
+Two concurrent failures must have separate reports.

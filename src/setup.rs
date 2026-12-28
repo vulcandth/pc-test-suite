@@ -1,5 +1,5 @@
 //! Make the two teams before the first member of each team enters the battle.
-use crate::{Emulator, Evolution, Mon, Team, TimeOfDay};
+use crate::{Emulator, Mon, Team, TimeOfDay};
 use anyhow::{Context, Result, ensure};
 use vibe_emu_core::{
     debug::Register,
@@ -23,7 +23,7 @@ pub enum WildLocation {
 
 pub(crate) struct Settings<'a> {
     pub seed: u32,
-    pub evolution: Option<Evolution>,
+    pub rules: crate::rules::Rules,
     pub time: TimeOfDay,
     pub style: crate::BattleStyle,
     pub encounter: Encounter,
@@ -39,7 +39,7 @@ pub(crate) fn initialize(
 ) -> Result<()> {
     let Settings {
         seed,
-        evolution,
+        rules,
         time,
         style,
         encounter,
@@ -49,17 +49,13 @@ pub(crate) fn initialize(
     // The game initializes the hardware and the stack before the title sequence.
     emu.run_to("CrystalIntroSequence", 600)?;
     emu.set("wOptions1", 0x0f)?; // instant text, A/B autoscroll, battle scene off
-    emu.set("wOptions2", style as u8)?;
+    let tower = rules.format == crate::BattleFormat::Tower;
+    // RunBattleTowerTrainer selects Set before the battle.
+    emu.set("wOptions2", if tower { 0 } else { style as u8 })?;
     emu.set("wOptions3", 4)?; // no nickname prompt after a capture
-    emu.set("wInitialOptions", 0x83)?; // natures, abilities, physical/special split
-    // Bits 0 and 1 select the modern EV limit. Bit 2 stops experience gain.
-    // Bit 4 permits evolution during a trainer battle.
-    let options = match evolution {
-        None => 0x06,
-        Some(Evolution::AfterBattle) => 0x02,
-        Some(Evolution::DuringBattle) => 0x12,
-    };
-    emu.set("wInitialOptions2", options)?;
+    let [first, second] = rules.options();
+    emu.set("wInitialOptions", first)?;
+    emu.set("wInitialOptions2", second)?;
     emu.set("wTimeOfDay", time as u8)?;
     emu.set("wMonStatusFlags", 1)?; // no overworld trainer script
     emu.write("wPlayerID", &[0x12, 0x34])?;
@@ -67,7 +63,16 @@ pub(crate) fn initialize(
     emu.write("wPlayerName", &[0x8f, 0x82, 0x53])?;
     emu.call("ClearBattleRAM")?;
     crate::bag::prepare(emu, bag)?;
-    emu.set("wBattleType", 0)?;
+    emu.set("wInBattleTowerBattle", u8::from(tower))?;
+    // BATTLETYPE_INVERSE in constants/battle_constants.asm.
+    emu.set(
+        "wBattleType",
+        if rules.format == crate::BattleFormat::Inverse {
+            10
+        } else {
+            0
+        },
+    )?;
     if let Encounter::Trainer(class) = encounter {
         emu.set("wBattleScriptFlags", 0x81)?; // Script_loadtrainer
         emu.set("wBattleMode", 2)?;
@@ -100,12 +105,33 @@ pub(crate) fn initialize(
     emu.set("hBGMapMode", 1)?;
     emu.gb
         .set_buttons(Player::One, Buttons::default().with(Button::A, true));
+    if let Some(map) = rules.map {
+        let [group, number] = map.id().to_be_bytes();
+        emu.set("wMapGroup", group)?;
+        emu.set("wMapNumber", number)?;
+        let environment = emu.call("GetMapEnvironment")?.a;
+        emu.set("wEnvironment", environment)?;
+        if let Some(intensity) = rules.forecast {
+            emu.write("wOvercastRandomMaps", &[intensity as u8, group, number])?;
+        }
+    }
+    // Keep the daily weather table stable. The game still checks map and weekday rules.
+    emu.set("wCurDay", rules.day as u8)?;
+    emu.set("wOvercastRandomDay", rules.day as u8)?;
     if let Encounter::Wild(location) = encounter {
         // The route and cave values come from constants/map_data_constants.asm.
-        emu.set("wEnvironment", 1)?;
+        if rules.map.is_none() {
+            emu.set(
+                "wEnvironment",
+                if location == WildLocation::Cave { 5 } else { 1 },
+            )?;
+        }
         match location {
             WildLocation::Land => (),
-            WildLocation::Cave => emu.set("wEnvironment", 5)?,
+            WildLocation::Cave => ensure!(
+                emu.byte("wEnvironment")? == 5,
+                "the selected map is not a cave"
+            ),
             WildLocation::Fishing => emu.set("wBattleType", 3)?,
             WildLocation::Surf => emu.set("wPlayerState", 4)?,
         }

@@ -355,13 +355,13 @@ This difference can be a documentation error.
 
 ## Trainer potions
 
-Each [trainer test](../tests/battles/ai/items.rs) starts at 1 HP. The player uses Splash.
+Each [trainer test](../tests/battles/ai/medicine.rs) starts at 1 HP. The player uses Splash.
 The [item descriptions](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/data/items/descriptions.asm#L440-L448) specify the HP increase for each item.
 
 | Failed check | Expected | Actual | Game commit |
 | --- | --- | --- | --- |
-| Falkner uses Super Potion on Eevee. | 61 HP after a 60 HP increase. | 51 HP after a 50 HP increase. | [8d20fd09][game-8d20fd09] <!-- test ai::items::the_super_potion_restores_sixty_hp --> <!-- observed 51, expected 61 --> |
-| Whitney uses Hyper Potion on Snorlax. | 121 HP after a 120 HP increase. | 201 HP after a 200 HP increase. | [8d20fd09][game-8d20fd09] <!-- test ai::items::the_hyper_potion_restores_120_hp --> <!-- observed 201, expected 121 --> |
+| Falkner uses Super Potion on Eevee. | 61 HP after a 60 HP increase. | 51 HP after a 50 HP increase. | [8d20fd09][game-8d20fd09] <!-- test ai::medicine::the_super_potion_restores_sixty_hp --> <!-- observed 51, expected 61 --> |
+| Whitney uses Hyper Potion on Snorlax. | 121 HP after a 120 HP increase. | 201 HP after a 200 HP increase. | [8d20fd09][game-8d20fd09] <!-- test ai::medicine::the_hyper_potion_restores_120_hp --> <!-- observed 201, expected 121 --> |
 
 | Control that passed | Expected and actual result |
 | --- | --- |
@@ -381,7 +381,7 @@ The selection included all trainer item tests and the four Bag groups for these 
 
 ## Trainer switch choices
 
-The [replacement tests](../tests/battles/ai/switches.rs) give both reserves Tackle.
+The [replacement tests](../tests/battles/ai/reserves.rs) give both reserves Tackle.
 The first opponent faints. One reserve resists the attack. The other reserve has a double weakness.
 The [type chart](https://pokemondb.net/type) gives these type effects.
 
@@ -390,9 +390,9 @@ The seed selects the random values for the decision.
 
 | Failed check | Expected | Actual | Game commit |
 | --- | --- | --- | --- |
-| Charmander defeats Eevee with Ember. | Golem enters from slot 3. | Parasect enters from slot 2. | [8d20fd09][game-8d20fd09] <!-- test ai::switches::fire_selects_resistant_golem_in_slot_three --> <!-- observed PARASECT, expected GOLEM --> |
-| Squirtle defeats Eevee with Water Gun. | Parasect enters from slot 3. | Golem enters from slot 2. | [8d20fd09][game-8d20fd09] <!-- test ai::switches::water_selects_resistant_parasect_in_slot_three --> <!-- observed GOLEM, expected PARASECT --> |
-| Cal can switch before the attack. The seed is 1. | Cal selects Golem in slot 2. | Parasect uses Tackle. | [8d20fd09][game-8d20fd09] <!-- test ai::switches::switches_out_of_a_double_weakness_for_a_resistant_target --> <!-- observed Some(Move(TACKLE)), expected Some(Switch(2)) --> |
+| Charmander defeats Eevee with Ember. | Golem enters from slot 3. | Parasect enters from slot 2. | [8d20fd09][game-8d20fd09] <!-- test ai::reserves::fire_selects_resistant_golem_in_slot_three --> <!-- observed PARASECT, expected GOLEM --> |
+| Squirtle defeats Eevee with Water Gun. | Parasect enters from slot 3. | Golem enters from slot 2. | [8d20fd09][game-8d20fd09] <!-- test ai::reserves::water_selects_resistant_parasect_in_slot_three --> <!-- observed GOLEM, expected PARASECT --> |
+| Cal can switch before the attack. The seed is 1. | Cal selects Golem in slot 2. | Parasect uses Tackle. | [8d20fd09][game-8d20fd09] <!-- test ai::reserves::switches_out_of_a_double_weakness_for_a_resistant_target --> <!-- observed Some(Move(TACKLE)), expected Some(Switch(2)) --> |
 
 | Control that passed | Expected and actual result |
 | --- | --- |

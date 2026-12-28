@@ -12,6 +12,7 @@ mod emulator;
 mod learn;
 mod messages;
 mod rom;
+mod rules;
 mod setup;
 mod state;
 mod team;
@@ -20,8 +21,8 @@ mod turn;
 pub use bag::{ItemUse, use_item};
 pub use battle::{Battle, BattleBuilder, BattleStyle, Evolution, TimeOfDay};
 pub use dex::{
-    Ability, Item, Move, Nature, Species, Trainer, Type, ability, item, moves, nature, species,
-    trainer, types,
+    Ability, Item, Map, Move, Nature, Species, Trainer, Type, ability, item, map, moves, nature,
+    species, trainer, types,
 };
 /// The values for regional forms come from the game constants.
 pub mod form {
@@ -37,6 +38,7 @@ pub mod form {
 pub use emulator::Emulator;
 pub use messages::Messages;
 pub use rom::{Rom, Symbol};
+pub use rules::{BattleFormat, Effort, Experience, Forecast, Weekday};
 pub use setup::WildLocation;
 pub use state::{Active, Member, Outcome, Side, Stat, State, Weather};
 pub use team::{Mon, Status, Team, mon};
@@ -47,11 +49,12 @@ pub mod prelude {
     pub use crate::{
         Ability, Action,
         Action::{Auto, Continue, Forfeit, Run},
-        Battle, BattleStyle, Evolution, Item, ItemUse, Messages, Mon, Move, Outcome, Result, Side,
+        Battle, BattleFormat, BattleStyle, Effort, Evolution, Experience, Forecast, Item, ItemUse,
+        Map, Messages, Mon, Move, Outcome, Result, Side,
         Side::{Opponent, Player},
         Species, Stat,
         Stat::*,
-        Status, TimeOfDay, Trainer, Weather, WildLocation, ability, form, item, mon,
+        Status, TimeOfDay, Trainer, Weather, Weekday, WildLocation, ability, form, item, map, mon,
         moves::*,
         nature,
         species::*,

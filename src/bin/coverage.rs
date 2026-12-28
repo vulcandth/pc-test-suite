@@ -256,6 +256,89 @@ fn check_regressions(log: &str) -> Result<()> {
         fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("docs/regressions.md"))?;
     compare_results(log, regression_rows(&report, revision)?)
 }
+// Rust filters use a substring. A nested module can change an unrelated filter.
+fn test_list(text: &str) -> Result<BTreeSet<&str>> {
+    let text = text.trim_start_matches('\u{feff}');
+    let mut names = BTreeSet::new();
+    for name in text.lines().filter_map(|line| line.strip_suffix(": test")) {
+        ensure!(
+            !name.is_empty() && names.insert(name),
+            "invalid or duplicate test name: {name}"
+        );
+    }
+    ensure!(!names.is_empty(), "empty test list");
+    Ok(names)
+}
+
+fn compiled_counts<'a>(
+    group: &str,
+    all: &BTreeSet<&'a str>,
+    separate: &BTreeSet<&str>,
+) -> Result<BTreeMap<&'a str, (usize, usize)>> {
+    let filter = format!("{group}::");
+    let mut counts = BTreeMap::new();
+    for &name in all.iter().filter(|name| name.contains(&filter)) {
+        let member = name
+            .strip_prefix(&filter)
+            .with_context(|| format!("the filter {filter} also selects {name}"))?;
+        let (module, _) = member
+            .split_once("::")
+            .with_context(|| format!("missing module: {name}"))?;
+        let key = module.strip_prefix("r#").unwrap_or(module);
+        let row = counts.entry(key).or_insert((0, 0));
+        if separate.contains(name) {
+            row.1 += 1;
+        } else {
+            row.0 += 1;
+        }
+    }
+    Ok(counts)
+}
+
+fn compiled(all: &str, separate: &str) -> Result<()> {
+    coverage(false)?;
+    let all = test_list(all)?;
+    let separate = test_list(separate)?;
+    ensure!(
+        separate.is_subset(&all),
+        "the full test list omits a separate test"
+    );
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let revision = include_str!("../../scripts/game-revision.txt").trim();
+    let report = fs::read_to_string(root.join("docs/regressions.md"))?;
+    let records = regression_rows(&report, revision)?;
+    let expected = records.keys().copied().collect::<BTreeSet<_>>();
+    ensure!(
+        separate == expected,
+        "check the separate test names: {:?}",
+        separate.symmetric_difference(&expected).collect::<Vec<_>>()
+    );
+    let root = root.join("tests/battles");
+    for group in ["abilities", "moves", "items", "bag"] {
+        let mut actual = compiled_counts(group, &all, &separate)?;
+        let index = fs::read_to_string(root.join(format!("{group}.rs")))?;
+        for module in module_names(&index) {
+            let file = root.join(group).join(format!("{module}.rs"));
+            let expected = test_counts(&fs::read_to_string(&file)?)?;
+            let got = actual.remove(module);
+            ensure!(
+                got == Some(expected),
+                "{group}::{module} compiled {got:?}, expected {expected:?}"
+            );
+        }
+        ensure!(
+            actual.is_empty(),
+            "unexpected compiled modules for {group}: {actual:?}"
+        );
+    }
+    println!(
+        "{} compiled tests, including {} separate checks. All four indexes match.",
+        all.len(),
+        separate.len()
+    );
+    Ok(())
+}
+
 fn main() -> Result<()> {
     let args = env::args().skip(1).collect::<Vec<_>>();
     match args.as_slice() {
@@ -264,7 +347,12 @@ fn main() -> Result<()> {
         [option, file] if option == "--regressions" => {
             check_regressions(&fs::read_to_string(file)?)
         }
-        _ => anyhow::bail!("Use cargo coverage [--write | --regressions LOG]"),
+        [option, all, separate] if option == "--compiled" => {
+            compiled(&fs::read_to_string(all)?, &fs::read_to_string(separate)?)
+        }
+        _ => anyhow::bail!(
+            "Use cargo coverage [--write | --regressions LOG | --compiled ALL SEPARATE]"
+        ),
     }
 }
 
@@ -324,6 +412,33 @@ mod tests {
         );
         Ok(())
     }
+    #[test]
+    fn the_list_keeps_raw_names_and_counts_separate_cases() -> Result<()> {
+        let all = test_list(
+            "\u{feff}moves::r#return::low: test\r\nmoves::r#return::high: test\r\n\n2 tests, 0 benchmarks\n",
+        )?;
+        let separate = test_list("moves::r#return::low: test\n")?;
+        assert_eq!(
+            compiled_counts("moves", &all, &separate)?,
+            BTreeMap::from([("return", (1, 1))])
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn a_group_filter_cannot_select_a_different_module() -> Result<()> {
+        let all = test_list("moves::tackle::damage: test\nai::moves::choice: test")?;
+        assert!(compiled_counts("moves", &all, &BTreeSet::new()).is_err());
+        assert!(compiled_counts("items", &all, &BTreeSet::new())?.is_empty());
+        Ok(())
+    }
+
+    #[test]
+    fn an_empty_list_or_a_duplicate_name_is_an_error() {
+        assert!(test_list("0 tests, 0 benchmarks\n").is_err());
+        assert!(test_list("a: test\na: test\n").is_err());
+    }
+
     #[test]
     fn one_test_is_insufficient() {
         assert!(test_counts("#[test]\nfn example() {}\n").is_err());

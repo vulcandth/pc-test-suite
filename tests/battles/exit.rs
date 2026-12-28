@@ -1,7 +1,7 @@
 //! The game selects the result before the map script applies the last effects.
 mod escape;
 mod forfeit;
-mod items;
+mod restoration;
 mod rewards;
 
 use pc_test_suite::prelude::*;

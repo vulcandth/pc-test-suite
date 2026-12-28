@@ -7,13 +7,17 @@ use pc_test_suite::{Emulator, Result, Rom, Type, moves, types};
 const NORMAL_HIT: u8 = 16;
 
 fn matchup(attack: Type, primary: Type, secondary: Type) -> Result<u8> {
+    chart(attack, primary, secondary, false)
+}
+
+fn chart(attack: Type, primary: Type, secondary: Type, inverse: bool) -> Result<u8> {
     // Exercise the CPU routine directly. This also lets us test types that
     // have no single-type species without a special party or a second attack.
     let mut emu = Emulator::new(Rom::configured()?)?;
     emu.run_to("CrystalIntroSequence", 600)?;
     emu.call("ClearBattleRAM")?;
     emu.set("hBattleTurn", 0)?;
-    emu.set("wBattleType", 0)?;
+    emu.set("wBattleType", if inverse { 10 } else { 0 })?;
     emu.set("wPlayerMoveStructAnimation", moves::TACKLE.id())?; // no powder effects
     emu.set("wPlayerMoveStructType", attack.id())?;
     emu.write("wEnemyMonType1", &[primary.id(), secondary.id()])?;
@@ -26,9 +30,19 @@ macro_rules! defenders {
         $(
             #[test]
             fn $case() -> Result<()> {
-                check(types::$target)
+                check(types::$target, false)
             }
         )+
+        mod inverse {
+            use super::*;
+
+            $(
+                #[test]
+                fn $case() -> Result<()> {
+                    check(types::$target, true)
+                }
+            )+
+        }
     };
 }
 
@@ -38,15 +52,22 @@ macro_rules! attack {
         mod $module {
             use super::*;
 
-            fn check(defender: Type) -> Result<()> {
-                let expected = match defender {
+            fn check(defender: Type, inverse: bool) -> Result<()> {
+                let normal = match defender {
                     $(types::$weak => NORMAL_HIT * 2,)*
                     $(types::$resists => NORMAL_HIT / 2,)*
                     $(types::$immune => 0,)*
                     _ => NORMAL_HIT,
                 };
                 let attacker = types::$attacker;
-                let actual = matchup(attacker, defender, defender)?;
+                let expected = if !inverse || normal == NORMAL_HIT {
+                    normal
+                } else if normal > NORMAL_HIT {
+                    NORMAL_HIT / 2
+                } else {
+                    NORMAL_HIT * 2
+                };
+                let actual = chart(attacker, defender, defender, inverse)?;
                 assert_eq!(actual, expected, "{attacker:?} against {defender:?} (units of 1/16)");
                 Ok(())
             }
@@ -173,4 +194,44 @@ fn weakness_cancels_resistance() -> Result<()> {
 fn immunity_overrides_weakness() -> Result<()> {
     assert_eq!(matchup(types::ELECTRIC, types::WATER, types::GROUND)?, 0);
     Ok(())
+}
+
+mod inverse {
+    use super::*;
+
+    #[test]
+    fn stacked_weaknesses_quarter_damage() -> Result<()> {
+        assert_eq!(
+            chart(types::WATER, types::ROCK, types::GROUND, true)?,
+            NORMAL_HIT / 4
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn stacked_resistances_quadruple_damage() -> Result<()> {
+        assert_eq!(
+            chart(types::GRASS, types::BUG, types::FLYING, true)?,
+            NORMAL_HIT * 4
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn weakness_still_cancels_resistance() -> Result<()> {
+        assert_eq!(
+            chart(types::FIRE, types::WATER, types::ICE, true)?,
+            NORMAL_HIT
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn immunity_cancels_a_weakness() -> Result<()> {
+        assert_eq!(
+            chart(types::ELECTRIC, types::WATER, types::GROUND, true)?,
+            NORMAL_HIT
+        );
+        Ok(())
+    }
 }

@@ -37,3 +37,23 @@ fn triples_the_rate_in_a_cave_in_daylight() -> Result<()> {
         45,
     )
 }
+
+#[test]
+fn a_cave_map_gives_the_daylight_bonus() -> Result<()> {
+    rate(
+        wild()
+            .map(map::SILVER_CAVE_ROOM_2)
+            .time_of_day(TimeOfDay::Day),
+        item::DUSK_BALL,
+        45,
+    )
+}
+
+#[test]
+fn a_route_map_gives_no_daylight_bonus() -> Result<()> {
+    rate(
+        wild().map(map::ROUTE_29).time_of_day(TimeOfDay::Day),
+        item::DUSK_BALL,
+        15,
+    )
+}

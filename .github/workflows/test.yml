@@ -56,6 +56,13 @@ jobs:
       - name: Verify one full turn before running the suite
         run: cargo battle actions::tackle_damages_the_target -- --exact
 
+      - name: Compare the compiled test names with the indexes
+        if: matrix.target == 'baseline'
+        run: |
+          cargo battle -- --list > target/battles.list
+          cargo regressions --list > target/regressions.list
+          cargo coverage --compiled target/battles.list target/regressions.list
+
       - name: Run battles in vibe-emu-core
         if: matrix.target == 'baseline'
         run: cargo battle

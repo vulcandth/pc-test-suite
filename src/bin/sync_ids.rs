@@ -23,6 +23,7 @@ fn main() -> Result<()> {
         ("nature", "NUM_NATURES", "nature", "Nature", "u8"),
         ("type", "NUM_TYPES", "types", "Type", "u8"),
         ("trainer", "NUM_TRAINER_CLASSES", "trainer", "Trainer", "u8"),
+        ("map", "NUM_MAP_GROUPS", "map", "Map", "u16"),
     ] {
         let file = Path::new(&path).join(format!("constants/{source}_constants.asm"));
         let input =
@@ -33,10 +34,10 @@ fn main() -> Result<()> {
         } else {
             BTreeMap::new()
         };
-        let ids = if source == "trainer" {
-            trainers(&input, end)
-        } else {
-            constants(&input, end)
+        let ids = match source {
+            "trainer" => trainers(&input, end),
+            "map" => maps(&input, end),
+            _ => constants(&input, end),
         }
         .with_context(|| file.display().to_string())?;
         for &(id, symbol) in &ids {
@@ -182,6 +183,56 @@ fn conditional_names_stop_at_the_last_move() {
 }
 
 // Class 0 is a placeholder. Class numbers after the last trainer select pictures only.
+// A map ID has the group in the high byte and the map number in the low byte.
+fn maps<'a>(source: &'a str, end: &str) -> Result<Vec<(u16, &'a str)>> {
+    let mut group = 0u8;
+    let mut number = 0u8;
+    let mut ids = vec![];
+    let mut active = false;
+    for line in source.lines() {
+        let statement = line.split(';').next().unwrap().trim();
+        if !active {
+            active = statement == "const_def";
+            continue;
+        }
+        let mut words = statement.split_whitespace();
+        match words.next() {
+            None => {}
+            Some("newgroup") if words.next().is_none() => {
+                group = group.checked_add(1).context("too many map groups")?;
+                number = 0;
+            }
+            Some("map_const") if group != 0 => {
+                let symbol = words
+                    .next()
+                    .and_then(|w| w.strip_suffix(','))
+                    .context("invalid map name")?;
+                number = number
+                    .checked_add(1)
+                    .context("too many maps in one group")?;
+                ids.push((u16::from_be_bytes([group, number]), symbol));
+            }
+            Some("DEF") if words.next() == Some(end) => {
+                ensure!(!ids.is_empty(), "empty map list");
+                return Ok(ids);
+            }
+            _ => bail!("unexpected statement in map list: {statement}"),
+        }
+    }
+    bail!("missing end marker {end}")
+}
+
+#[test]
+fn map_numbers_start_at_one_in_each_group() {
+    let text = "MACRO newgroup\nENDM\nconst_def\nnewgroup ; 1\nmap_const NORTH, 5, 3\nmap_const SOUTH, 5, 3\nnewgroup\nmap_const CAVE, 2, 4\nDEF END EQU 2";
+    assert_eq!(
+        maps(text, "END").unwrap(),
+        [(257, "NORTH"), (258, "SOUTH"), (513, "CAVE")]
+    );
+    assert!(maps(text, "BAD").is_err());
+    assert!(maps("const_def\nmap_const CAVE, 2, 4\nDEF END EQU 1", "END").is_err());
+}
+
 fn trainers<'a>(source: &'a str, end: &str) -> Result<Vec<(u16, &'a str)>> {
     let mut index = 0;
     let mut ids = vec![];

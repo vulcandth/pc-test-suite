@@ -48,7 +48,7 @@ pub struct BattleBuilder {
     bag: Vec<(crate::Item, u8)>,
     seed: u32,
     frame_budget: u32,
-    evolution: Option<Evolution>,
+    rules: crate::rules::Rules,
     time: TimeOfDay,
     style: BattleStyle,
     encounter: setup::Encounter,
@@ -58,9 +58,78 @@ pub struct BattleBuilder {
 }
 
 impl BattleBuilder {
+    /// Select the rules for a standard battle, an inverse battle, or a Battle Tower battle.
+    pub fn format(mut self, format: crate::BattleFormat) -> Self {
+        self.rules.format = format;
+        self
+    }
+
+    /// Use the map for the environment and the weather check at battle entry.
+    pub fn map(mut self, map: crate::Map) -> Self {
+        self.rules.map = Some(map);
+        self
+    }
+
+    /// Set the weekday for the daily weather check.
+    pub fn weekday(mut self, day: crate::Weekday) -> Self {
+        self.rules.day = day;
+        self
+    }
+
+    /// Put the selected map in the weather report for the day.
+    pub fn forecast(mut self, forecast: crate::Forecast) -> Self {
+        self.rules.forecast = Some(forecast);
+        self
+    }
+
     /// Enable experience points. Select when the game can check for evolution.
     pub fn evolution(mut self, timing: Evolution) -> Self {
-        self.evolution = Some(timing);
+        self.rules.evolution = timing;
+        if self.rules.experience == crate::Experience::Off {
+            self.rules.experience = crate::Experience::Fixed;
+        }
+        self
+    }
+
+    /// Select the formula for experience points or disable experience.
+    pub fn experience(mut self, value: crate::Experience) -> Self {
+        self.rules.experience = value;
+        self
+    }
+
+    /// Select the effect and the limit of effort values.
+    pub fn effort(mut self, value: crate::Effort) -> Self {
+        self.rules.effort = value;
+        self
+    }
+
+    /// Enable or disable abilities on both teams.
+    pub fn abilities(mut self, enabled: bool) -> Self {
+        self.rules.abilities = enabled;
+        self
+    }
+
+    /// Enable or disable the stat changes from natures.
+    pub fn natures(mut self, enabled: bool) -> Self {
+        self.rules.natures = enabled;
+        self
+    }
+
+    /// Use the maximum DV for each stat, without a change to the stored DVs.
+    pub fn perfect_dvs(mut self, enabled: bool) -> Self {
+        self.rules.perfect_dvs = enabled;
+        self
+    }
+
+    /// Enable or disable the bonuses from high friendship.
+    pub fn affection(mut self, enabled: bool) -> Self {
+        self.rules.affection = enabled;
+        self
+    }
+
+    /// Use the category of each move. If false, the type sets the damage category.
+    pub fn move_split(mut self, enabled: bool) -> Self {
+        self.rules.move_split = enabled;
         self
     }
 
@@ -131,9 +200,26 @@ impl BattleBuilder {
 
     /// Start the emulator. Stop before the first turn.
     pub fn start(self) -> Result<Battle> {
-        self.teams[0].validate().context("invalid player team")?;
-        self.teams[1].validate().context("invalid opponent team")?;
+        self.teams[0]
+            .validate(self.rules.effort)
+            .context("invalid player team")?;
+        self.teams[1]
+            .validate(self.rules.effort)
+            .context("invalid opponent team")?;
+        ensure!(
+            self.rules.forecast.is_none() || self.rules.map.is_some(),
+            "a forecast requires a map"
+        );
         if matches!(self.encounter, setup::Encounter::Wild(_)) {
+            ensure!(
+                self.rules.format != crate::BattleFormat::Tower,
+                "the Battle Tower requires a trainer"
+            );
+            ensure!(
+                self.rules.format != crate::BattleFormat::Inverse
+                    || self.encounter != setup::Encounter::Wild(crate::WildLocation::Fishing),
+                "an inverse battle cannot use the fishing battle type"
+            );
             ensure!(
                 self.teams[1].0.len() == 1,
                 "a wild battle requires one opponent"
@@ -155,8 +241,8 @@ impl BattleBuilder {
             self.seed, self.teams[0], self.teams[1]
         ));
         trace.log.push_str(&format!(
-            "Encounter: {:?}\nStyle: {:?}\nEvolution: {:?}\nTime: {:?}\n",
-            self.encounter, self.style, self.evolution, self.time
+            "Encounter: {:?}\nStyle: {:?}\nRules: {:?}\nTime: {:?}\n",
+            self.encounter, self.style, self.rules, self.time
         ));
         trace.log.push_str(&format!(
             "Bag: {:?}\nCaught before: {}\n",
@@ -167,7 +253,7 @@ impl BattleBuilder {
             &self.teams,
             setup::Settings {
                 seed: self.seed,
-                evolution: self.evolution,
+                rules: self.rules,
                 time: self.time,
                 style: self.style,
                 encounter: self.encounter,
@@ -218,7 +304,7 @@ impl Battle {
             bag: Vec::new(),
             seed: 0x5043_5453,
             frame_budget: 1800,
-            evolution: None,
+            rules: crate::rules::Rules::default(),
             time: TimeOfDay::Morning,
             style: BattleStyle::Set,
             encounter: setup::Encounter::Trainer(crate::trainer::YOUNGSTER),
@@ -520,7 +606,7 @@ impl Drop for Battle {
                 &self.emu,
                 &self.root,
                 &self.trace,
-                "test panicked (see test output)",
+                &artifacts::panic_reason(),
             );
             eprintln!("{note}");
         }

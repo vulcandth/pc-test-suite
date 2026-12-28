@@ -99,6 +99,12 @@ For platform information, refer to the [game installation instructions](https://
 | `cargo battle items::leftovers::` | Select the Leftovers tests. |
 | `cargo battle ai::` | Check trainer decisions, items, and switches. |
 | `cargo battle switches::style::` | Check the Set, Switch, and Predict options. |
+| `cargo battle natures::` | Check all 25 natures with the option on and off. |
+| `cargo battle rules::` | Check the game options for stats, damage, affection, and XP. |
+| `cargo battle rules::weather::` | Check map weather, messages, and damage. |
+| `cargo battle rules::tower::` | Check Battle Tower rules. |
+| `cargo battle type_chart::` | Check standard and inverse type matchups. |
+| `cargo battle rules::inverse::` | Check complete turns in inverse battles. |
 | `cargo battle level::` | Check experience, effort values, and new moves. |
 | `cargo battle exit::` | Check forfeits, party data, and rewards. |
 | `cargo battle wild::` | Check wild battles and escape. |
@@ -179,9 +185,10 @@ If an assertion fails, the test software saves the display image and the trace.
 An emulator error during battle setup or a turn also starts this procedure.
 
 1. Find the directory name in the test output. The default directory is under `artifacts/`.
-2. Open `messages.txt` to read the messages for each turn.
-3. Open `trace.txt` to examine the teams, random seed, actions, messages, items, and program counter.
-4. Compare the images for the last turn.
+2. Open `failure.txt` to read the error, the last action, and the last 12 lines of messages.
+3. Open `messages.txt` to read the messages for each turn.
+4. Open `trace.txt` to examine the teams, random seed, actions, messages, items, and program counter.
+5. Compare the images for the last turn.
 
 | File | Contents |
 | --- | --- |

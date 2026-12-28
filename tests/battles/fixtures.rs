@@ -99,3 +99,95 @@ fn can_address_the_sixth_party_slot() -> Result<()> {
     assert_eq!(b.player().slot, 6);
     Ok(())
 }
+
+fn game() -> pc_test_suite::BattleBuilder {
+    Battle::builder(mon(EEVEE, [SPLASH]), mon(MAGIKARP, [SPLASH]))
+}
+
+#[test]
+fn a_forecast_needs_a_map() -> Result<()> {
+    let result = game().forecast(Forecast::Rain).start();
+    assert!(
+        result
+            .err()
+            .expect("missing map")
+            .to_string()
+            .contains("forecast requires a map")
+    );
+    Ok(())
+}
+
+#[test]
+fn a_map_accepts_a_forecast() -> Result<()> {
+    let b = game().map(map::ROUTE_29).forecast(Forecast::Rain).start()?;
+    assert_eq!(b.state().weather, Weather::Rain);
+    Ok(())
+}
+
+#[test]
+fn a_wild_battle_cannot_use_tower_rules() -> Result<()> {
+    let result = game().wild().format(BattleFormat::Tower).start();
+    assert!(
+        result
+            .err()
+            .expect("wild Tower battle")
+            .to_string()
+            .contains("requires a trainer")
+    );
+    Ok(())
+}
+
+#[test]
+fn a_trainer_can_use_tower_rules() -> Result<()> {
+    let b = game().format(BattleFormat::Tower).start()?;
+    assert_eq!(b.emulator().byte("wInBattleTowerBattle")?, 1);
+    Ok(())
+}
+
+#[test]
+fn the_fishing_type_cannot_also_use_the_inverse_type() -> Result<()> {
+    let result = game()
+        .wild_at(WildLocation::Fishing)
+        .format(BattleFormat::Inverse)
+        .start();
+    assert!(
+        result
+            .err()
+            .expect("two battle types")
+            .to_string()
+            .contains("fishing battle type")
+    );
+    Ok(())
+}
+
+#[test]
+fn a_land_encounter_accepts_the_inverse_type() -> Result<()> {
+    let mut b = Battle::builder(mon(EEVEE, [TACKLE]), mon(GASTLY, [SPLASH]))
+        .wild()
+        .format(BattleFormat::Inverse)
+        .start()?;
+    b.turn(TACKLE, SPLASH)?;
+    assert!(b.opponent().hp < b.opponent().max_hp);
+    Ok(())
+}
+
+#[test]
+fn a_wild_route_keeps_the_normal_type_chart() -> Result<()> {
+    let mut b = Battle::builder(mon(EEVEE, [TACKLE]), mon(GASTLY, [SPLASH]))
+        .wild()
+        .format(BattleFormat::Standard)
+        .start()?;
+    b.turn(TACKLE, SPLASH)?;
+    assert_eq!(b.opponent().hp, b.opponent().max_hp);
+    Ok(())
+}
+
+#[test]
+fn a_selected_cave_matches_a_cave_encounter() -> Result<()> {
+    let b = game()
+        .wild_at(WildLocation::Cave)
+        .map(map::SILVER_CAVE_ROOM_2)
+        .start()?;
+    assert_eq!(b.emulator().byte("wEnvironment")?, 5);
+    Ok(())
+}

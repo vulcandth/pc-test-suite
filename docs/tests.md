@@ -35,8 +35,87 @@ For example, `item::LEFTOVERS` specifies the held item Leftovers.
 | Effort values (EVs) | 0 for each stat | `.evs([4, 252, 0, 252, 0, 0])` |
 
 The order for DVs and EVs is HP, Attack, Defense, Speed, Special Attack, and Special Defense.
-The limit is 252 EVs for one stat and 510 EVs for the member.
+The limit is 252 EVs for one stat.
+The default total limit is 510 EVs for one member.
 The ability must be available for the species and form.
+
+## Game options
+
+Use `Battle::builder` to set an option before the game calculates the stats.
+Use the same team in both tests of an option.
+Change only the option for the second test.
+
+| Option | Default | Effect of a change |
+| --- | --- | --- |
+| `.abilities(false)` | On | Abilities have no effect. |
+| `.natures(false)` | On | A nature does not change the stats. |
+| `.perfect_dvs(true)` | Off | The game uses 15 for each DV in the calculation. |
+| `.move_split(false)` | On | The type of the move sets the physical or special category. |
+| `.affection(true)` | Off | High friendship can help the player in battle. |
+| `.effort(Effort::Classic)` | `Effort::Modern` | The game has no total EV limit. |
+| `.effort(Effort::Off)` | `Effort::Modern` | EVs have no effect on stats. |
+| `.experience(Experience::Fixed)` | `Experience::Off` | The level of the recipient has no effect on the XP award. |
+| `.experience(Experience::Scaled)` | `Experience::Off` | The level of the recipient changes the XP award. |
+
+For example, compare the Attack stat with and without the effect of the Adamant nature.
+
+```rust
+for (enabled, expected) in [(true, 132), (false, 120)] {
+    let b = Battle::builder(
+        mon(MEW, [TACKLE]).nature(nature::ADAMANT),
+        mon(MAGIKARP, [SPLASH]),
+    )
+    .natures(enabled)
+    .start()?;
+    assert_eq!(b.player().attack, expected);
+}
+```
+
+See the [nature tests](../tests/battles/natures.rs) and the [option tests](../tests/battles/rules).
+
+## Battle formats
+
+Use `.format(BattleFormat::Inverse)` for an inverse battle.
+For example, Tackle can hit a Ghost type in this battle.
+The default is `BattleFormat::Standard`.
+
+```rust
+let mut b = Battle::builder(mon(EEVEE, [TACKLE]), mon(GASTLY, [SPLASH]))
+    .format(BattleFormat::Inverse)
+    .start()?;
+b.turn(TACKLE, SPLASH)?;
+assert!(b.opponent().hp < b.opponent().max_hp);
+```
+
+Use `.format(BattleFormat::Tower)` for a Battle Tower trainer.
+The Tower uses the Set style.
+The test supplies the two teams.
+It does not test admission to the Tower or the selection of a trainer.
+The [Tower tests](../tests/battles/rules/tower.rs) compare the same conditions in a standard battle.
+
+## Map and weather
+
+Use `.map(map::ROUTE_33)` to set the battle location.
+The game reads the environment from the map.
+It does not load the map graphics or run the map scripts.
+Use `.weekday(Weekday::Monday)` to change the day from Sunday.
+The time of day and the weekday are separate options.
+
+```rust
+for (day, expected) in [(Weekday::Sunday, Weather::Rain), (Weekday::Monday, Weather::Clear)] {
+    let b = Battle::builder(mon(MAGIKARP, [SPLASH]), mon(EEVEE, [SPLASH]))
+        .map(map::ROUTE_33)
+        .weekday(day)
+        .start()?;
+    assert_eq!(b.state().weather, expected);
+}
+```
+
+Use `.forecast(Forecast::Rain)` to add the selected map to the daily weather report.
+The other values are `Forecast::Overcast` and `Forecast::Thunderstorm`.
+The game checks the location and the report before it sets the battle weather.
+For example, a rain report has no effect inside a cave.
+See the [weather tests](../tests/battles/rules/weather.rs) for local weather and changes during a battle.
 
 ## Opponent decisions
 
@@ -157,6 +236,9 @@ For other options, use `Battle::builder(player, opponent).wild()` before `start(
 The test supplies the wild member, its item, and its moves.
 The game loads the member and calculates escape and combat results.
 The test does not select a random encounter on a map.
+If you use `WildLocation::Cave` with a map, select a cave map.
+The game uses one battle type field for fishing and inverse battles.
+You cannot select both types for one battle.
 
 ```rust
 let player = mon(SNORLAX, [SPLASH]).item(item::SMOKE_BALL);
@@ -257,7 +339,9 @@ assert_eq!(b.party(Player, 2)?.species, EEVEE);
 Use `shake_rolls([255])` for a failure on the first shake.
 Use no shake rolls for a guaranteed capture.
 The game uses separate random values for critical captures and for battle moves.
-An unused value causes an error.## Turn sequence
+An unused value causes an error.
+
+## Turn sequence
 
 Each `turn` call specifies one action for each side.
 The game calculates the speed, priority, damage, PP, and effects at the end of the turn.
@@ -312,7 +396,9 @@ For example, `b.emulator().byte("wPlayerProtectCount")?` gives the Protect count
 ## Experience and evolution
 
 The default battle does not give XP.
-The `evolution` option enables XP.
+The `evolution` option enables `Experience::Fixed` if the XP option is off.
+It keeps `Experience::Scaled` if you selected this option.
+With XP on, the default time for evolution is after battle.
 The game uses its own XP formula.
 The `xp_to_next(1)` option puts a member one point below the next level.
 
@@ -393,7 +479,7 @@ assert_eq!(b.party(Player, 1)?.moves[2], WATER_GUN);
 Use `b.decline_move(WATER_GUN)` to keep the four moves.
 For two prompts, specify both choices in order.
 The game must offer the specified move.
-Refer to the [level tests](../tests/battles/level/moves.rs).
+Refer to the [level tests](../tests/battles/level/learn.rs).
 
 ## Message tests
 

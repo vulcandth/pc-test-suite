@@ -10,7 +10,7 @@ A test can include more than one battle.
 The table does not measure all possible interactions.
 
 Use `cargo battle bag::potion::` to check one module.
-Use `cargo battle bag::` for the 243 usual tests.
+Use `cargo battle bag::` for the 245 usual tests.
 Use `cargo regressions bag::` for the 12 [separate tests](regressions.md).
 Use `cargo coverage --write` to update this table.
 
@@ -29,7 +29,7 @@ Use `cargo coverage --write` to update this table.
 | [`DIRE_HIT`](../tests/battles/bag/dire_hit.rs) | 2 | 0 |
 | [`DIVE_BALL`](../tests/battles/bag/dive_ball.rs) | 3 | 0 |
 | [`DREAM_BALL`](../tests/battles/bag/dream_ball.rs) | 4 | 0 |
-| [`DUSK_BALL`](../tests/battles/bag/dusk_ball.rs) | 3 | 2 |
+| [`DUSK_BALL`](../tests/battles/bag/dusk_ball.rs) | 5 | 2 |
 | [`ELIXIR`](../tests/battles/bag/elixir.rs) | 3 | 0 |
 | [`ENERGYPOWDER`](../tests/battles/bag/energypowder.rs) | 3 | 0 |
 | [`ENERGY_ROOT`](../tests/battles/bag/energy_root.rs) | 3 | 0 |

@@ -1,6 +1,6 @@
 mod effort;
 mod experience;
-mod moves;
+mod learn;
 
 use pc_test_suite::prelude::*;
 

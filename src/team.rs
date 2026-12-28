@@ -108,7 +108,7 @@ impl Mon {
         female: bool,
         /// Specify HP, Attack, Defense, Speed, Special Attack, and Special Defense in this order.
         dvs: [u8; 6],
-        /// Use the same order as the DVs. The maximum total is 510.
+        /// Use the same order as the DVs. The default total limit is 510.
         evs: [u8; 6],
         happiness: u8,
     }
@@ -156,9 +156,8 @@ impl Mon {
             "each DV must be 0..=15"
         );
         ensure!(
-            self.evs.iter().all(|&ev| ev <= 252)
-                && self.evs.iter().map(|&n| u16::from(n)).sum::<u16>() <= 510,
-            "EVs exceed 252 per stat or 510 total"
+            self.evs.iter().all(|&ev| ev <= 252),
+            "EVs exceed 252 per stat"
         );
         self.status.encode()?;
         ensure!(
@@ -213,7 +212,7 @@ impl From<Vec<Mon>> for Team {
 }
 
 impl Team {
-    pub(crate) fn validate(&self) -> Result<()> {
+    pub(crate) fn validate(&self, effort: crate::Effort) -> Result<()> {
         ensure!(
             (1..=6).contains(&self.0.len()),
             "each team needs 1..=6 members"
@@ -221,6 +220,12 @@ impl Team {
         ensure!(self.0[0].hp != Some(0), "the lead must have at least 1 HP");
         for mon in &self.0 {
             mon.validate()?;
+            if effort == crate::Effort::Modern {
+                ensure!(
+                    mon.evs.iter().map(|&n| u16::from(n)).sum::<u16>() <= 510,
+                    "EVs exceed 510 total"
+                );
+            }
         }
         Ok(())
     }
@@ -234,26 +239,30 @@ mod tests {
 
     #[test]
     fn supports_six_party_members() {
-        assert!(Team::from(vec![mon(EEVEE, [TACKLE]); 6]).validate().is_ok());
+        assert!(
+            Team::from(vec![mon(EEVEE, [TACKLE]); 6])
+                .validate(crate::Effort::Modern)
+                .is_ok()
+        );
     }
 
     #[test]
     fn a_reserve_can_start_at_zero_hp() {
         let team = Team::from([mon(EEVEE, [TACKLE]), mon(MEW, [SPLASH]).hp(0)]);
-        assert!(team.validate().is_ok());
+        assert!(team.validate(crate::Effort::Modern).is_ok());
     }
 
     #[test]
     fn a_fainted_lead_is_invalid() {
         let team = Team::from([mon(EEVEE, [TACKLE]).hp(0), mon(MEW, [SPLASH])]);
-        assert!(team.validate().is_err());
+        assert!(team.validate(crate::Effort::Modern).is_err());
     }
 
     #[test]
     fn rejects_oversized_teams() {
         assert!(
             Team::from(vec![mon(EEVEE, [TACKLE]); 7])
-                .validate()
+                .validate(crate::Effort::Modern)
                 .is_err()
         );
     }
