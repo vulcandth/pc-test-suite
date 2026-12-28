@@ -75,7 +75,8 @@ A change to an assertion must have a reason other than a failed test.
 
 ## Test software
 
-Each battle has a separate Game Boy Color emulator and cartridge.
+An ordinary battle has one Game Boy Color emulator and cartridge.
+A link battle has two independent emulators and cartridges.
 The emulators share the original game bytes and symbols.
 The tests do not need a boot ROM, a save state, or a change to the game source.
 
@@ -95,6 +96,7 @@ The tests do not need a boot ROM, a save state, or a change to the game source.
 | [exit](src/turn/exit.rs) | This module continues to the map script after the battle. |
 | [state](src/state.rs) | This module reads the party records, active members, and field data. |
 | [battle](src/battle.rs) | The `Battle` type gives access to the actions, snapshots, and results. |
+| [link](src/link.rs) | The [cable](src/link/cable.rs) transfers bytes. The [runner](src/link/runner.rs) controls both games. |
 | [messages](src/messages.rs) | This module reads the message text after the game inserts the names and the numbers. |
 | [artifacts](src/artifacts.rs) | This module saves the display images and the trace after a failure. |
 
@@ -113,6 +115,12 @@ The game then runs `ExitBattle`.
 This routine restores items and checks for evolution if applicable.
 The `Script_reloadmapafterbattle` routine selects the post-battle abilities or the blackout script.
 The test stops before the map change or the blackout script.
+
+For a [link battle](docs/tests.md#link-battles), the test starts at `Gen2ToGen2LinkComms` after the trainers enter the Colosseum.
+The game sends both parties and starts the battle.
+The two games stop at `BattleTurn` or `ExitBattle`.
+The `finish` method runs each game to `ExitLinkCommunications`.
+At that point, the game has saved the result and loaded the original party.
 
 The default limit for a turn is 1800 emulator frames.
 For a longer turn, use `.frame_budget(3600)` before `.start()`.

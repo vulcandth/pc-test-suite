@@ -1,7 +1,7 @@
 //! Match a single test run with its own failure directory.
 use anyhow::{Context, Result, ensure};
 use std::{
-    collections::BTreeSet,
+    collections::{BTreeMap, BTreeSet},
     fs,
     io::{BufRead, BufReader, Seek},
     path::Path,
@@ -36,18 +36,22 @@ fn failures(log: &str) -> Result<BTreeSet<&str>> {
 }
 
 // Decode the entire frame. An incomplete file can have a valid PNG header.
-fn image(data: impl BufRead + Seek) -> Result<()> {
+fn image(data: impl BufRead + Seek) -> Result<Vec<u8>> {
     let mut reader = png::Decoder::new(data).read_info()?;
     let info = reader.info();
     ensure!(
         (info.width, info.height) == (160, 144),
         "expected a 160 by 144 pixel image"
     );
+    ensure!(
+        info.color_type == png::ColorType::Rgb && info.bit_depth == png::BitDepth::Eight,
+        "expected an RGB screenshot"
+    );
     let len = reader.output_buffer_size().context("invalid image size")?;
     let mut pixels = vec![0; len];
     reader.next_frame(&mut pixels)?;
     reader.finish()?;
-    Ok(())
+    Ok(pixels)
 }
 
 fn text(dir: &Path, file: &str) -> Result<String> {
@@ -56,7 +60,25 @@ fn text(dir: &Path, file: &str) -> Result<String> {
     Ok(value)
 }
 
-fn report(dir: &Path) -> Result<String> {
+fn screenshot(dir: &Path, file: &str) -> Result<Vec<u8>> {
+    let input = fs::File::open(dir.join(file)).with_context(|| format!("open {file}"))?;
+    image(BufReader::new(input)).with_context(|| format!("decode {file}"))
+}
+
+fn displayed(dir: &Path, file: &str) -> Result<Vec<u8>> {
+    let pixels = screenshot(dir, file)?;
+    let (rgb, _) = pixels.as_chunks::<3>();
+    ensure!(rgb.iter().any(|pixel| pixel != &rgb[0]), "blank {file}");
+    Ok(pixels)
+}
+
+#[derive(Debug)]
+enum Console {
+    Player,
+    Opponent,
+}
+
+fn report(dir: &Path) -> Result<(String, Option<Console>)> {
     let failure = text(dir, "failure.txt")?;
     let title = failure.lines().next().context("missing report header")?;
     let name = title.strip_prefix("Test: ").context("missing test name")?;
@@ -67,23 +89,42 @@ fn report(dir: &Path) -> Result<String> {
     );
     text(dir, "messages.txt")?;
     for file in ["failure.png", "settled.png"] {
-        let input = fs::File::open(dir.join(file)).with_context(|| format!("open {file}"))?;
-        image(BufReader::new(input)).with_context(|| format!("decode {file}"))?;
+        screenshot(dir, file)?;
     }
-    Ok(name.to_owned())
+    let role = match trace
+        .lines()
+        .find_map(|line| line.strip_prefix("Link console: "))
+    {
+        Some("Player") => Some(Console::Player),
+        Some("Opponent") => Some(Console::Opponent),
+        Some(other) => anyhow::bail!("unknown link console {other}"),
+        None => None,
+    };
+    ensure!(
+        role.is_some() || !name.starts_with("link::"),
+        "missing link console for {name}"
+    );
+    if trace.lines().any(|line| line == "Link cleanup complete") {
+        ensure!(role.is_some(), "missing console for the link result");
+        let result = displayed(dir, "link-result.png")?;
+        let record = displayed(dir, "link-record.png")?;
+        ensure!(result != record, "identical link result and record screens");
+    }
+    Ok((name.to_owned(), role))
 }
 
 pub(super) fn verify(log: &str, root: &Path) -> Result<()> {
     let failed = failures(log)?;
     let mut missing = failed.clone();
     let mut reports = 0;
+    let mut pairs = BTreeMap::<String, [usize; 2]>::new();
     for entry in fs::read_dir(root).with_context(|| format!("read {}", root.display()))? {
         let entry = entry?;
         if !entry.file_type()?.is_dir() {
             continue;
         }
         let path = entry.path();
-        let name = report(&path).with_context(|| format!("check {}", path.display()))?;
+        let (name, role) = report(&path).with_context(|| format!("check {}", path.display()))?;
         ensure!(
             failed.contains(name.as_str()),
             "unexpected report for {name} in {}",
@@ -91,7 +132,16 @@ pub(super) fn verify(log: &str, root: &Path) -> Result<()> {
         );
         // A test can compare two or more live battles. Each one can have a report.
         missing.remove(name.as_str());
+        if let Some(console) = role {
+            pairs.entry(name).or_default()[console as usize] += 1;
+        }
         reports += 1;
+    }
+    for (name, [a, b]) in pairs {
+        ensure!(
+            a == b,
+            "incomplete link reports for {name}. Found {a} Player and {b} Opponent reports"
+        );
     }
     ensure!(
         missing.is_empty(),
@@ -107,7 +157,7 @@ pub(super) fn verify(log: &str, root: &Path) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::io::Cursor;
+    use std::{io::Cursor, path::PathBuf};
 
     const LOG: &str = "test a ... ok\ntest b ... FAILED\n\ntest result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out;\n";
 
@@ -137,7 +187,7 @@ mod tests {
 
     #[test]
     fn decode_a_full_frame() -> Result<()> {
-        image(Cursor::new(png(160)?))
+        image(Cursor::new(png(160)?)).map(drop)
     }
 
     #[test]
@@ -148,8 +198,7 @@ mod tests {
         Ok(())
     }
 
-    #[test]
-    fn require_both_images_and_the_matching_report() -> Result<()> {
+    fn in_scratch(test: impl FnOnce(&Path) -> Result<()>) -> Result<()> {
         let root = std::env::temp_dir().join(format!(
             "pc-suite-reports-{}-{}",
             std::process::id(),
@@ -158,9 +207,57 @@ mod tests {
                 .as_nanos()
         ));
         fs::create_dir(&root)?;
-        let dir = root.join("b");
-        let result = (|| -> Result<()> {
-            assert!(verify(LOG, &root).is_err());
+        let result = test(&root);
+        fs::remove_dir_all(&root)?;
+        result
+    }
+
+    #[test]
+    fn require_both_link_consoles() -> Result<()> {
+        in_scratch(|root| {
+            let log = LOG.replace("test b ", "test link::b ");
+            let setup = |name: &str| -> Result<PathBuf> {
+                let dir = root.join(name);
+                fs::create_dir(&dir)?;
+                fs::write(dir.join("failure.txt"), "Test: link::b\nerror")?;
+                fs::write(
+                    dir.join("trace.txt"),
+                    "Test: link::b\nLink console: Player\n",
+                )?;
+                fs::write(dir.join("messages.txt"), "Turn 1\n")?;
+                for file in ["failure.png", "settled.png"] {
+                    fs::write(dir.join(file), png(160)?)?;
+                }
+                Ok(dir)
+            };
+            setup("one")?;
+            assert!(verify(&log, root).is_err());
+            let dir = setup("two")?;
+            assert!(verify(&log, root).is_err());
+            let trace = dir.join("trace.txt");
+            fs::write(&trace, "Test: link::b\n")?;
+            assert!(verify(&log, root).is_err());
+            fs::write(&trace, "Test: link::b\nLink console: Opponent\n")?;
+            verify(&log, root)?;
+            fs::write(
+                &trace,
+                "Test: link::b\nLink console: Opponent\nLink cleanup complete\n",
+            )?;
+            assert!(verify(&log, root).is_err());
+            fs::write(dir.join("link-result.png"), png(160)?)?;
+            fs::write(dir.join("link-record.png"), png(160)?)?;
+            assert!(
+                format!("{:#}", verify(&log, root).unwrap_err()).contains("blank link-result.png")
+            );
+            Ok(())
+        })
+    }
+
+    #[test]
+    fn require_both_images_and_the_matching_report() -> Result<()> {
+        in_scratch(|root| {
+            let dir = root.join("b");
+            assert!(verify(LOG, root).is_err());
             fs::create_dir(&dir)?;
             fs::write(dir.join("failure.txt"), "Test: b\nerror")?;
             fs::write(dir.join("trace.txt"), "Test: a\ntrace")?;
@@ -173,14 +270,12 @@ mod tests {
                     .contains("different tests")
             );
             fs::write(dir.join("trace.txt"), "Test: b\ntrace")?;
-            assert!(verify(LOG, &root).is_err());
+            assert!(verify(LOG, root).is_err());
             fs::write(dir.join("settled.png"), png(160)?)?;
-            verify(LOG, &root)?;
+            verify(LOG, root)?;
             fs::write(dir.join("messages.txt"), "")?;
-            assert!(verify(LOG, &root).is_err());
+            assert!(verify(LOG, root).is_err());
             Ok(())
-        })();
-        fs::remove_dir_all(&root)?;
-        result
+        })
     }
 }

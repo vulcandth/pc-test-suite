@@ -135,6 +135,18 @@ impl Trace {
         self.frames.push((file, None, emu.lcd()));
     }
 
+    // Let the LCD on a copy show the new text. Do not advance the cable clock.
+    pub fn display_checkpoint(&mut self, emu: &Emulator, file: &'static str) {
+        match emu.settled_lcd() {
+            Ok(frame) => self.frames.push((file, None, frame)),
+            Err(e) => {
+                self.log
+                    .push_str(&format!("Display copy for {file} failed: {e:#}\n"));
+                self.checkpoint(emu, file);
+            }
+        }
+    }
+
     // Recovery can occur on a later strike. Keep the number of that strike.
     pub fn recovery(&mut self, emu: &Emulator, hit: usize) {
         self.frames
@@ -240,6 +252,11 @@ fn summary(name: &str, trace: &Trace, reason: &str, location: &str) -> String {
         .filter(|line| {
             [
                 "Priority:",
+                "Link action:",
+                "Link score:",
+                "Link record:",
+                "Link random:",
+                "Link replacement:",
                 "Speed tie:",
                 "Accuracy:",
                 "Optional values:",

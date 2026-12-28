@@ -7,6 +7,7 @@ use std::{
     time::SystemTime,
 };
 
+mod link;
 mod openings;
 mod waits;
 
@@ -55,6 +56,15 @@ fn failed_probe(
     expected: &str,
     test: impl FnOnce(&Path) -> Result<()> + panic::UnwindSafe,
 ) -> Result<PathBuf> {
+    let mut dirs = failed_probes(expected, test)?;
+    assert_eq!(dirs.len(), 1, "expected one failure report");
+    Ok(dirs.pop().unwrap())
+}
+
+fn failed_probes(
+    expected: &str,
+    test: impl FnOnce(&Path) -> Result<()> + panic::UnwindSafe,
+) -> Result<Vec<PathBuf>> {
     let root = scratch();
     match panic::catch_unwind(|| test(&root)) {
         Ok(result) => {
@@ -71,10 +81,11 @@ fn failed_probe(
             }
         }
     }
-    let mut dirs = fs::read_dir(&root)?;
-    let dir = dirs.next().expect("no failure files")?.path();
-    assert!(dirs.next().is_none(), "duplicate failure files");
-    Ok(dir)
+    reports(&root)
+}
+
+fn reports(root: &Path) -> Result<Vec<PathBuf>> {
+    fs::read_dir(root)?.map(|entry| Ok(entry?.path())).collect()
 }
 
 #[test]

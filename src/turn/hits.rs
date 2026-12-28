@@ -47,13 +47,13 @@ impl Hit {
 }
 
 #[derive(Default)]
-pub(super) struct Hits {
+pub(crate) struct Hits {
     active: Option<Hit>,
     complete: Vec<Hit>,
 }
 
 impl Hits {
-    pub(super) fn begin(&mut self, emu: &Emulator) -> Result<()> {
+    pub(crate) fn begin(&mut self, emu: &Emulator) -> Result<()> {
         ensure!(self.active.is_none(), "overlapping calls to TakeDamage");
         let (user, movement) = current_move(emu)?;
         let field = format!("{}MoveStructType", user.names().1);
@@ -93,7 +93,7 @@ impl Hits {
         Ok(())
     }
 
-    pub(super) fn hp_bar(&mut self, emu: &Emulator) -> Result<()> {
+    pub(crate) fn hp_bar(&mut self, emu: &Emulator) -> Result<()> {
         if let Some(hit) = &mut self.active
             && emu
                 .caller_in("_SubtractHP", "_SubtractHP.do_subtract")?
@@ -107,7 +107,7 @@ impl Hits {
     }
 
     // The HP bar now shows the damage. The next routine can hide a knockout.
-    pub(super) fn before_recovery(&self, emu: &Emulator, trace: &mut Trace) -> Result<()> {
+    pub(crate) fn before_recovery(&self, emu: &Emulator, trace: &mut Trace) -> Result<()> {
         if let Some(hit) = &self.active
             && hit.damage() != 0
             && emu.byte("hBattleTurn")? == hit.target as u8
@@ -123,7 +123,7 @@ impl Hits {
         Ok(())
     }
 
-    pub(super) fn end(&mut self, emu: &Emulator, trace: &mut Trace) -> Result<()> {
+    pub(crate) fn end(&mut self, emu: &Emulator, trace: &mut Trace) -> Result<()> {
         let mut hit = self.active.take().context("missing start of TakeDamage")?;
         let (mon, prefix, _) = hit.target.names();
         hit.hp_after_items = emu.word(&format!("{mon}HP"))?;
@@ -149,7 +149,7 @@ impl Hits {
         Ok(())
     }
 
-    pub(super) fn finish(self) -> Result<Vec<Hit>> {
+    pub(crate) fn finish(self) -> Result<Vec<Hit>> {
         ensure!(self.active.is_none(), "turn ended during a hit");
         Ok(self.complete)
     }

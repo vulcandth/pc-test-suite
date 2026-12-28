@@ -11,6 +11,7 @@ mod actions;
 mod choices;
 mod exit;
 mod hits;
+pub(crate) use hits::Hits;
 pub use hits::{Hit, Survival};
 mod menu;
 pub use menu::{FightMenu, MoveRestriction};
@@ -21,7 +22,7 @@ pub use rewards::RewardCheck;
 
 pub use actions::{Action, switch};
 use actions::{confirm, offer};
-pub(crate) use actions::{replace, validate};
+pub(crate) use actions::{replace, replacement_slot, select_fight, select_move, validate};
 pub(crate) use choices::Choices;
 pub(crate) use exit::finish;
 
@@ -375,11 +376,7 @@ pub(crate) fn execute(
                     emu.jump("BattleMenu_Run")?;
                     continue;
                 }
-                if let Action::Switch(n) = player {
-                    emu.set("wPlayerSwitchTarget", n)?;
-                    emu.set("wBattlePlayerAction", 1)?;
-                }
-                emu.jump("BattleMenu_Fight")?;
+                select_fight(emu, player)?;
             }
             name if crate::capture::HOOKS.contains(&name) => {
                 ball.handle(name, emu, choices, deadline, trace)?;
@@ -438,8 +435,7 @@ pub(crate) fn execute(
                     move_chosen = true;
                     player_move.context("unexpected game menu during turn")?
                 };
-                emu.set("wMenuCursorY", slot + 1)?;
-                emu.ret(1, 0)?;
+                select_move(emu, slot)?;
             }
             "MoveSelectionScreen.place_textbox_start_over" => bail!("game rejected {player:?}"),
             "AskUseNextPokemon" if wild => {

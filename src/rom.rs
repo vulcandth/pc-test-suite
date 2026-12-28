@@ -35,10 +35,14 @@ impl Symbol {
     pub(crate) fn ram(self) -> Result<(Region, usize)> {
         let offset = usize::from(self.address & 0x0fff);
         match (self.bank, self.address) {
+            (0..=255, 0xa000..=0xbfff) => Ok((
+                Region::CartridgeRam(self.bank as u8),
+                usize::from(self.address - 0xa000),
+            )),
             (0, 0xc000..=0xcfff) => Ok((Region::WorkRam(0), offset)),
             (1..=7, 0xd000..=0xdfff) => Ok((Region::WorkRam(self.bank as u8), offset)),
             (0, 0xff80..=0xfffe) => Ok((Region::HighRam, usize::from(self.address - 0xff80))),
-            _ => bail!("expected WRAM or HRAM, got {self:?}"),
+            _ => bail!("expected SRAM, WRAM or HRAM, got {self:?}"),
         }
     }
 }
@@ -276,6 +280,19 @@ mod tests {
     fn addresses_physical_wram_banks() {
         let map = parse_symbols("06:d321 wBuffer").unwrap();
         assert_eq!(map["wBuffer"].ram().unwrap(), (Region::WorkRam(6), 0x321));
+    }
+
+    #[test]
+    fn both_halves_of_cartridge_ram_have_distinct_offsets() {
+        let map = parse_symbols("02:a123 sFirst\n02:b123 sLast").unwrap();
+        assert_eq!(
+            map["sFirst"].ram().unwrap(),
+            (Region::CartridgeRam(2), 0x123)
+        );
+        assert_eq!(
+            map["sLast"].ram().unwrap(),
+            (Region::CartridgeRam(2), 0x1123)
+        );
     }
 
     #[test]

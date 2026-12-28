@@ -641,6 +641,62 @@ If both teams have available members, the game can request two replacements.
 | [Spikes](../tests/battles/faints/spikes.rs) | A knockout from Spikes can cause another replacement. A fainted Vulpix cannot start sun. | [Spikes](https://bulbapedia.bulbagarden.net/wiki/Spikes_(move)), [replacement loop](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/endturn.asm#L78-L192) |
 | [Perish Song](../tests/battles/faints/perish.rs) | The count decreases to 0. Baton Pass transfers the count to a member with Soundproof. An ordinary switch removes the count. | [Perish Song](https://bulbapedia.bulbagarden.net/wiki/Perish_Song_(move)#Effect) |
 
+## Link battles
+
+The [link tests](../tests/battles/link.rs) run a game on each of two emulators.
+Each game has a local party, a copy of the other party and its own cartridge memory.
+The expected result for one trainer must agree with the result for the other trainer.
+A win on one console requires a loss on the other.
+A draw requires a draw on both consoles.
+
+The numbers after the Japanese Pokémon Wiki links identify the article revisions in the [archive](https://archive.org/details/wiki-wiki.xn--rckteqa2e.com_w-20250601).
+[通信ケーブル](https://wiki.pokemonwiki.com/wiki/通信ケーブル) 668704 describes the cable.
+[通信対戦](https://wiki.pokemonwiki.com/wiki/通信対戦) 683413 specifies the Set style, the restriction on Bag items and the option to forfeit.
+The [Colosseum code](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/link/link.asm#L226-L275) disables switch offers before the battle.
+It restores the options and loads the original party after the battle.
+The tests start after both trainers enter the Colosseum.
+They do not check the reception desk, trade room or physical hardware.
+
+### Transfers and results
+
+| Tests | Expected result | Game reference |
+| --- | --- | --- |
+| [Parties](../tests/battles/link/parties.rs) | The other console receives the trainer ID and the six party records. The value `0xfe` in a record survives the transfer. | [Party data](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/link/link.asm#L437-L471), [list of byte positions](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/link/link.asm#L364-L435), [receiver](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/link/link.asm#L33-L113) |
+| [Actions](../tests/battles/link/choices.rs) | A move sends its slot number minus one. A switch sends its slot number plus three. Struggle sends 13. Forfeit sends 14. | [Action codes](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/constants/battle_constants.asm#L360-L376), [battle header](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/home/serial.asm#L92-L146), [exchange](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/core.asm#L5914-L5983) |
+| [Random values](../tests/battles/link/random.rs) | Each console uses the same ten initial bytes. After nine values, both games replace each byte `x` with `(5 × x + 1) mod 256`. The next value comes from the first position. | [Control bytes](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/constants/serial_constants.asm#L8-L37), [copy to the second console](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/link/link.asm#L580-L599), [update](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/core.asm#L6407-L6468) |
+| [Turns](../tests/battles/link/turns.rs) | At equal priority and Speed, an even byte selects the trainer with the internal clock. An odd byte selects the other trainer. Each side sees the same hit from a different position. | [Speed check](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/home/battle.asm#L796-L849), [moves and turns](#moves-and-turns) |
+| [Switches](../tests/battles/link/switches.rs) | A replacement requires another exchange. The second game must receive the selected slot. A member that survives a hit stays in battle. | [Replacement selection](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/core.asm#L1027-L1074) |
+| [Results](../tests/battles/link/results.rs) | A single forfeit gives a loss. Two forfeits give a draw. The game changes the total and the record for the other trainer once. The party gets its initial HP, PP and held items back. | [Result screen](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/core.asm#L8242-L8279), [trainer record](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/core.asm#L8507-L8530), [counter](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/core.asm#L8675-L8694), [party recovery](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/link/link.asm#L261-L275) |
+
+The [first save](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/menus/save.asm#L227-L242) sets the save flag and clears the link counters.
+Each test uses new cartridge memory.
+The [record screen](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/core.asm#L8390-L8419) shows zero values if the save flag is clear.
+The tests compare the values in cartridge memory.
+The failure images also show the results on the two displays.
+
+### When both final Pokémon faint
+
+The [tests for two knockouts](../tests/battles/link/simultaneous.rs) change the clock role in each pair of tests.
+The trainer whose last Pokémon faints first loses the battle.
+See [ひんし](https://wiki.pokemonwiki.com/wiki/ひんし) 723198 and the [game decision](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/core.asm#L772-L837).
+The order depends on the cause.
+
+| Cause | Trainer who must lose | Reference |
+| --- | --- | --- |
+| Explosion | The user. This rule applies from Generation V. | [だいばくはつ](https://wiki.pokemonwiki.com/wiki/だいばくはつ) 689547 |
+| Destiny Bond | The user of Destiny Bond. | [みちづれ](https://wiki.pokemonwiki.com/wiki/みちづれ) 689855 |
+| Double-Edge or Struggle | The target of the attack. The recoil occurs after the hit. | [反動技](https://wiki.pokemonwiki.com/wiki/反動技) 699353, [わるあがき](https://wiki.pokemonwiki.com/wiki/わるあがき) 738144 |
+| Life Orb | The target of the attack. The item removes HP after the hit. | [いのちのたま](https://wiki.pokemonwiki.com/wiki/いのちのたま) 673268 |
+| Rocky Helmet | The attacker. The holder loses from Sun and Moon version 1.1 in the standard games. | [ゴツゴツメット](https://wiki.pokemonwiki.com/wiki/ゴツゴツメット) 722167, [game rule](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L3364-L3381) |
+| Iron Barbs | The attacker. The Pokémon with the ability loses from Generation VII in the standard games. | [てつのトゲ](https://wiki.pokemonwiki.com/wiki/てつのトゲ) 679198, [さめはだ](https://wiki.pokemonwiki.com/wiki/さめはだ) 718399, [game rule](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/abilities.asm#L764-L776) |
+| Aftermath | The attacker. The Pokémon with Aftermath loses from Generation VII in the standard games. | [ゆうばく](https://wiki.pokemonwiki.com/wiki/ゆうばく) 680133, [game rule](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/abilities.asm#L625-L640) |
+| Liquid Ooze | The attacker. The Pokémon with Liquid Ooze loses from Generation VII in the standard games. | [ヘドロえき](https://wiki.pokemonwiki.com/wiki/ヘドロえき) 680102, [game rule](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L5152-L5163) |
+
+For the last four causes, Polished Crystal explicitly [puts the attacker first](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/core.asm#L1822-L1837) in the order of the two knockouts.
+The tests use that rule.
+The [separate failures](regressions.md#link-results-after-two-final-knockouts) show a different problem.
+One console records a win and the other records a draw.
+
 ## Effects at the end of the turn
 
 Use the `before_residual` snapshot to exclude damage from the moves.

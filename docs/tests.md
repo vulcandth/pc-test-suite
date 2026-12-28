@@ -123,6 +123,112 @@ The test supplies the two teams.
 It does not test admission to the Tower or the selection of a trainer.
 The [Tower tests](../tests/battles/rules/tower.rs) compare the same conditions in a standard battle.
 
+## Link battles
+
+Use `LinkBattle` to give a local action to each of two games.
+The first game supplies the clock.
+The second game receives the clock.
+The games exchange teams, random values and actions through their serial ports.
+See the [transfer and result rules](mechanics.md#link-battles).
+
+### Select a console
+
+Use `Player` for the first console and `Opponent` for the second console.
+The `player` field in each view always gives the local member.
+The `opponent` field gives the other member.
+
+| Expression | Member |
+| --- | --- |
+| `turn.view(Player).after.player` | First team on the first console |
+| `turn.view(Opponent).after.opponent` | Copy of the first team on the second console |
+| `turn.view(Opponent).after.player` | Second team on the second console |
+| `turn.view(Player).after.opponent` | Copy of the second team on the first console |
+
+Use `b.state(console)` to read the last battle state.
+Use `b.party(console, team, slot)?` for a party record.
+For example, `b.party(Opponent, Player, 2)?` reads slot 2 of the second trainer's local party.
+Use `b.emulator(console)` to read the game memory on that console.
+
+### Select actions
+
+Use a move, `switch(slot)`, `Continue` or `Forfeit` for each action.
+The first argument of `turn` is the action on the first console.
+Use `Continue` for a move that must continue, for example, on the second turn of Dig.
+Use `STRUGGLE` if all the moves have zero PP.
+The link tests do not accept `Auto` or an item from the Bag.
+Use `b.check_action(console, action)` to check a choice on a copy.
+
+Use `b.replace(Opponent, 3)` before the turn to select slot 3 on the second console after a knockout.
+The same procedure applies to U-turn.
+You can give more than one choice.
+The default is the first member that can enter the battle.
+An unused choice is an error.
+
+### Check the transfer
+
+```rust
+let mut b = LinkBattle::builder(mon(RAICHU, [TACKLE]), mon(SNORLAX, [SPLASH]))
+    .trainer_ids(10, 20)
+    .random([0, 8, 15, 65, 23, 51, 99, 9, 199, 252])
+    .start()?;
+let turn = b.turn(TACKLE, SPLASH)?;
+assert_eq!(turn.view(Opponent).exchanges[0].received, LinkAction::Move(1));
+turn.assert_synced();
+```
+
+The game sends the slot number of a move.
+The slot numbers in `LinkAction` start at 1.
+Use `turn.view(console).exchanges` to read all the actions on that console.
+A replacement can cause another exchange in the same turn.
+Use `b.opening_bytes()` for the initial transfer and `turn.bytes` for the turn.
+Each `LinkByte` gives both bytes.
+An `opponent` value of `None` means that the second console was not ready.
+
+The view also gives the first side to act, the hits, the messages and the random values.
+Use `turn.assert_synced()` to compare the active members, field, exchanges, results and random values.
+Use separate assertions for text.
+For example, the word `Foe` identifies the other team's member.
+Use `b.transcript(console)` for all messages on one console.
+
+### Control the random values
+
+Use `.seed(value)` to select the initial seed of the first game.
+The second game starts with a different seed.
+Both games must use the sequence from the first game.
+Use `.random([..])` to give ten initial bytes to the first game before the transfer.
+Each byte must be in the range 0 to 252.
+The cable protocol reserves the last three values.
+Entry effects can use values before the first move.
+Use `turn.view(console).rolls` to read the values that the game used in the turn.
+Use `b.random(console)?` for the ten bytes and the next position.
+Use `.frame_budget(n)` to set the limit for each phase on each console.
+The default is 1800 frames.
+
+### Check the final result
+
+```rust
+let mut b = LinkBattle::new(mon(RAICHU, [TACKLE]), mon(SNORLAX, [SPLASH]))?;
+let turn = b.turn(TACKLE, Forfeit)?;
+assert_eq!(turn.view(Player).after.outcome, Outcome::Won);
+b.finish()?;
+assert_eq!(b.score(Player)?.wins, 1);
+assert_eq!(b.score(Opponent)?.losses, 1);
+```
+
+Check `Outcome::Won`, `Outcome::Lost` or `Outcome::Draw` before `finish`.
+Use `finish` once after the last turn.
+It runs the result screen and restores the original party.
+Read `b.party(console, Player, slot)?` to check the restored member.
+Use `b.score(console)?` for the total.
+Use `b.record(console)?` for the other trainer's ID and the result against that trainer.
+Each test starts with empty records in memory.
+
+Keep `b` in scope for all assertions.
+If a check fails, open both reports.
+Look for `Player console` and `Opponent console` in `failure.txt`.
+After `finish`, compare `link-result.png` and `link-record.png` in both directories.
+The game clears the screen when it closes the records.
+
 ## Map and weather
 
 Use `.map(map::ROUTE_33)` to set the battle location.

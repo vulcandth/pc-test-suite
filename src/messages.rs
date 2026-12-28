@@ -140,52 +140,80 @@ impl Page {
     }
 }
 
-// Stop after PrintTextboxText returns. A nested call can use the same return
-// address, so check the stack pointer as well. All breakpoints are read-only.
-fn print(emu: &mut Emulator, deadline: u64, trace: &mut Trace) -> Result<()> {
-    let cpu = emu.gb.inspect().cpu();
-    let done = emu.caller()?;
-    let more = emu.breakpoint("ContText")?;
-    let paragraph = emu.breakpoint("Paragraph")?;
-    let crash = emu.breakpoint("Crash")?;
-    let mut page = Page::default();
-    let initial = emu.read::<360>("wTilemap")?;
-    let mut first = true;
-    loop {
-        let hit = emu.until_with_frames(&[done, more, paragraph, crash], deadline, |emu| {
-            trace.displayed(emu)
-        })?;
+// The game can scroll a page or start a paragraph before the routine returns.
+// A link battle must let the other console run between these points.
+pub(crate) struct TextBox {
+    points: [Breakpoint; 4],
+    return_sp: u16,
+    initial: [u8; 360],
+    first: bool,
+    page: Page,
+}
+
+impl TextBox {
+    pub(crate) fn begin(emu: &Emulator) -> Result<Self> {
+        Ok(Self {
+            points: [
+                emu.caller()?,
+                emu.breakpoint("ContText")?,
+                emu.breakpoint("Paragraph")?,
+                emu.breakpoint("Crash")?,
+            ],
+            return_sp: emu.gb.inspect().cpu().sp.wrapping_add(2),
+            initial: emu.read("wTilemap")?,
+            first: true,
+            page: Page::default(),
+        })
+    }
+
+    pub(crate) fn points(&self) -> &[Breakpoint] {
+        &self.points
+    }
+
+    // A nested call can use the same return address. Check the stack as well.
+    pub(crate) fn update(
+        &mut self,
+        emu: &Emulator,
+        hit: Breakpoint,
+        trace: &mut Trace,
+    ) -> Result<bool> {
+        let [done, more, paragraph, crash] = self.points;
         if hit == crash {
             anyhow::bail!(
                 "game crash in text routine, code {}",
                 emu.gb.inspect().cpu().a
             );
         }
-        if hit == done && emu.gb.inspect().cpu().sp != cpu.sp.wrapping_add(2) {
-            emu.gb.step();
-            continue;
+        if hit == done && emu.gb.inspect().cpu().sp != self.return_sp {
+            return Ok(false);
         }
         let map = emu.read::<360>("wTilemap")?;
-        // A new text routine can start with a paragraph break. In that case,
-        // the old page is still on the display. Do not count that page twice.
-        let old_page = first && hit == paragraph && initial[281..339] == map[281..339];
-        first = false;
+        let old_page = self.first && hit == paragraph && self.initial[281..339] == map[281..339];
+        self.first = false;
         if !old_page {
-            page.read(&map);
+            self.page.read(&map);
         }
         if hit == more {
-            page.scrolled = true;
+            self.page.scrolled = true;
         } else {
-            page.flush(emu, trace);
+            self.page.flush(emu, trace);
         }
-        if hit == done {
+        Ok(hit == done)
+    }
+}
+
+fn print(emu: &mut Emulator, deadline: u64, trace: &mut Trace) -> Result<()> {
+    let mut text = TextBox::begin(emu)?;
+    loop {
+        let hit = emu.until_with_frames(text.points(), deadline, |emu| trace.displayed(emu))?;
+        if text.update(emu, hit, trace)? {
             return Ok(());
         }
         emu.gb.step();
     }
 }
 
-fn ability(emu: &Emulator, trace: &mut Trace) -> Result<()> {
+pub(crate) fn ability(emu: &Emulator, trace: &mut Trace) -> Result<()> {
     // During a change of ability, the game first erases the old name.
     // VWF_INVERT identifies the pass that draws the new text.
     if emu.byte("wAbilityFlags")? & 2 == 0 {

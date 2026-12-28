@@ -11,6 +11,7 @@ mod capture;
 pub mod dex;
 mod emulator;
 mod learn;
+mod link;
 mod messages;
 mod rom;
 mod rules;
@@ -41,6 +42,10 @@ pub mod form {
 }
 
 pub use emulator::Emulator;
+pub use link::{
+    LinkAction, LinkBattle, LinkBattleBuilder, LinkByte, LinkExchange, LinkRandom, LinkScore,
+    LinkTurn, LinkView,
+};
 pub use messages::Messages;
 pub use rom::{Rom, Symbol};
 pub use rules::{BattleFormat, Effort, Experience, Forecast, Weekday};
@@ -58,9 +63,10 @@ pub mod prelude {
         Ability, AccuracyCheck, Action,
         Action::{Auto, Continue, Fight, Forfeit, ParkBall, Run},
         Active, Battle, BattleBuilder, BattleFormat, BattleStyle, Capture, Effort, EscapeCheck,
-        Evolution, Experience, FightMenu, Forecast, Hit, Item, ItemUse, Map, Messages, Mon, Move,
-        MoveOrder, MoveRestriction, Nature, Outcome, Registration, Result, RewardCheck, Roamer,
-        SafariAction, SafariBattle, SafariState, SafariTurn, Side,
+        Evolution, Experience, FightMenu, Forecast, Hit, Item, ItemUse, LinkAction, LinkBattle,
+        LinkBattleBuilder, LinkByte, LinkExchange, LinkRandom, LinkScore, LinkTurn, LinkView, Map,
+        Messages, Mon, Move, MoveOrder, MoveRestriction, Nature, Outcome, Registration, Result,
+        RewardCheck, Roamer, SafariAction, SafariBattle, SafariState, SafariTurn, Side,
         Side::{Opponent, Player},
         Species, Stat,
         Stat::*,

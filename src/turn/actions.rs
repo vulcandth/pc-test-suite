@@ -45,9 +45,9 @@ fn check_switch(emu: &Emulator, side: Side, slot: u8) -> Result<()> {
     Ok(())
 }
 
-pub(crate) fn replace(emu: &mut Emulator, side: Side, choices: &mut Choices) -> Result<()> {
-    let (_, prefix, team) = side.names();
-    let slot = if let Some(next) = choices.replacements[side as usize].pop_front() {
+pub(crate) fn replacement_slot(emu: &Emulator, side: Side, choice: Option<u8>) -> Result<u8> {
+    let (_, _, team) = side.names();
+    let slot = if let Some(next) = choice {
         check_switch(emu, side, next)?;
         next
     } else {
@@ -62,8 +62,28 @@ pub(crate) fn replace(emu: &mut Emulator, side: Side, choices: &mut Choices) -> 
         }
         next.with_context(|| format!("no replacement on {side:?} team"))?
     };
+    Ok(slot)
+}
+
+pub(crate) fn replace(emu: &mut Emulator, side: Side, choices: &mut Choices) -> Result<()> {
+    let (_, prefix, _) = side.names();
+    let slot = replacement_slot(emu, side, choices.replacements[side as usize].pop_front())?;
     emu.set(&format!("{prefix}SwitchTarget"), slot)?;
     emu.ret(slot, 0)
+}
+
+// The game reads the local move from its menu and the remote move from the cable.
+pub(crate) fn select_fight(emu: &mut Emulator, action: Action) -> Result<()> {
+    if let Action::Switch(n) = action {
+        emu.set("wPlayerSwitchTarget", n)?;
+        emu.set("wBattlePlayerAction", 1)?;
+    }
+    emu.jump("BattleMenu_Fight")
+}
+
+pub(crate) fn select_move(emu: &mut Emulator, slot: u8) -> Result<()> {
+    emu.set("wMenuCursorY", slot + 1)?;
+    emu.ret(1, 0)
 }
 
 // The validation routines are in the same bank as BattleTurn.

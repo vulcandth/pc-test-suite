@@ -25,6 +25,7 @@ mod immunities;
 mod inventory;
 mod items;
 mod level;
+mod link;
 mod locks;
 mod messages;
 mod moves;

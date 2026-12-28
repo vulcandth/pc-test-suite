@@ -52,7 +52,7 @@ pub enum WildLocation {
     Surf,
 }
 
-mod cache;
+pub(crate) mod cache;
 pub(crate) use cache::start;
 
 // This value includes all inputs up to the first decision in the battle.
@@ -68,6 +68,44 @@ pub(crate) struct Settings {
     pub collection: crate::capture::Collection,
     pub entry: Option<Mon>,
     pub opening: [std::collections::VecDeque<u8>; 2],
+}
+
+pub(crate) fn boot(
+    emu: &mut Emulator,
+    rules: crate::rules::Rules,
+    style: crate::BattleStyle,
+    time: TimeOfDay,
+) -> Result<()> {
+    // The game initializes the hardware and the stack before the title sequence.
+    emu.run_to("CrystalIntroSequence", 600)?;
+    emu.set("wOptions1", 0x0f)?; // instant text, A/B autoscroll, battle scene off
+    let tower = rules.format == crate::BattleFormat::Tower;
+    // RunBattleTowerTrainer selects Set before the battle.
+    emu.set("wOptions2", if tower { 0 } else { style as u8 })?;
+    emu.set("wOptions3", 4)?; // no nickname prompt after a capture
+    let [first, second] = rules.options();
+    emu.set("wInitialOptions", first)?;
+    emu.set("wInitialOptions2", second)?;
+    emu.set("wTimeOfDay", time as u8)?;
+    emu.set("wMonStatusFlags", 1)?; // no overworld trainer script
+    Ok(())
+}
+
+pub(crate) fn populate_team(emu: &mut Emulator, prefix: &str, team: &Team) -> Result<()> {
+    emu.set(&format!("{prefix}Count"), team.0.len() as u8)?;
+    for (i, mon) in team.0.iter().enumerate() {
+        let slot = format!("{prefix}Mon{}", i + 1);
+        populate(emu, &slot, mon)
+            .with_context(|| format!("setting up {slot} ({:?})", mon.species))?;
+    }
+    Ok(())
+}
+
+pub(crate) fn advance_text(emu: &mut Emulator) -> Result<()> {
+    emu.set("hBGMapMode", 1)?;
+    emu.gb
+        .set_buttons(Player::One, Buttons::default().with(Button::A, true));
+    Ok(())
 }
 
 fn initialize(
@@ -87,18 +125,8 @@ fn initialize(
         ref entry,
         ref opening,
     } = *settings;
-    // The game initializes the hardware and the stack before the title sequence.
-    emu.run_to("CrystalIntroSequence", 600)?;
-    emu.set("wOptions1", 0x0f)?; // instant text, A/B autoscroll, battle scene off
+    boot(emu, rules, style, time)?;
     let tower = rules.format == crate::BattleFormat::Tower;
-    // RunBattleTowerTrainer selects Set before the battle.
-    emu.set("wOptions2", if tower { 0 } else { style as u8 })?;
-    emu.set("wOptions3", 4)?; // no nickname prompt after a capture
-    let [first, second] = rules.options();
-    emu.set("wInitialOptions", first)?;
-    emu.set("wInitialOptions2", second)?;
-    emu.set("wTimeOfDay", time as u8)?;
-    emu.set("wMonStatusFlags", 1)?; // no overworld trainer script
     emu.write("wPlayerID", &[0x12, 0x34])?;
     // The character map uses @ as the terminator for the name PC.
     emu.write("wPlayerName", &[0x8f, 0x82, 0x53])?;
@@ -143,12 +171,7 @@ fn initialize(
     }
 
     for (team, prefix) in teams.iter().zip(["wParty", "wOTParty"]) {
-        emu.set(&format!("{prefix}Count"), team.0.len() as u8)?;
-        for (i, mon) in team.0.iter().enumerate() {
-            let slot = format!("{prefix}Mon{}", i + 1);
-            populate(emu, &slot, mon)
-                .with_context(|| format!("setting up {slot} ({:?})", mon.species))?;
-        }
+        populate_team(emu, prefix, team)?;
     }
     if matches!(encounter, Encounter::Trainer(_)) {
         // The usual trainer loader uses the level of the last opponent for the prize.
@@ -161,9 +184,7 @@ fn initialize(
     emu.call("LoadBattleFontsHPBar")?;
     emu.call("EmptyBattleTextbox")?;
     emu.call("LoadTileMapToTempTileMap")?;
-    emu.set("hBGMapMode", 1)?;
-    emu.gb
-        .set_buttons(Player::One, Buttons::default().with(Button::A, true));
+    advance_text(emu)?;
     if let Some(map) = rules.map {
         let [group, number] = map.id().to_be_bytes();
         emu.set("wMapGroup", group)?;

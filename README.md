@@ -4,7 +4,7 @@
 
 This Rust test suite checks the battle engine in [Polished Crystal](https://github.com/Rangi42/polishedcrystal).
 The [vibe-emu-core](https://crates.io/crates/vibe-emu-core) emulator executes the game code.
-Each battle has a separate emulator.
+An ordinary battle uses one emulator. A [link battle](#write-a-link-battle-test) uses two emulators.
 The test suite does not open a game save file.
 
 ```rust
@@ -104,6 +104,8 @@ For platform information, refer to the [game installation instructions](https://
 | `cargo battle power::hidden_power::` | Check all 64 DV combinations and the type after Transform. |
 | `cargo battle pay_day::` | Check Pay Day hits, coin totals, messages and payments. |
 | `cargo battle items::leftovers::` | Select the Leftovers tests. |
+| `cargo battle link::` | Check both games in a [Colosseum battle](docs/tests.md#link-battles). |
+| `cargo regressions link::` | Repeat the [link checks that failed](docs/regressions.md#link-results-after-two-final-knockouts). |
 | `cargo battle ai::` | Check trainer decisions, items, and switches. |
 | `cargo battle switches::` | Check replacements, traps, Baton Pass, Pursuit, and switch items. |
 | `cargo battle switches::opening::` | Check party selections before turn 1. |
@@ -172,10 +174,10 @@ For a long run, use `cargo battle --release`. The first build can take more time
 
 The software skips the title screen and disables the battle animations.
 The game executes the entry effects before the first decision.
-The test process keeps up to 32 recent battle openings in memory.
+The test process keeps up to 32 ordinary battle openings and eight link battle openings in memory.
 The teams, seed, options, Bag items, and entry choices must match.
 The opening includes the machine state, messages, and display images.
-Each test uses a separate emulator. The test applies initial stat stages after the opening.
+Each test uses separate emulator memory. The test applies initial stat stages after the opening.
 A call to `BattleBuilder::rom` always starts the game again.
 
 Set `PC_OPENING_CACHE` to `0` to start the game again for each battle.
@@ -240,9 +242,30 @@ Refer to [Message tests](docs/tests.md#message-tests) for partial text, message 
 - The [catalog audit](docs/catalog-audit.md) links each ability, move, and item to its test and article.
 - [Contributor instructions](CONTRIBUTING.md) give the checks for a change to the test software or the game.
 
+## Write a link battle test
+
+The two consoles start in the Colosseum.
+Each console sends its own team and its own action through the cable.
+The `player` field on the second console gives the second trainer's local member.
+
+```rust
+use pc_test_suite::prelude::*;
+
+#[test]
+fn the_second_console_receives_the_attack_drop() -> Result<()> {
+    let mut b = LinkBattle::new(mon(EEVEE, [GROWL]), mon(MAGIKARP, [SPLASH]))?;
+    let turn = b.turn(GROWL, SPLASH)?;
+    assert_eq!(turn.view(Opponent).after.player.stage(Attack), -1);
+    turn.assert_synced();
+    Ok(())
+}
+```
+
+See [Link battles](docs/tests.md#link-battles) for replacements, random values, and saved results.
+
 ## Examine a failure
 
-Keep the `Battle` variable in scope for each assertion.
+Keep the `Battle` or `LinkBattle` variable in scope for each assertion.
 If a helper returns a battle and a turn, use `let (_battle, t) = helper()?;`.
 The pattern `(_, t)` discards the battle before the assertion.
 If an assertion fails, the test software saves the display image and the trace.
@@ -276,7 +299,8 @@ The full trace also includes the choices that the test supplied.
 | `switch-offer.png` | The display when the trainer offers a switch. |
 | `contest-offer.png` | The display when the player can change the contest entry. |
 | `fled.png`, `out-of-balls.png` | The display before battle exit when the target leaves or the contest balls are empty. |
-| `victory.png`, `loss.png`, `capture.png`, `escape.png` | The display before `finish` completes the battle. |
+| `link-result.png`, `link-record.png` | The link result and the score table before the game clears the display. |
+| `victory.png`, `loss.png`, `draw.png`, `capture.png`, `escape.png` | The display before `finish` completes the battle. |
 
 The test software saves only the images that are available.
 For repeated choices in one turn, the next file names have the suffixes `-02`, `-03`, and so on.
@@ -292,6 +316,8 @@ To check the failure files, run `cargo coverage --artifacts LOG DIRECTORY`.
 Use the test output file for `LOG` and the value of `PC_ARTIFACTS` for `DIRECTORY`.
 The command checks the summary, the message log and the trace for each failed test.
 It decodes `failure.png` and `settled.png` and checks that each image has 160 × 144 pixels.
+A link failure must have a report for each console.
+After a link battle ends with `finish`, the command also checks the result and record images.
 The [regression script](scripts/report-regressions.sh) does this check after each run.
 
 To save an image in a test, use `b.screenshot("target/checkpoint.png")?;`.

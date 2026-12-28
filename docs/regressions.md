@@ -1,6 +1,6 @@
 # Separate regression tests
 
-**667 checks failed on [reference game 8d20fd09](https://github.com/Rangi42/polishedcrystal/commit/8d20fd096ae09a194410e4d2201492b62acdd194).**
+**691 checks failed on [reference game 8d20fd09](https://github.com/Rangi42/polishedcrystal/commit/8d20fd096ae09a194410e4d2201492b62acdd194).**
 The [audit of the original failures](failure-audit.md) gives the Japanese wiki references and explains corrections to the tests.
 The [passing test audit](passing-audit.md) identifies differences that the original passing checks did not detect.
 The [cartridge test results](cartridge-audit.md) identify the games and the limits of the comparisons.
@@ -114,6 +114,7 @@ Results from other builds have a separate label.
 | [Hidden Power after Transform](#hidden-power-after-transform) | 4 | Hidden Power uses the DVs of the target after Transform. |
 | [Pay Day against a substitute](#pay-day-against-a-substitute) | 2 | Pay Day adds coins if the hit breaks the substitute. |
 | [Pay Day after capture and in the Battle Tower](#pay-day-after-capture-and-in-the-battle-tower) | 2 | The game pays ¥150 in each case. These comparisons depend on the game rules. |
+| [Link results after two final knockouts](#link-results-after-two-final-knockouts) | 24 | One console records a win. The other console records a draw. |
 | [Leech Seed](#leech-seed) | 28 | The game uses half the calculated damage. Check the separate limits for low HP and Magic Guard. |
 | [Held items after evolution](#held-items-after-evolution) | 24 | The active record or the backup keeps the item. Some items return after victory. |
 
@@ -3060,6 +3061,58 @@ The [Battle Tower code](https://github.com/Rangi42/polishedcrystal/blob/8d20fd09
 A separate local build changed the Reversal calculation, the DV source and the Pay Day checks.
 All 314 checks in the [power](../tests/battles/power) and [Pay Day](../tests/battles/pay_day) groups passed on that build.
 This comparison identifies the effect of the changes. It does not specify the intended game rules.
+
+## Link results after two final knockouts
+
+Each trainer has only one Pokémon. Both Pokémon faint in the same turn.
+The console at the start of each row must record a loss. The other console must record a win.
+Player supplies the clock. Opponent receives the clock.
+The [link battle rules](mechanics.md#link-battles) give the order for each cause.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Player. Raichu uses Explosion. | Loss. | Draw. | [8d20fd09][game-8d20fd09] <!-- test link::simultaneous::player_explosion_first_faint_is_a_loss --> <!-- observed Draw, expected Lost --> |
+| Opponent. Raichu uses Explosion. | Loss. | Draw. | [8d20fd09][game-8d20fd09] <!-- test link::simultaneous::opponent_explosion_first_faint_is_a_loss --> <!-- observed Draw, expected Lost --> |
+| Player. Raichu uses Destiny Bond. Tackle knocks it out. | Loss. | Draw. | [8d20fd09][game-8d20fd09] <!-- test link::simultaneous::player_destiny_bond_first_faint_is_a_loss --> <!-- observed Draw, expected Lost --> |
+| Opponent. Raichu uses Destiny Bond. Tackle knocks it out. | Loss. | Draw. | [8d20fd09][game-8d20fd09] <!-- test link::simultaneous::opponent_destiny_bond_first_faint_is_a_loss --> <!-- observed Draw, expected Lost --> |
+| Player. Double-Edge knocks out Snorlax before recoil knocks out Raichu. | Loss. | Draw. | [8d20fd09][game-8d20fd09] <!-- test link::simultaneous::player_double_edge_first_faint_is_a_loss --> <!-- observed Draw, expected Lost --> |
+| Opponent. Double-Edge knocks out Snorlax before recoil knocks out Raichu. | Loss. | Draw. | [8d20fd09][game-8d20fd09] <!-- test link::simultaneous::opponent_double_edge_first_faint_is_a_loss --> <!-- observed Draw, expected Lost --> |
+| Player. Tackle knocks out Snorlax before Life Orb knocks out Raichu. | Loss. | Draw. | [8d20fd09][game-8d20fd09] <!-- test link::simultaneous::player_life_orb_first_faint_is_a_loss --> <!-- observed Draw, expected Lost --> |
+| Opponent. Tackle knocks out Snorlax before Life Orb knocks out Raichu. | Loss. | Draw. | [8d20fd09][game-8d20fd09] <!-- test link::simultaneous::opponent_life_orb_first_faint_is_a_loss --> <!-- observed Draw, expected Lost --> |
+| Player. Struggle knocks out Snorlax before recoil knocks out Raichu. | Loss. | Draw. | [8d20fd09][game-8d20fd09] <!-- test link::simultaneous::player_struggle_first_faint_is_a_loss --> <!-- observed Draw, expected Lost --> |
+| Opponent. Struggle knocks out Snorlax before recoil knocks out Raichu. | Loss. | Draw. | [8d20fd09][game-8d20fd09] <!-- test link::simultaneous::opponent_struggle_first_faint_is_a_loss --> <!-- observed Draw, expected Lost --> |
+| Player. Raichu hits a Rocky Helmet holder with Tackle. | Loss. | Draw. | [8d20fd09][game-8d20fd09] <!-- test link::simultaneous::player_rocky_helmet_first_faint_is_a_loss --> <!-- observed Draw, expected Lost --> |
+| Opponent. Raichu hits a Rocky Helmet holder with Tackle. | Loss. | Draw. | [8d20fd09][game-8d20fd09] <!-- test link::simultaneous::opponent_rocky_helmet_first_faint_is_a_loss --> <!-- observed Draw, expected Lost --> |
+| Player. Raichu hits Alolan Sandslash with Tackle. | Loss. | Draw. | [8d20fd09][game-8d20fd09] <!-- test link::simultaneous::player_iron_barbs_first_faint_is_a_loss --> <!-- observed Draw, expected Lost --> |
+| Opponent. Raichu hits Alolan Sandslash with Tackle. | Loss. | Draw. | [8d20fd09][game-8d20fd09] <!-- test link::simultaneous::opponent_iron_barbs_first_faint_is_a_loss --> <!-- observed Draw, expected Lost --> |
+| Player. Raichu knocks out Electrode with Quick Attack. | Loss. | Draw. | [8d20fd09][game-8d20fd09] <!-- test link::simultaneous::player_aftermath_first_faint_is_a_loss --> <!-- observed Draw, expected Lost --> |
+| Opponent. Raichu knocks out Electrode with Quick Attack. | Loss. | Draw. | [8d20fd09][game-8d20fd09] <!-- test link::simultaneous::opponent_aftermath_first_faint_is_a_loss --> <!-- observed Draw, expected Lost --> |
+| Player. Raichu drains Tentacool with Absorb. | Loss. | Draw. | [8d20fd09][game-8d20fd09] <!-- test link::simultaneous::player_liquid_ooze_first_faint_is_a_loss --> <!-- observed Draw, expected Lost --> |
+| Opponent. Raichu drains Tentacool with Absorb. | Loss. | Draw. | [8d20fd09][game-8d20fd09] <!-- test link::simultaneous::opponent_liquid_ooze_first_faint_is_a_loss --> <!-- observed Draw, expected Lost --> |
+| Player. Explosion message. | Lost against PB! | Tied against PB! | [8d20fd09][game-8d20fd09] <!-- test link::simultaneous::player_explosion_shows_a_loss_for_the_user --> <!-- observed "Tied against PB!", expected "Lost against PB!" --> |
+| Opponent. Explosion message. | Lost against PA! | Tied against PA! | [8d20fd09][game-8d20fd09] <!-- test link::simultaneous::opponent_explosion_shows_a_loss_for_the_user --> <!-- observed "Tied against PA!", expected "Lost against PA!" --> |
+| Player. Total score after Explosion. | 0 wins, 1 loss, 0 draws. | 0 wins, 0 losses, 1 draw. | [8d20fd09][game-8d20fd09] <!-- test link::simultaneous::player_explosion_adds_one_loss_to_the_total --> <!-- observed LinkScore { wins: 0, losses: 0, draws: 1 }, expected LinkScore { wins: 0, losses: 1, draws: 0 } --> |
+| Opponent. Total score after Explosion. | 0 wins, 1 loss, 0 draws. | 0 wins, 0 losses, 1 draw. | [8d20fd09][game-8d20fd09] <!-- test link::simultaneous::opponent_explosion_adds_one_loss_to_the_total --> <!-- observed LinkScore { wins: 0, losses: 0, draws: 1 }, expected LinkScore { wins: 0, losses: 1, draws: 0 } --> |
+| Player. Record against the other trainer after Explosion. | 0 wins, 1 loss, 0 draws. | 0 wins, 0 losses, 1 draw. | [8d20fd09][game-8d20fd09] <!-- test link::simultaneous::player_explosion_adds_one_loss_against_this_trainer --> <!-- observed LinkScore { wins: 0, losses: 0, draws: 1 }, expected LinkScore { wins: 0, losses: 1, draws: 0 } --> |
+| Opponent. Record against the other trainer after Explosion. | 0 wins, 1 loss, 0 draws. | 0 wins, 0 losses, 1 draw. | [8d20fd09][game-8d20fd09] <!-- test link::simultaneous::opponent_explosion_adds_one_loss_against_this_trainer --> <!-- observed LinkScore { wins: 0, losses: 0, draws: 1 }, expected LinkScore { wins: 0, losses: 1, draws: 0 } --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| All nine causes. Both clock roles. | The console of the second trainer to lose the last Pokémon shows a win. |
+| Explosion. The other trainer wins. | The message names the trainer who lost. The total and the trainer record each show one win. |
+| Explosion. The target survives. | The user loses. |
+| Tackle. Only the target faints. | The target loses. The attacker wins. |
+| Both trainers forfeit. | Both consoles record a draw. |
+
+[The first check](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/core.asm#L772-L837) uses the order of the two knockouts to select the winner.
+[The second check](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/core.asm#L2696-L2711) runs only on the losing console.
+It changes the loss to a draw if the other team has no Pokémon left.
+[The result screen](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/core.asm#L8242-L8279) shows and saves that draw.
+The Explosion tests check the message, the total and the score for the other trainer separately.
+
+In a separate local build of [8d20fd09][game-8d20fd09], I removed the second check.
+All 48 tests in `link::simultaneous` passed on that build.
+The reference game has no changes.
 
 ## Leech Seed
 

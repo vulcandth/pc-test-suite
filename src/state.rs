@@ -61,6 +61,8 @@ pub enum Outcome {
     InProgress,
     Won,
     Lost,
+    /// This console reports a draw in a link battle.
+    Draw,
     /// The player left the battle.
     Escaped,
     /// The wild target left the battle.

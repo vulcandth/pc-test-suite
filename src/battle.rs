@@ -779,6 +779,7 @@ impl<S> Battle<S> {
             crate::Outcome::Fled => "fled.png",
             crate::Outcome::OutOfBalls => "out-of-balls.png",
             crate::Outcome::Lost => "loss.png",
+            crate::Outcome::Draw => "draw.png",
             crate::Outcome::InProgress => unreachable!(),
         };
         self.trace.checkpoint(&self.emu, image);
