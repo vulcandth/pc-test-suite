@@ -1,4 +1,8 @@
+mod chance;
 mod critical;
+mod psystrike;
+mod rolls;
+mod same_type;
 
 use pc_test_suite::prelude::*;
 

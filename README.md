@@ -104,6 +104,10 @@ For platform information, refer to the [game installation instructions](https://
 | `cargo battle rules::weather::` | Check map weather, messages, and damage. |
 | `cargo battle rules::tower::` | Check Battle Tower rules. |
 | `cargo battle type_chart::` | Check standard and inverse type matchups. |
+| `cargo battle stages::` | Check all stat stages on both sides. |
+| `cargo battle stages::accuracy::` | Check the boundary between a hit and a miss. |
+| `cargo battle damage::` | Check damage rolls, critical hits, and type bonuses. |
+| `cargo battle hazards::` | Check Spikes, Toxic Spikes, and Rapid Spin. |
 | `cargo battle rules::inverse::` | Check complete turns in inverse battles. |
 | `cargo battle level::` | Check experience, effort values, and new moves. |
 | `cargo battle exit::` | Check forfeits, party data, and rewards. |

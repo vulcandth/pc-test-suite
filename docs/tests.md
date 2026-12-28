@@ -39,6 +39,28 @@ The limit is 252 EVs for one stat.
 The default total limit is 510 EVs for one member.
 The ability must be available for the species and form.
 
+## Initial stat stages
+
+Use `stage(side, stat, value)` to start at a specified stat stage.
+Specify a value from −6 to +6.
+Use each pair of side and stat once.
+The game first applies entry effects.
+The test software then sets only the specified stages before the first turn.
+
+```rust
+let mut b = Battle::builder(mon(MEW, [ZAP_CANNON]), mon(SNORLAX, [SPLASH]))
+    .stage(Player, Accuracy, -3)
+    .stage(Opponent, Evasion, 3)
+    .start()?;
+let t = b.roll_in(100, 16).turn(ZAP_CANNON, SPLASH)?;
+assert_eq!(t.after_first.opponent.hp, t.before.opponent.hp);
+```
+
+The combined stage is −6.
+For Zap Cannon, roll 15 hits and roll 16 misses.
+Use an actual move to test the change in a stage or its message.
+See the [stage tests](../tests/battles/stages.rs).
+
 ## Game options
 
 Use `Battle::builder` to set an option before the game calculates the stats.

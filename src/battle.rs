@@ -50,6 +50,7 @@ pub enum TimeOfDay {
 #[must_use]
 pub struct BattleBuilder {
     teams: [Team; 2],
+    stages: Vec<(Side, crate::Stat, i8)>,
     bag: Vec<(crate::Item, u8)>,
     seed: u32,
     frame_budget: u32,
@@ -64,6 +65,13 @@ pub struct BattleBuilder {
 }
 
 impl BattleBuilder {
+    /// Set a stat stage after entry effects and before the first turn.
+    /// Specify each side and stat once. The range is −6 to +6.
+    pub fn stage(mut self, side: Side, stat: crate::Stat, value: i8) -> Self {
+        self.stages.push((side, stat, value));
+        self
+    }
+
     /// Select the rules for a standard battle, an inverse battle, or a Battle Tower battle.
     pub fn format(mut self, format: crate::BattleFormat) -> Self {
         self.rules.format = format;
@@ -290,6 +298,22 @@ impl BattleBuilder {
         } else {
             ensure!(self.entry.is_none(), "a previous entry requires a contest");
         }
+        ensure!(
+            self.stages.is_empty() || !matches!(self.encounter, setup::Encounter::Safari(_)),
+            "a Safari battle has no stat stages"
+        );
+        for (i, &(side, stat, value)) in self.stages.iter().enumerate() {
+            ensure!(
+                (-6..=6).contains(&value),
+                "{side:?} {stat:?} stage {value} is outside -6..=6"
+            );
+            ensure!(
+                !self.stages[..i]
+                    .iter()
+                    .any(|&(other, key, _)| side == other && stat == key),
+                "duplicate {side:?} {stat:?} stage"
+            );
+        }
         ensure!(self.seed != 0, "use a nonzero game RNG seed");
         ensure!(self.frame_budget > 0, "frame budget must be positive");
         let rom = match self.rom {
@@ -324,7 +348,20 @@ impl BattleBuilder {
             },
             &mut trace,
         )
-        .and_then(|()| read(&emu))
+        .and_then(|()| {
+            for &(side, stat, value) in &self.stages {
+                let name = format!("{}StatLevels", side.names().1);
+                let mut levels = emu.read::<7>(&name)?;
+                let slot = &mut levels[stat as usize];
+                trace.log.push_str(&format!(
+                    "Initial {side:?} {stat:?} stage: {} -> {value}\n",
+                    i16::from(*slot) - 7
+                ));
+                *slot = (value + 7) as u8;
+                emu.write(&name, &levels)?;
+            }
+            read(&emu)
+        })
         .map_err(|err| {
             let note = artifacts::capture(&emu, &self.artifacts, &trace, &format!("{err:#}"));
             err.context(format!("starting battle: {note}"))
@@ -365,6 +402,7 @@ impl Battle {
     pub fn builder(player: impl Into<Team>, opponent: impl Into<Team>) -> BattleBuilder {
         BattleBuilder {
             teams: [player.into(), opponent.into()],
+            stages: Vec::new(),
             bag: Vec::new(),
             seed: 0x5043_5453,
             frame_budget: 1800,

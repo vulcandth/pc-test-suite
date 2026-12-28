@@ -1,6 +1,6 @@
 # Separate regression tests
 
-**79 checks failed on [reference game 8d20fd09](https://github.com/Rangi42/polishedcrystal/commit/8d20fd096ae09a194410e4d2201492b62acdd194).**
+**89 checks failed on [reference game 8d20fd09](https://github.com/Rangi42/polishedcrystal/commit/8d20fd096ae09a194410e4d2201492b62acdd194).**
 Each row in a failure table shows one failed check.
 The **Expected** column gives the rule that the test checks.
 The **Actual** column gives the result from the reference game.
@@ -29,6 +29,9 @@ Results from other builds have a separate label.
 | [Trainer switch choices](#trainer-switch-choices) | 3 | The trainer selects a weak reserve or misses a switch to a better reserve. |
 | [Maximum HP in the catch rate](#maximum-hp-in-the-catch-rate) | 3 | An odd maximum above 255 can increase the rate. A fourth shake succeeds when it must fail. |
 | [Critical capture at the rate limit](#critical-capture-at-the-rate-limit) | 2 | The critical capture limit can increase after the catch rate reaches 255. The catch still succeeds. |
+| [Heavy Boots and Toxic Spikes](#heavy-boots-and-toxic-spikes) | 3 | A grounded Poison type with Heavy Boots leaves all layers on the field. |
+| [Synchronize and Toxic Spikes](#synchronize-and-toxic-spikes) | 3 | The game also gives poison to the opponent when Abra enters Toxic Spikes. |
+| [Sheer Force and Rapid Spin](#sheer-force-and-rapid-spin) | 4 | Rapid Spin removes four effects when the user has Sheer Force. |
 | [Leech Seed](#leech-seed) | 2 | The recipient gets less HP than the target loses. The game rule needs confirmation. |
 | [Held items after evolution](#held-items-after-evolution) | 24 | The active record or the backup keeps the item. Some items return after victory. |
 
@@ -467,6 +470,78 @@ The previous result stays in that input.
 A separate test build put the final rate in `hMultiplicand` before the critical capture check.
 All 46 critical capture and shake checks passed in that build.
 The reference game has no change.
+
+## Heavy Boots and Toxic Spikes
+
+The [tests](../tests/battles/hazards/boots.rs) use a grounded Bulbasaur.
+The [Heavy-Duty Boots rule](https://bulbapedia.bulbagarden.net/wiki/Heavy-Duty_Boots#Effect) permits a grounded Poison type to remove Toxic Spikes.
+The [hazard check](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/core.asm#L3383-L3405) returns before the type check if the new member has Heavy Boots.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Opponent sends Bulbasaur with Heavy Boots into one layer. | 0 layers remain. | 1 layer remains. | [8d20fd09][game-8d20fd09] <!-- test hazards::boots::a_grounded_poison_type_with_boots_removes_toxic_spikes --> <!-- observed 1, expected 0 --> |
+| Player sends Bulbasaur with Heavy Boots into two layers. | 0 layers remain. | 2 layers remain. | [8d20fd09][game-8d20fd09] <!-- test hazards::boots::a_poison_type_with_boots_removes_both_layers --> <!-- observed 2, expected 0 --> |
+| Magikarp enters after Bulbasaur with Heavy Boots. | Magikarp stays healthy. | Magikarp gets poison. | [8d20fd09][game-8d20fd09] <!-- test hazards::boots::the_next_member_stays_healthy_after_absorption_with_boots --> <!-- observed Poison, expected Healthy --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| Bulbasaur without boots enters one or two layers. | No layers remain. |
+| Magikarp enters after Bulbasaur without boots. | Magikarp stays healthy. |
+| Bulbasaur has an Air Balloon. | One layer remains. Magikarp gets poison on entry. |
+| Bulbasaur has Heavy Boots. Both hazards are present. | Spikes cause no HP loss. |
+
+In a local test build, a grounded Poison type with Heavy Boots could remove Toxic Spikes.
+That build passed all 12 [Boots checks](../tests/battles/hazards/boots.rs).
+The reference game has no such change.
+
+## Synchronize and Toxic Spikes
+
+The [tests](../tests/battles/hazards/synchronize.rs) use Abra with Synchronize and Eevee without a status condition.
+The [Generation V rule](https://bulbapedia.bulbagarden.net/wiki/Synchronize_(Ability)#Generation_V_onward) excludes poison from Toxic Spikes.
+The [entry routine](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/core.asm#L3375-L3379) sets C to 1.
+The [status routine](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/core.asm#L3479-L3498) then checks Synchronize.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Opponent sends Abra into one layer. | The player's Eevee stays healthy. | Eevee gets poison. | [8d20fd09][game-8d20fd09] <!-- test hazards::synchronize::one_layer_does_not_poison_the_opposing_lead --> <!-- observed Poison, expected Healthy --> |
+| Player sends Abra into two layers. | The opponent's Eevee stays healthy. | Eevee gets bad poison. | [8d20fd09][game-8d20fd09] <!-- test hazards::synchronize::two_layers_do_not_return_bad_poison --> <!-- observed Toxic, expected Healthy --> |
+| Roar brings Abra into one layer. | The user of Roar stays healthy. | Eevee gets poison. | [8d20fd09][game-8d20fd09] <!-- test hazards::synchronize::a_forced_switch_does_not_poison_the_roar_user --> <!-- observed Poison, expected Healthy --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| Abra has Magic Guard in each of the three cases. | Eevee stays healthy. |
+| Abra has Synchronize and enters one or two layers. | Abra gets poison from one layer and bad poison from two layers. |
+| Machop uses Toxic on Abra with Synchronize. | Machop gets bad poison. |
+| Machop uses Toxic on Abra with Magic Guard. | Machop stays healthy. |
+
+In the same local test build, Toxic Spikes used the status routine without Synchronize.
+All 10 [Synchronize checks](../tests/battles/hazards/synchronize.rs) passed.
+The reference game has no such change.
+
+## Sheer Force and Rapid Spin
+
+The [tests](../tests/battles/hazards/rapid_spin.rs) use Feraligatr with Sheer Force.
+The [Generation VIII rule](https://bulbapedia.bulbagarden.net/wiki/Rapid_Spin_(move)#Generation_VIII) prevents both the Speed increase and the removal of these effects.
+The [move script](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/data/moves/effects.asm#L1839-L1861) has separate commands for Speed and removal.
+The [removal command](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/move_effects/rapid_spin.asm#L1-L45) has no check for Sheer Force.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Feraligatr hits with Rapid Spin after Spikes. | 1 layer remains. | 0 layers remain. | [8d20fd09][game-8d20fd09] <!-- test hazards::rapid_spin::sheer_force_leaves_spikes_on_the_field --> <!-- observed 0, expected 1 --> |
+| Feraligatr hits with Rapid Spin after Toxic Spikes. | 1 layer remains. | 0 layers remain. | [8d20fd09][game-8d20fd09] <!-- test hazards::rapid_spin::sheer_force_leaves_toxic_spikes_on_the_field --> <!-- observed 0, expected 1 --> |
+| Feraligatr hits with Rapid Spin after Leech Seed. | Leech Seed stays active. | Leech Seed ends. | [8d20fd09][game-8d20fd09] <!-- test hazards::rapid_spin::sheer_force_keeps_leech_seed_active --> <!-- observed Leech Seed ended after Rapid Spin with Sheer Force --> |
+| Feraligatr hits with Rapid Spin after Wrap. | Wrap stays active. | Wrap ends. | [8d20fd09][game-8d20fd09] <!-- test hazards::rapid_spin::sheer_force_keeps_wrap_active --> <!-- observed Wrap ended after Rapid Spin with Sheer Force --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| Feraligatr has Torrent in the same four cases. | Rapid Spin removes each effect. |
+| Feraligatr has Sheer Force and hits with Rapid Spin. | The Speed stage stays at 0. |
+| Feraligatr has Torrent and hits with Rapid Spin. | The Speed stage increases to +1. |
+| The target uses Protect. | Toxic Spikes stay on the field. The Speed stage stays at 0. |
+
+A separate local build skipped the removal command when the user had Sheer Force.
+All 16 [Rapid Spin checks](../tests/battles/hazards/rapid_spin.rs) passed on that build.
+The reference game has no such change.
 
 ## Leech Seed
 

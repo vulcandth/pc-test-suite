@@ -88,6 +88,44 @@ For a flinch, the target must act last.
 The two tests select the last value that causes the effect and the first value that prevents it.
 For an effect with a 100% chance, a control can use Shield Dust.
 
+## Stat stages and damage
+
+The [stat table](https://bulbapedia.bulbagarden.net/wiki/Stat_modifier#Stage_multipliers) gives the factors for Attack, Defense, Special Attack, Special Defense, and Speed.
+The [game change log](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/CHANGELOG.md#L798) specifies Generation VI accuracy and evasion.
+Subtract the target's evasion stage from the user's accuracy stage.
+Use −6 or +6 if the difference exceeds the applicable limit.
+
+| Tests | Expected result | Reference |
+| --- | --- | --- |
+| [Accuracy](../tests/battles/stages/accuracy.rs) | At stage −6, Zap Cannon hits on roll 15 and misses on roll 16. | [Zap Cannon](https://bulbapedia.bulbagarden.net/wiki/Zap_Cannon_(move)), [stat stages](https://bulbapedia.bulbagarden.net/wiki/Stat_modifier#Stage_multipliers) |
+| [Speed](../tests/battles/stages/speed.rs) | At stage −1, Speed 120 becomes 80. At stage +1, it becomes 180. | [Stat stages](https://bulbapedia.bulbagarden.net/wiki/Stat_modifier#Stage_multipliers) |
+| [Stage changes](../tests/battles/stages/changes.rs) | Contrary reverses a boost. Haze clears stages. Baton Pass keeps them. | [Contrary](https://bulbapedia.bulbagarden.net/wiki/Contrary_(Ability)), [Haze](https://bulbapedia.bulbagarden.net/wiki/Haze_(move)), [Baton Pass](https://bulbapedia.bulbagarden.net/wiki/Baton_Pass_(move)) |
+| [Damage](../tests/battles/stages/damage.rs) | The two attacks have equal power. Only the applicable pair of stats changes the damage. | [Dragon Claw](https://bulbapedia.bulbagarden.net/wiki/Dragon_Claw_(move)), [Power Gem](https://bulbapedia.bulbagarden.net/wiki/Power_Gem_(move)) |
+| [Damage rolls](../tests/battles/damage/rolls.rs) | At 134 HP of base damage, the 16 possible rolls give 16 different results. | [Damage](https://bulbapedia.bulbagarden.net/wiki/Damage) |
+| [Same-type bonus](../tests/battles/damage/same_type.rs) | The factor is 1.5 for either type. Adaptability changes the factor to 2. | [Damage](https://bulbapedia.bulbagarden.net/wiki/Damage), [Adaptability](https://bulbapedia.bulbagarden.net/wiki/Adaptability_(Ability)) |
+| [Critical chance](../tests/battles/damage/chance.rs) | In 24 possible rolls, 1, 3, and 12 rolls give a critical hit at stages 0, 1, and 2. | [Critical hit](https://bulbapedia.bulbagarden.net/wiki/Critical_hit#Probability) |
+| [Psystrike](../tests/battles/damage/psystrike.rs) | The move uses Special Attack and Defense. | [Psystrike](https://bulbapedia.bulbagarden.net/wiki/Psystrike_(move)) |
+
+The [damage routine](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L4275-L4312) applies stat changes before the final division.
+The stage tests use equal base stats and an attack with 80 power at level 50.
+Multiply 22 by 80 and apply the stage factor.
+Divide by 50 and discard the remainder.
+Add 2 to get the HP loss for the highest roll.
+The tests use a table of fixed results for both sides.
+
+## Entry hazards
+
+The [hazard tests](../tests/battles/hazards.rs) put each layer on the field with a move.
+A switch then exposes the new member to the hazard.
+
+| Tests | Expected result | Reference |
+| --- | --- | --- |
+| [Ground contact](../tests/battles/hazards/grounded.rs) | Levitate prevents damage from Spikes. An Iron Ball puts the holder on the ground. | [Spikes](https://bulbapedia.bulbagarden.net/wiki/Spikes_(move)), [Iron Ball](https://bulbapedia.bulbagarden.net/wiki/Iron_Ball) |
+| [Heavy Boots](../tests/battles/hazards/boots.rs) | A grounded Poison type removes Toxic Spikes. An Air Balloon prevents removal. | [Toxic Spikes](https://bulbapedia.bulbagarden.net/wiki/Toxic_Spikes_(move)#Generations_V_onwards) |
+| [Synchronize](../tests/battles/hazards/synchronize.rs) | Direct poison can activate Synchronize. Toxic Spikes cannot activate it. | [Synchronize](https://bulbapedia.bulbagarden.net/wiki/Synchronize_(Ability)#Generation_V_onward) |
+| [Mold Breaker](../tests/battles/hazards/mold_breaker.rs) | A forced switch can bypass Levitate. A voluntary switch retains its protection. | [Game change log](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/CHANGELOG.md#L103), [Mold Breaker](https://bulbapedia.bulbagarden.net/wiki/Mold_Breaker_(Ability)) |
+| [Rapid Spin](../tests/battles/hazards/rapid_spin.rs) | A hit clears the user's hazards and increases Speed. Sheer Force prevents both effects. | [Rapid Spin](https://bulbapedia.bulbagarden.net/wiki/Rapid_Spin_(move)#Generation_VIII) |
+
 ## Trainer decisions and switches
 
 Use [AI tests](../tests/battles/ai.rs) for a decision that the game makes.
