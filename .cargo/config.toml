@@ -1,3 +1,4 @@
 [alias]
+coverage = "run --locked --bin coverage --"
 battle = "test --locked --features rom --test battles"
 regressions = "test --locked --features rom --test battles -- --ignored"

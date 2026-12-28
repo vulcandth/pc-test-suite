@@ -18,6 +18,16 @@ pub use battle::{Battle, BattleBuilder, Evolution, TimeOfDay};
 pub use dex::{
     Ability, Item, Move, Nature, Species, Type, ability, item, moves, nature, species, types,
 };
+/// The values for regional forms come from the game constants.
+pub mod form {
+    pub const PLAIN: u8 = 1;
+    pub const ALOLAN: u8 = 2;
+    pub const GALARIAN: u8 = 3;
+    pub const HISUIAN: u8 = 4;
+    pub const PALDEAN: u8 = 5;
+    pub const BLOODMOON: u8 = 2;
+}
+
 pub use emulator::Emulator;
 pub use messages::Messages;
 pub use rom::{Rom, Symbol};
@@ -28,13 +38,13 @@ pub use turn::{Action, Turn, switch};
 /// This module gives access to the test types, species names, and move names.
 pub mod prelude {
     pub use crate::{
-        Action,
+        Ability, Action,
         Action::Continue,
         Battle, Evolution, Messages, Mon, Move, Outcome, Result, Side,
         Side::{Opponent, Player},
         Stat,
         Stat::*,
-        Status, TimeOfDay, Weather, ability, item, mon,
+        Status, TimeOfDay, Weather, ability, form, item, mon,
         moves::*,
         nature,
         species::*,

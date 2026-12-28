@@ -8,6 +8,17 @@ macro_rules! ids {
         pub enum $kind { $($name = $id,)+ }
 
         impl $kind {
+            /// These constants use the same order as the game data.
+            pub const ALL: &'static [Self] = &[$(Self::$name,)+];
+
+            /// Use the exact name from the assembly constants.
+            pub fn from_name(name: &str) -> Option<Self> {
+                match name {
+                    $(stringify!($name) => Some(Self::$name),)+
+                    _ => None,
+                }
+            }
+
             pub const fn id(self) -> $int {
                 self as $int
             }
@@ -37,6 +48,14 @@ mod tests {
     fn species_preserve_the_gap_at_256() {
         assert_eq!(Species::from_id(256), None);
         assert_eq!(species::MISMAGIUS.id(), 257);
+    }
+
+    #[test]
+    fn ability_names_match_the_constants() {
+        for &a in Ability::ALL {
+            assert_eq!(Ability::from_name(&format!("{a:?}")), Some(a));
+        }
+        assert_eq!(Ability::from_name("UNKNOWN_ABILITY"), None);
     }
 
     #[test]

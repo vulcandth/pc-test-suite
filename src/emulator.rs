@@ -180,16 +180,37 @@ impl Emulator {
         self.lcd().save(path)
     }
 
-    /// Give the display four vertical blank periods to complete pending transfers.
-    /// A temporary copy of the emulator executes only the game delay routine.
-    pub(crate) fn settled_lcd(&self) -> Result<Lcd> {
+    /// Make a temporary copy of the emulator for an independent check.
+    /// The original battle keeps its clock, registers, and random values.
+    pub fn fork(&self) -> Result<Self> {
         let bytes = self.gb.save_state_at(std::time::UNIX_EPOCH)?;
-        let mut copy = Self {
+        Ok(Self {
             rom: self.rom.clone(),
             gb: *self.gb.prepare_state(&bytes)?,
-        };
-        copy.register(Register::BC, 4);
-        copy.call("DelayFrames")?;
+        })
+    }
+
+    /// Save the display after the game completes the pending transfers.
+    /// A copy of the emulator does this operation.
+    pub fn settled_screenshot(&self, path: impl AsRef<Path>) -> Result<()> {
+        self.settled_lcd()?.save(path)
+    }
+
+    pub(crate) fn settled_lcd(&self) -> Result<Lcd> {
+        let mut copy = self.fork()?;
+        if copy.gb.inspect().cpu().pc == copy.rom.symbol("Crash")?.address {
+            // A crash can invalidate the stack. Let the game reset it and draw the error screen.
+            let ready = copy.breakpoint("BSOD.infinite_loop")?;
+            let deadline = copy.gb.elapsed_dots() + 180 * FRAME;
+            copy.until(&[ready], deadline)?;
+            for _ in 0..4 {
+                copy.gb.step();
+                copy.until(&[ready], deadline)?;
+            }
+        } else {
+            copy.register(Register::BC, 4);
+            copy.call("DelayFrames")?;
+        }
         let lcd = copy.lcd();
         ensure!(
             lcd.number > self.gb.frame(FrameSource::Lcd).number(),

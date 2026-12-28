@@ -1,410 +1,161 @@
-use pc_test_suite::prelude::*;
-
-#[test]
-fn intimidate_lowers_attack_on_entry() -> Result<()> {
-    let b = Battle::new(
-        mon(GYARADOS, [SPLASH]).ability(ability::INTIMIDATE),
-        mon(EEVEE, [SPLASH]),
-    )?;
-    assert_eq!(b.opponent().stage(Attack), -1);
-    Ok(())
-}
-
-#[test]
-fn entry_without_intimidate_preserves_attack() -> Result<()> {
-    let b = Battle::new(
-        mon(GYARADOS, [SPLASH]).ability(ability::MOXIE),
-        mon(EEVEE, [SPLASH]),
-    )?;
-    assert_eq!(b.opponent().stage(Attack), 0);
-    Ok(())
-}
-
-#[test]
-fn clear_body_blocks_intimidate() -> Result<()> {
-    let b = Battle::new(
-        mon(GYARADOS, [SPLASH]),
-        mon(TENTACOOL, [SPLASH]).ability(ability::CLEAR_BODY),
-    )?;
-    assert_eq!(b.opponent().stage(Attack), 0);
-    Ok(())
-}
-
-#[test]
-fn intimidate_works_without_clear_body() -> Result<()> {
-    let b = Battle::new(
-        mon(GYARADOS, [SPLASH]),
-        mon(TENTACOOL, [SPLASH]).ability(ability::LIQUID_OOZE),
-    )?;
-    assert_eq!(b.opponent().stage(Attack), -1);
-    Ok(())
-}
-
-#[test]
-fn contrary_reverses_a_stat_drop() -> Result<()> {
-    let mut b = Battle::new(
-        mon(EEVEE, [GROWL]),
-        mon(SHUCKLE, [SPLASH]).ability(ability::CONTRARY),
-    )?;
-    b.turn(GROWL, SPLASH)?;
-    assert_eq!(b.opponent().stage(Attack), 1);
-    Ok(())
-}
-
-#[test]
-fn growl_lowers_attack_without_contrary() -> Result<()> {
-    let mut b = Battle::new(
-        mon(EEVEE, [GROWL]),
-        mon(SHUCKLE, [SPLASH]).ability(ability::GLUTTONY),
-    )?;
-    b.turn(GROWL, SPLASH)?;
-    assert_eq!(b.opponent().stage(Attack), -1);
-    Ok(())
-}
-
-#[test]
-fn levitate_avoids_earthquake() -> Result<()> {
-    let mut b = Battle::new(
-        mon(KOFFING, [SPLASH]).ability(ability::LEVITATE),
-        mon(ONIX, [EARTHQUAKE]),
-    )?;
-    b.turn(SPLASH, EARTHQUAKE)?;
-    assert_eq!(b.player().hp, b.player().max_hp);
-    Ok(())
-}
-
-#[test]
-fn earthquake_hits_koffing_without_levitate() -> Result<()> {
-    let mut b = Battle::new(
-        mon(KOFFING, [SPLASH]).ability(ability::STENCH),
-        mon(ONIX, [EARTHQUAKE]),
-    )?;
-    b.turn(SPLASH, EARTHQUAKE)?;
-    assert!(b.player().hp < b.player().max_hp);
-    Ok(())
-}
-
-#[test]
-fn mold_breaker_bypasses_levitate() -> Result<()> {
-    let mut b = Battle::new(
-        mon(GYARADOS, [EARTHQUAKE]).ability(ability::MOLD_BREAKER),
-        mon(KOFFING, [SPLASH]),
-    )?;
-    b.turn(EARTHQUAKE, SPLASH)?;
-    assert!(b.opponent().hp < b.opponent().max_hp);
-    Ok(())
-}
-
-#[test]
-fn earthquake_respects_levitate_without_mold_breaker() -> Result<()> {
-    let mut b = Battle::new(
-        mon(GYARADOS, [EARTHQUAKE]).ability(ability::MOXIE),
-        mon(KOFFING, [SPLASH]),
-    )?;
-    b.turn(EARTHQUAKE, SPLASH)?;
-    assert_eq!(b.opponent().hp, b.opponent().max_hp);
-    Ok(())
-}
-
-#[test]
-fn water_absorb_heals_from_water() -> Result<()> {
-    let mut b = Battle::new(
-        mon(VAPOREON, [SPLASH])
-            .ability(ability::WATER_ABSORB)
-            .hp(40),
-        mon(SQUIRTLE, [WATER_GUN]),
-    )?;
-    b.turn(SPLASH, WATER_GUN)?;
-    assert_eq!(b.player().hp, 40 + b.player().max_hp / 4);
-    Ok(())
-}
-
-#[test]
-fn water_gun_damages_vaporeon_without_water_absorb() -> Result<()> {
-    let mut b = Battle::new(
-        mon(VAPOREON, [SPLASH]).ability(ability::HYDRATION).hp(40),
-        mon(SQUIRTLE, [WATER_GUN]),
-    )?;
-    b.turn(SPLASH, WATER_GUN)?;
-    assert!(b.player().hp < 40);
-    Ok(())
-}
-
-#[test]
-fn volt_absorb_heals_from_electric() -> Result<()> {
-    let mut b = Battle::new(
-        mon(JOLTEON, [SPLASH]).ability(ability::VOLT_ABSORB).hp(40),
-        mon(PIKACHU, [THUNDERSHOCK]),
-    )?;
-    b.turn(SPLASH, THUNDERSHOCK)?;
-    assert_eq!(b.player().hp, 40 + b.player().max_hp / 4);
-    Ok(())
-}
-
-#[test]
-fn thundershock_damages_jolteon_without_volt_absorb() -> Result<()> {
-    let mut b = Battle::new(
-        mon(JOLTEON, [SPLASH]).ability(ability::QUICK_FEET).hp(40),
-        mon(PIKACHU, [THUNDERSHOCK]),
-    )?;
-    b.turn(SPLASH, THUNDERSHOCK)?;
-    assert!(b.player().hp < 40);
-    Ok(())
-}
-
-#[test]
-fn flash_fire_absorbs_fire_damage() -> Result<()> {
-    let mut b = Battle::new(
-        mon(FLAREON, [SPLASH]).ability(ability::FLASH_FIRE),
-        mon(CHARMANDER, [EMBER]),
-    )?;
-    b.turn(SPLASH, EMBER)?;
-    assert_eq!(b.player().hp, b.player().max_hp);
-    Ok(())
-}
-
-#[test]
-fn ember_damages_flareon_without_flash_fire() -> Result<()> {
-    let mut b = Battle::new(
-        mon(FLAREON, [SPLASH]).ability(ability::GUTS),
-        mon(CHARMANDER, [EMBER]),
-    )?;
-    b.turn(SPLASH, EMBER)?;
-    assert!(b.player().hp < b.player().max_hp);
-    Ok(())
-}
-
-#[test]
-fn magic_guard_blocks_poison_damage() -> Result<()> {
-    let mut b = Battle::new(
-        mon(CLEFAIRY, [SPLASH])
-            .ability(ability::MAGIC_GUARD)
-            .status(Status::Poison),
-        mon(MAGIKARP, [SPLASH]),
-    )?;
-    b.turn(SPLASH, SPLASH)?;
-    assert_eq!(b.player().hp, b.player().max_hp);
-    Ok(())
-}
-
-#[test]
-fn poison_hurts_clefairy_without_magic_guard() -> Result<()> {
-    let mut b = Battle::new(
-        mon(CLEFAIRY, [SPLASH])
-            .ability(ability::CUTE_CHARM)
-            .status(Status::Poison),
-        mon(MAGIKARP, [SPLASH]),
-    )?;
-    b.turn(SPLASH, SPLASH)?;
-    assert_eq!(b.player().max_hp - b.player().hp, b.player().max_hp / 8);
-    Ok(())
-}
-
-#[test]
-fn immunity_prevents_toxic() -> Result<()> {
-    let mut b = Battle::new(
-        mon(SNORLAX, [SPLASH]).ability(ability::IMMUNITY),
-        mon(BULBASAUR, [TOXIC]),
-    )?;
-    b.turn(SPLASH, TOXIC)?;
-    assert_eq!(b.player().status, Status::Healthy);
-    Ok(())
-}
-
-#[test]
-fn toxic_works_without_immunity() -> Result<()> {
-    let mut b = Battle::new(
-        mon(SNORLAX, [SPLASH]).ability(ability::THICK_FAT),
-        mon(BULBASAUR, [TOXIC]),
-    )?;
-    b.turn(SPLASH, TOXIC)?;
-    assert_eq!(b.player().status, Status::Toxic);
-    Ok(())
-}
-
-#[test]
-fn sturdy_survives_a_lethal_hit() -> Result<()> {
-    let mut b = Battle::new(
-        mon(ONIX, [SPLASH]).level(5).ability(ability::STURDY),
-        mon(SQUIRTLE, [SURF]),
-    )?;
-    b.turn(SPLASH, SURF)?;
-    assert_eq!(b.player().hp, 1);
-    Ok(())
-}
-
-#[test]
-fn surf_knocks_out_onix_without_sturdy() -> Result<()> {
-    let mut b = Battle::new(
-        mon(ONIX, [SPLASH]).level(5).ability(ability::ROCK_HEAD),
-        mon(SQUIRTLE, [SURF]),
-    )?;
-    b.turn(SPLASH, SURF)?;
-    assert!(b.player().fainted());
-    Ok(())
-}
-
-#[test]
-fn vital_spirit_prevents_sleep() -> Result<()> {
-    let mut b = Battle::new(
-        mon(MANKEY, [SPLASH]).ability(ability::VITAL_SPIRIT),
-        mon(PARAS, [SPORE]),
-    )?;
-    b.turn(SPLASH, SPORE)?;
-    assert_eq!(b.player().status, Status::Healthy);
-    Ok(())
-}
-
-#[test]
-fn spore_puts_mankey_to_sleep_without_vital_spirit() -> Result<()> {
-    let mut b = Battle::new(
-        mon(MANKEY, [SPLASH]).ability(ability::ANGER_POINT),
-        mon(PARAS, [SPORE]),
-    )?;
-    b.turn(SPLASH, SPORE)?;
-    assert!(matches!(b.player().status, Status::Sleep(_)));
-    Ok(())
-}
-
-#[test]
-fn own_tempo_prevents_confusion() -> Result<()> {
-    let mut b = Battle::new(
-        mon(SMEARGLE, [SPLASH]).ability(ability::OWN_TEMPO),
-        mon(GASTLY, [CONFUSE_RAY]),
-    )?;
-    b.turn(SPLASH, CONFUSE_RAY)?;
-    assert!(!b.player().confused());
-    Ok(())
-}
-
-#[test]
-fn confuse_ray_works_without_own_tempo() -> Result<()> {
-    let mut b = Battle::new(
-        mon(SMEARGLE, [SPLASH]).ability(ability::TECHNICIAN),
-        mon(GASTLY, [CONFUSE_RAY]),
-    )?;
-    b.turn(SPLASH, CONFUSE_RAY)?;
-    assert!(b.player().confused());
-    Ok(())
-}
-
-#[test]
-fn drought_starts_sun() -> Result<()> {
-    let b = Battle::new(
-        mon(VULPIX, [SPLASH]).ability(ability::DROUGHT),
-        mon(EEVEE, [SPLASH]),
-    )?;
-    assert_eq!(b.state().weather, Weather::Sun);
-    Ok(())
-}
-
-#[test]
-fn no_sun_without_drought() -> Result<()> {
-    let b = Battle::new(
-        mon(VULPIX, [SPLASH]).ability(ability::FLASH_FIRE),
-        mon(EEVEE, [SPLASH]),
-    )?;
-    assert_eq!(b.state().weather, Weather::Clear);
-    Ok(())
-}
-
-#[test]
-fn drizzle_starts_rain() -> Result<()> {
-    let b = Battle::new(
-        mon(POLITOED, [SPLASH]).ability(ability::DRIZZLE),
-        mon(EEVEE, [SPLASH]),
-    )?;
-    assert_eq!(b.state().weather, Weather::Rain);
-    Ok(())
-}
-
-#[test]
-fn no_rain_without_drizzle() -> Result<()> {
-    let b = Battle::new(
-        mon(POLITOED, [SPLASH]).ability(ability::DAMP),
-        mon(EEVEE, [SPLASH]),
-    )?;
-    assert_eq!(b.state().weather, Weather::Clear);
-    Ok(())
-}
-
-#[test]
-fn sand_stream_starts_sandstorm() -> Result<()> {
-    let b = Battle::new(
-        mon(TYRANITAR, [SPLASH]).ability(ability::SAND_STREAM),
-        mon(EEVEE, [SPLASH]),
-    )?;
-    assert_eq!(b.state().weather, Weather::Sandstorm);
-    Ok(())
-}
-
-#[test]
-fn no_sandstorm_without_sand_stream() -> Result<()> {
-    let b = Battle::new(
-        mon(TYRANITAR, [SPLASH]).ability(ability::UNNERVE),
-        mon(EEVEE, [SPLASH]),
-    )?;
-    assert_eq!(b.state().weather, Weather::Clear);
-    Ok(())
-}
-
-#[test]
-fn natural_cure_heals_on_switch() -> Result<()> {
-    let mut b = Battle::new(
-        [
-            mon(STARYU, [SPLASH])
-                .ability(ability::NATURAL_CURE)
-                .status(Status::Burn),
-            mon(EEVEE, [GROWL]),
-        ],
-        mon(MAGIKARP, [SPLASH]),
-    )?;
-    b.turn(switch(2), SPLASH)?;
-    assert_eq!(b.party(Player, 1)?.status, Status::Healthy);
-    Ok(())
-}
-
-#[test]
-fn switching_preserves_burn_without_natural_cure() -> Result<()> {
-    let mut b = Battle::new(
-        [
-            mon(STARYU, [SPLASH])
-                .ability(ability::ILLUMINATE)
-                .status(Status::Burn),
-            mon(EEVEE, [GROWL]),
-        ],
-        mon(MAGIKARP, [SPLASH]),
-    )?;
-    b.turn(switch(2), SPLASH)?;
-    assert_eq!(b.party(Player, 1)?.status, Status::Burn);
-    Ok(())
-}
-
-#[test]
-fn regenerator_heals_a_third_on_switch() -> Result<()> {
-    let mut b = Battle::new(
-        [
-            mon(TANGELA, [SPLASH]).ability(ability::REGENERATOR).hp(20),
-            mon(EEVEE, [GROWL]),
-        ],
-        mon(MAGIKARP, [SPLASH]),
-    )?;
-    let max = b.player().max_hp;
-    b.turn(switch(2), SPLASH)?;
-    assert_eq!(b.party(Player, 1)?.hp, 20 + max / 3);
-    Ok(())
-}
-
-#[test]
-fn switching_preserves_hp_without_regenerator() -> Result<()> {
-    let mut b = Battle::new(
-        [
-            mon(TANGELA, [SPLASH]).ability(ability::CHLOROPHYLL).hp(20),
-            mon(EEVEE, [GROWL]),
-        ],
-        mon(MAGIKARP, [SPLASH]),
-    )?;
-    b.turn(switch(2), SPLASH)?;
-    assert_eq!(b.party(Player, 1)?.hp, 20);
-    Ok(())
-}
+//! Each module checks one ability. Use `cargo battle abilities::<name>::` to select a module.
+mod adaptability;
+mod aftermath;
+mod analytic;
+mod anger_point;
+mod anticipation;
+mod arena_trap;
+mod armor_tail;
+mod bad_dreams;
+mod battle_armor;
+mod berserk;
+mod big_pecks;
+mod blaze;
+mod bulletproof;
+mod chlorophyll;
+mod clear_body;
+mod cloud_nine;
+mod competitive;
+mod compound_eyes;
+mod contrary;
+mod corrosion;
+mod cud_chew;
+mod cursed_body;
+mod cute_charm;
+mod damp;
+mod defiant;
+mod download;
+mod drizzle;
+mod drought;
+mod dry_skin;
+mod early_bird;
+mod effect_spore;
+mod filter;
+mod flame_body;
+mod flash_fire;
+mod fluffy;
+mod forewarn;
+mod frisk;
+mod fur_coat;
+mod galvanize;
+mod gluttony;
+mod gorilla_tactics;
+mod guts;
+mod harvest;
+mod honey_gather;
+mod huge_power;
+mod hustle;
+mod hydration;
+mod hyper_cutter;
+mod ice_body;
+mod illuminate;
+mod immunity;
+mod imposter;
+mod infiltrator;
+mod innards_out;
+mod inner_focus;
+mod insomnia;
+mod intimidate;
+mod iron_barbs;
+mod iron_fist;
+mod justified;
+mod keen_eye;
+mod leaf_guard;
+mod levitate;
+mod light_metal;
+mod lightning_rod;
+mod limber;
+mod liquid_ooze;
+mod magic_bounce;
+mod magic_guard;
+mod magma_armor;
+mod magnet_pull;
+mod marvel_scale;
+mod mega_launcher;
+mod mega_sol;
+mod minds_eye;
+mod mold_breaker;
+mod moody;
+mod motor_drive;
+mod moxie;
+mod multiscale;
+mod natural_cure;
+mod neutralizing_gas;
+mod no_guard;
+mod oblivious;
+mod overcoat;
+mod overgrow;
+mod own_tempo;
+mod parental_bond;
+mod pastel_veil;
+mod perish_body;
+mod pickpocket;
+mod pickup;
+mod pixilate;
+mod poison_heal;
+mod poison_point;
+mod poison_touch;
+mod prankster;
+mod pressure;
+mod quick_draw;
+mod quick_feet;
+mod rain_dish;
+mod rattled;
+mod reckless;
+mod regenerator;
+mod rivalry;
+mod rock_head;
+mod run_away;
+mod sand_force;
+mod sand_rush;
+mod sand_stream;
+mod sand_veil;
+mod sap_sipper;
+mod scrappy;
+mod screen_cleaner;
+mod serene_grace;
+mod shadow_tag;
+mod sharpness;
+mod shed_skin;
+mod sheer_force;
+mod shell_armor;
+mod shield_dust;
+mod skill_link;
+mod slush_rush;
+mod sniper;
+mod snow_cloak;
+mod snow_warning;
+mod solar_power;
+mod solid_rock;
+mod soundproof;
+mod speed_boost;
+mod r#static;
+mod steadfast;
+mod steely_spirit;
+mod stench;
+mod sticky_hold;
+mod sturdy;
+mod suction_cups;
+mod super_luck;
+mod swarm;
+mod swift_swim;
+mod synchronize;
+mod tangled_feet;
+mod tangling_hair;
+mod technician;
+mod thick_fat;
+mod tinted_lens;
+mod torrent;
+mod tough_claws;
+mod trace;
+mod unaware;
+mod unburden;
+mod unnerve;
+mod vital_spirit;
+mod volt_absorb;
+mod water_absorb;
+mod water_veil;
+mod weak_armor;
+mod white_smoke;
+mod wind_rider;
+mod wonder_skin;

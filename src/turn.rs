@@ -46,7 +46,61 @@ pub struct Turn {
 #[derive(Default, Debug)]
 pub(crate) struct Choices {
     pub rolls: VecDeque<u8>,
+    pub ranges: VecDeque<(u8, u8)>,
     pub replacements: [VecDeque<u8>; 2],
+}
+
+impl Choices {
+    fn check_ranges(&self) -> Result<()> {
+        for &(limit, value) in &self.ranges {
+            ensure!(value < limit, "roll {value} is outside 0..{limit}");
+        }
+        Ok(())
+    }
+
+    fn handle_roll(
+        &mut self,
+        emu: &mut Emulator,
+        limit: Option<u8>,
+        trace: &mut crate::artifacts::Trace,
+    ) -> Result<()> {
+        let selected = self
+            .ranges
+            .iter()
+            .position(|&(bound, _)| Some(bound) == limit);
+        let value = match selected {
+            Some(index) => self.ranges.remove(index).map(|(_, value)| value),
+            None => self.rolls.pop_front(),
+        };
+        if let Some(value) = value {
+            trace
+                .log
+                .push_str(&format!("BattleRandom: {value}, limit {limit:?}\n"));
+            emu.set("hRandomSub", value)?;
+            emu.ret(value, if value == 0 { 0x80 } else { 0 })?;
+        } else {
+            emu.gb.step();
+        }
+        Ok(())
+    }
+
+    fn check_used(&self) -> Result<()> {
+        ensure!(
+            self.rolls.is_empty(),
+            "{} unused BattleRandom overrides",
+            self.rolls.len()
+        );
+        ensure!(
+            self.ranges.is_empty(),
+            "unused BattleRandomRange values (limit, value): {:?}",
+            self.ranges
+        );
+        ensure!(
+            self.replacements.iter().all(VecDeque::is_empty),
+            "unused replacement choice"
+        );
+        Ok(())
+    }
 }
 
 fn check_switch(emu: &Emulator, side: Side, slot: u8) -> Result<()> {
@@ -84,7 +138,12 @@ fn replace(emu: &mut Emulator, side: Side, choices: &mut Choices) -> Result<()> 
 
 // The validation routines are in the same bank as BattleTurn.
 // CheckUsableMove gets the slot index in register A. Its first slot is 0.
-fn validate(emu: &mut Emulator, state: &State, side: Side, action: Action) -> Result<Option<u8>> {
+pub(crate) fn validate(
+    emu: &mut Emulator,
+    state: &State,
+    side: Side,
+    action: Action,
+) -> Result<Option<u8>> {
     emu.set("hBattleTurn", side as u8)?;
     let locked = emu.call("CheckLockedIn")?.a != 0;
     if locked {
@@ -156,6 +215,7 @@ const HOOKS: &[&str] = &[
     "HandleBetweenTurnEffects",
     "TryToEvolve",
     "UpdateSpeciesNameIfNotNicknamed",
+    "BattleRandomRange.loop2",
     "BattleRandom",
 ];
 
@@ -173,6 +233,7 @@ pub(crate) fn execute(
         "battle already ended ({:?})",
         before.outcome
     );
+    choices.check_ranges()?;
     let previous = emu.byte("hBattleTurn")?;
     let player_move = validate(emu, &before, Side::Player, player)?;
     let enemy_move = validate(emu, &before, Side::Opponent, opponent)?;
@@ -189,6 +250,7 @@ pub(crate) fn execute(
     let mut before_residual = None;
     let mut player_chosen = false;
     let mut enemy_chosen = false;
+    let mut range = None;
     let mut move_chosen = false;
     let mut last = "BattleTurn";
     emu.gb.step(); // move past the starting breakpoint
@@ -291,26 +353,19 @@ pub(crate) fn execute(
                 trace.evolved();
                 emu.gb.step();
             }
+            "BattleRandomRange.loop2" => {
+                // Register B contains the upper limit before the call.
+                // The game rejects values and calculates the remainder.
+                range = Some(emu.gb.inspect().cpu().b);
+                emu.gb.step();
+            }
             "BattleRandom" => {
-                if let Some(value) = choices.rolls.pop_front() {
-                    emu.set("hRandomSub", value)?;
-                    emu.ret(value, if value == 0 { 0x80 } else { 0 })?;
-                } else {
-                    emu.gb.step();
-                }
+                choices.handle_roll(emu, range.take(), trace)?;
             }
             _ => unreachable!(),
         }
     };
-    ensure!(
-        choices.rolls.is_empty(),
-        "{} unused BattleRandom overrides",
-        choices.rolls.len()
-    );
-    ensure!(
-        choices.replacements.iter().all(VecDeque::is_empty),
-        "unused replacement choice"
-    );
+    choices.check_used()?;
     ensure!(
         player_chosen == (player != Action::Continue)
             && enemy_chosen == (opponent != Action::Continue),
@@ -342,9 +397,10 @@ pub(crate) fn execute(
 }
 
 // A turn stops at WinTrainerBattle. Continue to the return from DoBattle.
-// StartBattle calls ExitBattle next. Stop before the game loads the map.
+// StartBattle calls ExitBattle next. The map script then runs the post-battle abilities.
 pub(crate) fn finish(
     emu: &mut Emulator,
+    choices: &mut Choices,
     frame_budget: u32,
     trace: &mut crate::artifacts::Trace,
 ) -> Result<()> {
@@ -352,16 +408,21 @@ pub(crate) fn finish(
     let check = emu.breakpoint("EvolveAfterBattle")?;
     let evolve = emu.breakpoint("TryToEvolve")?;
     let evolved = emu.breakpoint("UpdateSpeciesNameIfNotNicknamed")?;
+    let random = emu.breakpoint("BattleRandom")?;
+    let range_start = emu.breakpoint("BattleRandomRange.loop2")?;
+    choices.check_ranges()?;
+    let mut range = None;
     let mut checked = false;
-    for phase in ["WinTrainerBattle", "ExitBattle"] {
-        if phase == "ExitBattle" {
+    for phase in ["WinTrainerBattle", "ExitBattle", "RunPostBattleAbilities"] {
+        if phase != "WinTrainerBattle" {
+            trace.log.push_str(&format!("Call {phase}\n"));
             emu.begin(phase)?;
         }
         let deadline = emu.gb.elapsed_dots() + FRAME * u64::from(frame_budget);
         loop {
             let hit = crate::messages::until(
                 emu,
-                &[RETURN, crash, check, evolve, evolved],
+                &[RETURN, crash, check, evolve, evolved, random, range_start],
                 deadline,
                 trace,
             )
@@ -372,7 +433,13 @@ pub(crate) fn finish(
             if hit == crash {
                 bail!("game crash in {phase}, code {}", emu.gb.inspect().cpu().a);
             }
-            if hit == check {
+            if hit == random {
+                choices.handle_roll(emu, range.take(), trace)?;
+                continue;
+            }
+            if hit == range_start {
+                range = Some(emu.gb.inspect().cpu().b);
+            } else if hit == check {
                 checked = true;
                 trace.log.push_str("Post-battle evolution check\n");
             } else if hit == evolved {
@@ -384,6 +451,7 @@ pub(crate) fn finish(
             emu.gb.step();
         }
     }
+    choices.check_used()?;
     ensure!(checked, "game skipped the post-battle evolution check");
     ensure!(
         emu.byte("wBattleMode")? == 0,

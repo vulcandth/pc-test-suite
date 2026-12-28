@@ -179,6 +179,31 @@ impl Battle {
         &self.trace.transcript
     }
 
+    /// Get Speed after stat changes, status, abilities, and items.
+    /// A copy of the emulator calls the game routine. This check does not advance the battle.
+    pub fn effective_speed(&self, side: Side) -> Result<u16> {
+        ensure!(
+            !self.finished && !self.failed,
+            "effective Speed requires an active battle"
+        );
+        let mut emu = self.emu.fork()?;
+        emu.set("hBattleTurn", side as u8)?;
+        let cpu = emu.call("GetSpeed")?;
+        Ok(u16::from_be_bytes([cpu.b, cpu.c]))
+    }
+
+    /// Check a move or a switch without a turn. An invalid choice gives the cause.
+    /// The check uses a copy of the emulator and does not use the next random values.
+    pub fn check_action(&self, side: Side, action: impl Into<Action>) -> Result<()> {
+        ensure!(
+            !self.failed && self.state.outcome == crate::Outcome::InProgress,
+            "action check requires an active battle"
+        );
+        let mut emu = self.emu.fork()?;
+        turn::validate(&mut emu, &self.state, side, action.into())?;
+        Ok(())
+    }
+
     /// Read the party record for an active member or a member on the bench.
     /// The first slot is 1.
     pub fn party(&self, side: Side, slot: u8) -> Result<Member> {
@@ -193,10 +218,17 @@ impl Battle {
         Ok(u32::from_be_bytes([0, hi, mid, lo]))
     }
 
-    /// Supply the next return bytes for `BattleRandom` for one turn.
+    /// Supply the next return bytes for `BattleRandom` for one turn or the battle exit.
     /// The game supplies subsequent values. Unused bytes cause an error.
     pub fn rolls(&mut self, bytes: impl IntoIterator<Item = u8>) -> &mut Self {
         self.choices.rolls.extend(bytes);
+        self
+    }
+
+    /// Set the next result of `BattleRandomRange` for this limit. The upper limit is exclusive.
+    /// The game can make other random choices first. This value has priority over `rolls`.
+    pub fn roll_in(&mut self, limit: u8, value: u8) -> &mut Self {
+        self.choices.ranges.push_back((limit, value));
         self
     }
 
@@ -243,7 +275,7 @@ impl Battle {
         }
     }
 
-    /// Complete the victory sequence and the evolution checks after a win.
+    /// Complete the victory sequence, evolution checks, and post-battle abilities after a win.
     /// Use `party` to examine the result. The last turn keeps its original snapshots.
     pub fn finish(&mut self) -> Result<()> {
         ensure!(!self.failed, "cannot continue a failed battle");
@@ -255,7 +287,12 @@ impl Battle {
         self.trace.log.push_str("Finish: trainer victory\n");
         self.trace.start_messages("Finish");
         self.trace.checkpoint(&self.emu, "victory.png");
-        let result = turn::finish(&mut self.emu, self.frame_budget, &mut self.trace);
+        let result = turn::finish(
+            &mut self.emu,
+            &mut self.choices,
+            self.frame_budget,
+            &mut self.trace,
+        );
         if let Err(err) = result {
             self.failed = true;
             let note = artifacts::capture(&self.emu, &self.root, &self.trace, &format!("{err:#}"));

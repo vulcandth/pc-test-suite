@@ -195,6 +195,23 @@ fn print(emu: &mut Emulator, deadline: u64, trace: &mut Trace) -> Result<()> {
     }
 }
 
+fn ability(emu: &Emulator, trace: &mut Trace) -> Result<()> {
+    // During a change of ability, the game first erases the old name.
+    // VWF_INVERT identifies the pass that draws the new text.
+    if emu.byte("wAbilityFlags")? & 2 == 0 {
+        return Ok(());
+    }
+    let label = |bytes: &[u8]| {
+        let end = bytes.iter().position(|&c| c == 0x53).unwrap_or(bytes.len());
+        decode(&bytes[..end])
+    };
+    let owner = label(&emu.read::<12>("wAbilityPkmn")?);
+    let name = label(&emu.read::<20>("wAbilityName")?);
+    let frame = emu.gb.frame(FrameSource::Lcd).number();
+    trace.message(frame, format!("{owner} {name}"));
+    Ok(())
+}
+
 pub(crate) fn until(
     emu: &mut Emulator,
     points: &[Breakpoint],
@@ -202,14 +219,19 @@ pub(crate) fn until(
     trace: &mut Trace,
 ) -> Result<Breakpoint> {
     let start = emu.breakpoint("PrintTextboxText")?;
+    let banner = emu.breakpoint("_AbilityVWF")?;
     let mut watched = points.to_vec();
-    watched.push(start);
+    watched.extend([start, banner]);
     loop {
         let hit = emu.until_with_frames(&watched, deadline, |emu| trace.displayed(emu))?;
-        if hit != start {
+        if hit == banner {
+            ability(emu, trace)?;
+            emu.gb.step();
+        } else if hit == start {
+            print(emu, deadline, trace).context("reading the speech box")?;
+        } else {
             return Ok(hit);
         }
-        print(emu, deadline, trace).context("reading the speech box")?;
     }
 }
 

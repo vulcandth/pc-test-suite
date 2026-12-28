@@ -92,21 +92,24 @@ For platform information, refer to the [game installation instructions](https://
 | --- | --- |
 | `cargo test --locked` | Check the test software without game files. |
 | `cargo battle` | Do the tests that use the game files. |
+| `cargo coverage` | Compare the test index and the game constants. |
+| `cargo battle abilities::chlorophyll::` | Select all the Chlorophyll tests. |
 | `cargo battle growl` | Select tests with `growl` in the name. |
 | `cargo battle messages::` | Check the text in the battle and evolution messages. |
 | `cargo battle evolution::` | Check evolution during and after a battle. |
-| `cargo regressions` | Check the known defect in item consumption. |
+| `cargo regressions` | Check all [separate regression tests](docs/regressions.md). |
 | `cargo battle -- --list` | Show the names of the battle tests. |
 | `cargo test --locked --features rom` | Do both sets of tests. |
 
-The reference game has [a defect in item consumption](docs/mechanics.md#known-difference-in-the-reference-game).
-The usual test command skips the tests for this defect.
+The [ability index](docs/abilities.md) gives the test file and the number of tests for each ability.
+The usual command lists the separate tests as ignored.
+The first GitHub job runs these tests separately and reports the differences.
 The second GitHub job checks all evolution tests against [the proposed correction](https://github.com/Rangi42/polishedcrystal/pull/1785).
 
 ## Write a battle test
 
 1. Select a file in [tests/battles](tests/battles).
-2. If you make a new file, add its module to [main.rs](tests/battles/main.rs).
+2. If you make a new file, add its module to the parent module.
 3. Add one Rust test for one result.
 4. Give each side a team.
 5. Write one `turn` call for each turn.
@@ -173,11 +176,13 @@ An emulator error during battle setup or a turn also starts this procedure.
 The test software saves only the images that are available.
 It uses a temporary copy of the emulator for `settled.png`.
 The copy runs the game delay routine to complete the display update.
+If the game stops at `Crash`, the copy waits for the error screen.
 This procedure does not change the battle under test.
 If the copy cannot complete the update, `trace.txt` gives the cause.
 
 Use `PC_ARTIFACTS` to change the directory.
 To save an image in a test, use `b.screenshot("target/checkpoint.png")?;`.
+For the delayed image, use `b.emulator().settled_screenshot("target/display.png")?;`.
 
 [GitHub Actions](.github/workflows/test.yml) keeps the failure files for seven days.
 The repository does not contain game files, symbol files, save files, or test images.

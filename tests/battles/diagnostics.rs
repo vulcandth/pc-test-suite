@@ -90,6 +90,25 @@ fn failed_assertion_captures_a_rendered_lcd_frame() -> Result<()> {
 }
 
 #[test]
+fn crash_image_shows_the_error_screen_without_a_change_to_the_cpu() -> Result<()> {
+    let dir = scratch();
+    fs::create_dir_all(&dir)?;
+    let b = Battle::new(mon(EEVEE, [SPLASH]), mon(SNORLAX, [SPLASH]))?;
+    let mut e = b.emulator().fork()?;
+    let crash = e.call("CrashRst38").unwrap_err();
+    assert!(crash.to_string().contains("game crash (code 1)"));
+    let stopped = e.location();
+    let before = dir.join("before.png");
+    let after = dir.join("after.png");
+    e.screenshot(&before)?;
+    e.settled_screenshot(&after)?;
+    assert_eq!(e.location(), stopped);
+    check_image(&after)?;
+    assert_ne!(fs::read(before)?, fs::read(after)?);
+    Ok(())
+}
+
+#[test]
 fn failed_message_assertion_exports_the_whole_battle() -> Result<()> {
     let dir = failed_probe("missing message", |root| {
         let mut b = Battle::builder(mon(EEVEE, [GROWL, TACKLE]), mon(MAGIKARP, [SPLASH]))
@@ -137,6 +156,26 @@ fn failure_after_victory_keeps_the_evolution_image() -> Result<()> {
     assert!(log.contains("Player slot 1: party"));
     let text = fs::read_to_string(dir.join("messages.txt"))?;
     assert!(text.contains("Finish\n"));
+    Ok(())
+}
+
+#[test]
+fn a_roll_at_the_upper_limit_fails() -> Result<()> {
+    let mut b = Battle::builder(mon(EEVEE, [TACKLE]), mon(SNORLAX, [SPLASH]))
+        .artifacts(scratch())
+        .start()?;
+    let err = b.roll_in(16, 16).turn(TACKLE, SPLASH).unwrap_err();
+    assert!(format!("{err:#}").contains("outside 0..16"));
+    Ok(())
+}
+
+#[test]
+fn an_unused_range_fails_the_turn() -> Result<()> {
+    let mut b = Battle::builder(mon(EEVEE, [SPLASH]), mon(SNORLAX, [SPLASH]))
+        .artifacts(scratch())
+        .start()?;
+    let err = b.roll_in(16, 0).turn(SPLASH, SPLASH).unwrap_err();
+    assert!(format!("{err:#}").contains("unused BattleRandomRange"));
     Ok(())
 }
 

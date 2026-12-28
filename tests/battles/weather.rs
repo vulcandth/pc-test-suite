@@ -78,31 +78,6 @@ fn ice_type_ignores_hail() -> Result<()> {
 }
 
 #[test]
-fn swift_swim_changes_speed_order() -> Result<()> {
-    let mut b = Battle::new(
-        mon(MAGIKARP, [RAIN_DANCE, SPLASH]).ability(ability::SWIFT_SWIM),
-        mon(JOLTEON, [SPLASH]),
-    )?;
-    b.turn(RAIN_DANCE, SPLASH)?;
-    let t = b.turn(SPLASH, SPLASH)?;
-    assert_eq!(t.first, Player);
-    Ok(())
-}
-
-#[test]
-fn rain_dish_restores_one_sixteenth() -> Result<()> {
-    let mut b = Battle::new(
-        mon(SQUIRTLE, [RAIN_DANCE])
-            .ability(ability::RAIN_DISH)
-            .hp(40),
-        mon(EEVEE, [SPLASH]),
-    )?;
-    b.turn(RAIN_DANCE, SPLASH)?;
-    assert_eq!(b.player().hp, 40 + b.player().max_hp / 16);
-    Ok(())
-}
-
-#[test]
 fn weather_stays_clear_without_rain_dance() -> Result<()> {
     let mut b = Battle::new(mon(SQUIRTLE, [RAIN_DANCE, SPLASH]), mon(EEVEE, [SPLASH]))?;
     b.turn(SPLASH, SPLASH)?;
@@ -199,30 +174,5 @@ fn steel_type_ignores_sandstorm() -> Result<()> {
     let mut b = Battle::new(mon(ONIX, [SANDSTORM]), mon(SKARMORY, [SPLASH]))?;
     b.turn(SANDSTORM, SPLASH)?;
     assert_eq!(b.opponent().hp, b.opponent().max_hp);
-    Ok(())
-}
-
-#[test]
-fn swift_swim_does_not_change_speed_without_rain() -> Result<()> {
-    let mut b = Battle::new(
-        mon(MAGIKARP, [RAIN_DANCE, SPLASH]).ability(ability::SWIFT_SWIM),
-        mon(JOLTEON, [SPLASH]),
-    )?;
-    b.turn(SPLASH, SPLASH)?;
-    let t = b.turn(SPLASH, SPLASH)?;
-    assert_eq!(t.first, Opponent);
-    Ok(())
-}
-
-#[test]
-fn rain_dish_does_not_heal_in_clear_weather() -> Result<()> {
-    let mut b = Battle::new(
-        mon(SQUIRTLE, [RAIN_DANCE, SPLASH])
-            .ability(ability::RAIN_DISH)
-            .hp(40),
-        mon(EEVEE, [SPLASH]),
-    )?;
-    b.turn(SPLASH, SPLASH)?;
-    assert_eq!(b.player().hp, 40);
     Ok(())
 }

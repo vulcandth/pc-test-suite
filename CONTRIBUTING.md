@@ -20,7 +20,14 @@
 For a control, keep the teams and moves the same if possible.
 For example, Koffing with Levitate takes no damage from Earthquake.
 Koffing with Stench takes damage from the same move.
-Refer to the [ability tests](tests/battles/abilities.rs).
+Refer to [Levitate](tests/battles/abilities/levitate.rs).
+
+Use one file for each ability.
+Add its module to [abilities.rs](tests/battles/abilities.rs).
+Use the lower case letters of the constant name for the file name.
+Use `cargo coverage --write` to update the [index](docs/abilities.md).
+Use `cargo coverage` to check the index.
+The check counts test functions. Review the control for each result.
 
 Use a limit test for a number.
 For example, the two Thunder Wave tests use adjacent random values.
@@ -35,7 +42,9 @@ One value causes a hit. The other value causes a miss.
 5. If the game documentation has no rule, check an independent reference for the applicable generation.
 6. Examine the related game routine.
 7. If the game has a defect, keep the correct expected result in the test.
-8. Record the game revision, the test command, and the difference.
+8. Record the game revision and the test command in [the regression list](docs/regressions.md).
+9. Give the observed result and the expected result.
+10. For a known difference, use `#[ignore = "reason"]` and run `cargo regressions`.
 
 A memory address or a flag can show what the game did.
 The expected result must come from a rule or from an independent control.

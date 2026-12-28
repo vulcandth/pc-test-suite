@@ -26,6 +26,11 @@ The test software reads the actual text after the game inserts the names and num
 | [Two-turn moves](../tests/battles/locked_moves.rs) | Dig prevents a hit from Tackle. Earthquake can hit the same target underground. | [Dig](https://pokemondb.net/move/dig), [Earthquake](https://pokemondb.net/move/earthquake), [Fly](https://pokemondb.net/move/fly) |
 | [Charge and recharge](../tests/battles/locked_moves.rs) | Solar Beam needs no charge in sunlight. Hyper Beam needs a recharge after a hit. | [Solar Beam](https://pokemondb.net/move/solar-beam), [Hyper Beam](https://pokemondb.net/move/hyper-beam) |
 | [Stat stages](../tests/battles/stats.rs) | Growth increases Attack and Special Attack by one stage each. In sunlight, the increase is two stages. | [Growth](https://pokemondb.net/move/growth), [Calm Mind](https://pokemondb.net/move/calm-mind), [Agility](https://pokemondb.net/move/agility), [Haze](https://pokemondb.net/move/haze) |
+| [Move limits](../tests/battles/restrictions.rs) | Disable blocks a move. Encore makes the member repeat a move. | [Disable](https://pokemondb.net/move/disable), [Encore](https://pokemondb.net/move/encore), [Mental Herb](https://bulbapedia.bulbagarden.net/wiki/Mental_Herb) |
+| [Replacement](../tests/battles/pivots.rs) | Volt Switch needs a hit. Baton Pass transfers a stat change to the replacement. | [Volt Switch](https://pokemondb.net/move/volt-switch), [U-turn](https://pokemondb.net/move/u-turn), [Baton Pass](https://pokemondb.net/move/baton-pass) |
+| [Substitute](../tests/battles/substitute.rs) | A substitute can take damage in place of the member. | [Substitute](https://bulbapedia.bulbagarden.net/wiki/Substitute_(move)) |
+| [Leech Seed](../tests/battles/leech_seed.rs) | The effect stays when the user leaves. Rapid Spin removes it. | [Leech Seed](https://pokemondb.net/move/leech-seed), [Rapid Spin](https://pokemondb.net/move/rapid-spin) |
+| [Freeze](../tests/battles/freeze.rs) | Scald can remove freeze. A different Water move does not have this effect. | [Freeze](https://bulbapedia.bulbagarden.net/wiki/Freeze_(status_condition)), [Scald](https://pokemondb.net/move/scald) |
 
 ## Types, status, and abilities
 
@@ -45,6 +50,24 @@ The [immunity tests](../tests/battles/immunities.rs) also check damage and statu
 | [Ability limits](../tests/battles/abilities.rs) | Mold Breaker permits a Ground move to hit a target with Levitate. | [Levitate](https://pokemondb.net/ability/levitate), [Mold Breaker](https://pokemondb.net/ability/mold-breaker) |
 | [Status prevention](../tests/battles/abilities.rs) | Vital Spirit prevents sleep. Own Tempo prevents confusion. | [Vital Spirit](https://pokemondb.net/ability/vital-spirit), [Own Tempo](https://pokemondb.net/ability/own-tempo) |
 | [Stat changes](../tests/battles/abilities.rs) | Clear Body prevents a decrease from Intimidate. Contrary changes a decrease to an increase. | [Clear Body](https://pokemondb.net/ability/clear-body), [Contrary](https://pokemondb.net/ability/contrary) |
+
+### Ability controls
+
+The [ability index](abilities.md) links to the tests for each ability.
+Use [PolishedDex](https://www.polisheddex.app/abilities) to check game changes and the abilities for a species.
+Use the [standard ability list](https://pokemondb.net/ability) to compare the rules.
+Refer to the [separate tests](regressions.md) for the differences.
+
+| Ability | Rule and control | Reference |
+| --- | --- | --- |
+| Chlorophyll | Sun doubles Speed. The time of day alone does not change Speed. | [Chlorophyll](https://pokemondb.net/ability/chlorophyll) |
+| Cursed Body | Count the turn that causes the effect as the first turn. | [Cursed Body](https://bulbapedia.bulbagarden.net/wiki/Cursed_Body_(Ability)) |
+| Honey Gather | The level changes the probability of a new item after victory. | [Honey Gather](https://bulbapedia.bulbagarden.net/wiki/Honey_Gather_(Ability)) |
+| Berserk | A hit must decrease HP from above half to half or less. | [Berserk](https://www.polisheddex.app/abilities/berserk) |
+| Technician | A move with power 60 gets the increase. A move with power 80 does not. | [Technician](https://pokemondb.net/ability/technician) |
+| Fluffy | Contact decreases damage. Fire increases damage. A Fire move with contact has both effects. | [Fluffy](https://pokemondb.net/ability/fluffy) |
+| Infiltrator | The attack can hit a member behind a substitute. | [Infiltrator](https://pokemondb.net/ability/infiltrator) |
+| Sniper | The damage increase applies only to critical hits. | [Sniper](https://www.polisheddex.app/abilities/sniper) |
 
 ## Items and field conditions
 
@@ -80,7 +103,7 @@ If evolution occurs after battle, the party record has no item.
 The expected result stays the same for both options.
 The tests for this defect have an explicit `ignore` attribute.
 The usual `cargo battle` command lists them as ignored.
-The command `cargo regressions` starts these tests separately. Failures are expected on the reference game.
+Use `cargo regressions evolution::` for these tests. Failures are expected on the reference game.
 
 ### Check the proposed correction
 

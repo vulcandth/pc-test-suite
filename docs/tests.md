@@ -26,7 +26,7 @@ For example, `item::LEFTOVERS` specifies the held item Leftovers.
 | Held item | No item | `.item(item::LEFTOVERS)` |
 | Ability | First ability of the species | `.ability(ability::MAGIC_GUARD)` |
 | Nature | Hardy | `.nature(nature::ADAMANT)` |
-| Form | 1 | `.form(2)` |
+| Form | `form::PLAIN` | `.form(form::ALOLAN)` |
 | Sex flag | Male | `.female(true)` |
 | Happiness | 70 | `.happiness(160)` |
 | Determinant values (DVs) | 15 for each stat | `.dvs([15, 0, 15, 15, 15, 15])` |
@@ -35,6 +35,29 @@ For example, `item::LEFTOVERS` specifies the held item Leftovers.
 The order for DVs and EVs is HP, Attack, Defense, Speed, Special Attack, and Special Defense.
 The limit is 252 EVs for one stat and 510 EVs for the member.
 The ability must be available for the species and form.
+
+## Ability tests
+
+Use [one module for each ability](abilities.md).
+Keep a common team in a local function.
+Give each result and each control a separate test.
+Use the result as the function name.
+Rust adds the module names to the test name.
+
+For example, `cargo battle abilities::chlorophyll::` selects all the tests for Chlorophyll.
+The [module](../tests/battles/abilities/chlorophyll.rs) checks clear weather and sun at four times of day.
+The other tests check rain, a different ability, the action order, and the end of the sun.
+
+Use `Battle::builder(player, opponent).time_of_day(TimeOfDay::Night).start()?` for a battle at night.
+Use `b.effective_speed(Player)?` to get the Speed after all changes.
+The game calculates this value in a copy of the emulator.
+The value `b.player().speed` gives the member stat.
+
+For a damage comparison, refer to [Huge Power](../tests/battles/abilities/huge_power.rs).
+The [helper](../tests/battles/support.rs) changes one ability between two battles.
+Both attacks use the same damage and critical hit values.
+The helper rejects a miss or a knockout.
+It compares the HP loss before the effects at the end of the turn.
 
 ## Turn sequence
 
@@ -48,6 +71,10 @@ The game calculates the speed, priority, damage, PP, and effects at the end of t
 | Continue a two-turn move or a recharge. | `b.turn(Continue, SPLASH)?;` |
 | Use Struggle when all moves are unavailable. | `b.turn(STRUGGLE, SPLASH)?;` |
 | Select the replacement for a fainted member. | `b.send_in(Player, 3).turn(SPLASH, QUICK_ATTACK)?;` |
+
+Use `b.check_action(Player, switch(2))?` to check a selection without a new turn.
+For a prohibited move, use `b.check_action(Player, TACKLE).unwrap_err()`.
+Check the cause in the error text.
 
 For a replacement, the default is the first available member on the bench.
 For a forced random switch, the game selects the member.
@@ -128,6 +155,8 @@ fn seadra_uses_the_dragon_scale_after_victory() -> Result<()> {
 
 The time options are `Morning`, `Day`, `Evening`, and `Night`.
 The default is `TimeOfDay::Morning`.
+The `finish` call also starts the abilities that operate after a victory.
+Refer to the [Honey Gather tests](../tests/battles/abilities/honey_gather.rs).
 The `finish` call does not change the snapshots of the last turn.
 Use `b.experience(Player, 1)?` to get the XP of a party member.
 
@@ -174,8 +203,11 @@ The frame numbers show when the game prepared each page.
 The display can show the page one or more frames later.
 The images and the messages can have different numbers.
 
-The text checks apply to the standard message box.
-They exclude menus, HP bars, and ability graphics.
+The text checks include the standard message box and the ability names.
+For example, use `b.messages().assert_has("Gyarados's Intimidate");` after entry.
+The tests read the two names when the game prepares the ability display.
+The display does not include a prefix for the opponent.
+The text checks exclude menus and HP bars.
 Refer to the [battle messages](../tests/battles/messages.rs) and the [evolution messages](../tests/battles/evolution/messages.rs) for examples.
 
 ## Random values
@@ -185,16 +217,32 @@ Use `Battle::builder(player, opponent).seed(42).start()?` to change the seed.
 The game also reads the hardware divider.
 For a repeat test, use the same game build, options, and actions.
 
-The `rolls` method supplies return bytes to `BattleRandom` for one turn.
+The `rolls` method gives bytes to `BattleRandom` for one turn or for `finish`.
 The game can reject a value and request another value.
 After the last byte, the game supplies the next random values.
-If a byte remains at the end of the turn, the test fails.
+If a byte remains at the end of the operation, the test fails.
 
 ```rust
 let mut b = Battle::new(mon(PIKACHU, [THUNDER_WAVE]), mon(EEVEE, [SPLASH]))?;
 b.rolls([90]).turn(THUNDER_WAVE, SPLASH)?;
 assert_eq!(b.opponent().status, Status::Healthy);
 ```
+
+Use `roll_in(limit, value)` to select a value for the next `BattleRandomRange` call with that limit.
+The range starts at 0 and excludes the limit.
+For example, `roll_in(100, 90)` selects 90 in the range from 0 to 99.
+A value outside the range or an unused value causes an error.
+
+```rust
+let mut b = Battle::new(mon(EEVEE, [TACKLE]), mon(SNORLAX, [SPLASH]))?;
+b.roll_in(24, 23).roll_in(16, 15).turn(TACKLE, SPLASH)?;
+b.messages().assert_absent("A critical hit!");
+```
+
+For equal limits, the game uses the values in the specified order.
+A value for the specified limit has priority over a byte from `rolls`.
+One limit can apply to different checks in a turn.
+For example, accuracy and a secondary effect can both use 100.
 
 Refer to the [random value tests](../tests/battles/rng.rs) for the adjacent hit and miss values.
 

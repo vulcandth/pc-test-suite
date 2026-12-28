@@ -60,13 +60,17 @@ jobs:
         if: matrix.target == 'baseline'
         run: cargo battle
 
+      - name: Report the separate regression tests
+        if: matrix.target == 'baseline'
+        run: bash scripts/report-regressions.sh
+
       - name: Check evolution and item consumption on PR 1785
         if: matrix.target == 'evolution-pr-1785'
         run: |
           cargo battle evolution:: -- --include-ignored
 
       - name: Save failure screenshots and traces
-        if: failure()
+        if: failure() || matrix.target == 'baseline'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: battle-failures-${{ matrix.target }}
