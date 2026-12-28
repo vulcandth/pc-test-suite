@@ -32,7 +32,8 @@ fn main() -> Result<()> {
         } else {
             BTreeMap::new()
         };
-        for (id, symbol) in constants(&input, end).with_context(|| file.display().to_string())? {
+        let ids = constants(&input, end).with_context(|| file.display().to_string())?;
+        for &(id, symbol) in &ids {
             if let Some(standard) = aliases.remove(symbol) {
                 writeln!(output, "    {standard} = {id} => {symbol},")?;
             } else {
@@ -41,6 +42,18 @@ fn main() -> Result<()> {
         }
         ensure!(aliases.is_empty(), "unknown move slots: {aliases:?}");
         writeln!(output, ");")?;
+        if source == "item" {
+            let attributes = Path::new(&path).join("data/items/attributes.asm");
+            let data = fs::read_to_string(&attributes)
+                .with_context(|| attributes.display().to_string())?;
+            writeln!(output, "\nimpl Item {{")?;
+            writeln!(output, "    /// Items with a held effect and Exp. Share.")?;
+            writeln!(output, "    pub const HELD_ITEMS: &'static [Self] = &[")?;
+            for held in held_items(&data, &ids)? {
+                writeln!(output, "        Self::{held},")?;
+            }
+            writeln!(output, "    ];\n}}")?;
+        }
     }
 
     let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/ids.rs");
@@ -53,6 +66,54 @@ fn main() -> Result<()> {
         fs::write(file, output)?;
     }
     Ok(())
+}
+
+// Exp. Share uses its item number directly. Other entries have a held effect.
+fn held_items<'a>(data: &str, ids: &[(u16, &'a str)]) -> Result<Vec<&'a str>> {
+    let (_, table) = data
+        .split_once("ItemAttributes:")
+        .context("missing item table")?;
+    let (table, _) = table
+        .split_once("assert_table_length NUM_ITEMS")
+        .context("incomplete item table")?;
+    let mut names = Vec::new();
+    let mut slot = 0;
+    for line in table.lines() {
+        let line = line.split(';').next().unwrap().trim();
+        if line.is_empty() || line.starts_with("table_width ") {
+            continue;
+        }
+        let fields = line
+            .strip_prefix("item_attribute")
+            .with_context(|| format!("unknown item row: {line}"))?
+            .split(',')
+            .map(str::trim)
+            .collect::<Vec<_>>();
+        ensure!(fields.len() == 6, "invalid item row: {line}");
+        slot += 1;
+        let &(id, name) = ids.get(slot).context("extra item row")?;
+        ensure!(usize::from(id) == slot, "missing item ID {slot}");
+        let effect = fields[1];
+        ensure!(
+            effect == "0" || effect.starts_with("HELD_"),
+            "unknown held effect: {effect}"
+        );
+        if effect != "0" || name == "EXP_SHARE" {
+            names.push(name);
+        }
+    }
+    ensure!(slot + 1 == ids.len(), "item table and ID count differ");
+    Ok(names)
+}
+
+#[test]
+fn held_items_use_the_effect_column_and_exp_share() {
+    let data = "ItemAttributes:\n table_width 7\n item_attribute 0, 0, 0, A, B, C\n item_attribute 2, HELD_TEST, 0, A, B, C ; item\n item_attribute 0, 0, 0, A, B, C\n assert_table_length NUM_ITEMS";
+    let ids = [(0, "NO_ITEM"), (1, "A"), (2, "B"), (3, "EXP_SHARE")];
+    assert_eq!(held_items(data, &ids).unwrap(), ["B", "EXP_SHARE"]);
+    assert!(held_items(data, &ids[..3]).is_err());
+    assert!(held_items(&data.replace("HELD_TEST", "UNKNOWN"), &ids).is_err());
+    assert!(held_items(&data.replace("item_attribute", "unexpected"), &ids).is_err());
 }
 
 // The standard build can use a new move in a slot from the Faithful build.

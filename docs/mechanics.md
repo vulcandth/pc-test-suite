@@ -122,14 +122,39 @@ Refer to the [separate tests](regressions.md) for the differences.
 
 ## Items and field conditions
 
+The [held item index](items.md) includes 136 items with an effect code in the [item table](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/data/items/attributes.asm).
+The experience routine also uses the item ID for Exp. Share.
+The [evolution tests](#evolution-items) include items that have no effect code in that table.
+
+Use the [Polished Crystal item list](https://www.polisheddex.app/items) for the game descriptions.
+The [speed tests](regressions.md#speed-with-effort-value-items) show a difference between the descriptions and the game.
+The Cleanse Tag tests call the encounter routine with a specified rate.
+The Smoke Ball tests use the Run command in a wild battle.
+
 | Tests | Rule and control | Reference |
 | --- | --- | --- |
-| [Berries](../tests/battles/items.rs) | Oran Berry restores 10 HP. Leppa Berry restores 10 PP at zero PP. Sitrus Berry restores 1/4 of maximum HP. | [Oran Berry](https://pokemondb.net/item/oran-berry), [Leppa Berry](https://pokemondb.net/item/leppa-berry), [game features](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/FEATURES.md#battle-mechanics) |
-| [Item limits](../tests/battles/items.rs) | Focus Sash needs full HP. Air Balloon loses its effect after a direct hit. | [Focus Sash](https://pokemondb.net/item/focus-sash), [Air Balloon](https://pokemondb.net/item/air-balloon) |
-| [Recovery](../tests/battles/items.rs) | Black Sludge restores HP for a Poison type. Other types can lose HP. | [Black Sludge](https://bulbapedia.bulbagarden.net/wiki/Black_Sludge), [Leftovers](https://bulbapedia.bulbagarden.net/wiki/Leftovers) |
+| [Magnet](../tests/battles/items/magnet.rs) and the other type items | The item adds 20% to the power of a move of the applicable type. Other types get no increase. | [Type items](https://bulbapedia.bulbagarden.net/wiki/Type-enhancing_item) |
+| [Assault Vest](../tests/battles/items/assault_vest.rs) | The vest decreases special damage. It prevents the selection of a status move. | [Assault Vest](https://pokemondb.net/item/assault-vest) |
+| [Power Anklet](../tests/battles/items/power_anklet.rs) and [Macho Brace](../tests/battles/items/macho_brace.rs) | Magikarp gives one Speed effort value. The anklet adds eight. The brace doubles the base value. Both items must decrease Speed by half. | [Magikarp](https://www.polisheddex.app/pokemon/magikarp), [Power items](https://bulbapedia.bulbagarden.net/wiki/Power_item), [Macho Brace](https://bulbapedia.bulbagarden.net/wiki/Macho_Brace) |
+| [Exp. Share](../tests/battles/items/exp_share.rs) and [Lucky Egg](../tests/battles/items/lucky_egg.rs) | Exp. Share gives experience to an inactive holder. Lucky Egg increases the experience of the active holder. | [Exp. Share](https://pokemondb.net/item/exp-share), [Lucky Egg](https://pokemondb.net/item/lucky-egg) |
+| [Amulet Coin](../tests/battles/items/amulet_coin.rs) | An active holder doubles the prize after a trainer battle. An inactive holder gives no increase. | [Amulet Coin](https://pokemondb.net/item/amulet-coin) |
+| [Soothe Bell](../tests/battles/items/soothe_bell.rs) | The bell increases the friendship gain at a new level. The maximum value stays at 255. | [Soothe Bell](https://pokemondb.net/item/soothe-bell) |
+| [Smoke Ball](../tests/battles/items/smoke_ball.rs) and [Run](../tests/battles/wild.rs) | A slow holder can escape on a roll that prevents escape without the item. | [Smoke Ball](https://pokemondb.net/item/smoke-ball), [Escape](https://bulbapedia.bulbagarden.net/wiki/Escape) |
+| [Flower Mail](../tests/battles/items/flower_mail.rs) and the other Mail items | Thief and Trick cannot transfer Mail. Both can transfer a Metal Coat. | [Mail](https://bulbapedia.bulbagarden.net/wiki/Mail) |
+| [Pomeg Berry](../tests/battles/items/pomeg_berry.rs) and the other effort value Berries | Bug Bite leaves the Berry in place. Knock Off removes it. | [Game item table](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/data/items/attributes.asm) |
+| [Oran](../tests/battles/items/oran_berry.rs), [Leppa](../tests/battles/items/leppa_berry.rs), and [Sitrus](../tests/battles/items/sitrus_berry.rs) Berries | Oran Berry restores 10 HP. Leppa Berry restores 10 PP at zero PP. Sitrus Berry restores 1/4 of maximum HP. | [Oran Berry](https://pokemondb.net/item/oran-berry), [Leppa Berry](https://pokemondb.net/item/leppa-berry), [game features](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/FEATURES.md#battle-mechanics) |
+| [Focus Sash](../tests/battles/items/focus_sash.rs) and [Air Balloon](../tests/battles/items/air_balloon.rs) | Focus Sash needs full HP. Air Balloon loses its effect after a direct hit. | [Focus Sash](https://pokemondb.net/item/focus-sash), [Air Balloon](https://pokemondb.net/item/air-balloon) |
+| [Black Sludge](../tests/battles/items/black_sludge.rs) and [Leftovers](../tests/battles/items/leftovers.rs) | Black Sludge restores HP for a Poison type. Other types can lose HP. | [Black Sludge](https://bulbapedia.bulbagarden.net/wiki/Black_Sludge), [Leftovers](https://bulbapedia.bulbagarden.net/wiki/Leftovers) |
 | [Spikes](../tests/battles/moves/spikes.rs), [Toxic Spikes](../tests/battles/moves/toxic_spikes.rs) | A change of member activates Spikes for a target on the ground. The number of layers changes the effect. | [Spikes](https://pokemondb.net/move/spikes), [Toxic Spikes](https://pokemondb.net/move/toxic-spikes), [Rapid Spin](https://pokemondb.net/move/rapid-spin) |
 | [Reflect](../tests/battles/moves/reflect.rs), [Light Screen](../tests/battles/moves/light_screen.rs) | Reflect and Light Screen last five turns. Light Clay increases the duration to eight turns. | [Reflect](https://pokemondb.net/move/reflect), [Light Screen](https://pokemondb.net/move/light-screen) |
 | [Rain Dance](../tests/battles/moves/rain_dance.rs), [Sunny Day](../tests/battles/moves/sunny_day.rs) | Weather moves have a five-turn limit. The correct rock extends the effect. Some types prevent weather damage. | [Rain Dance](https://pokemondb.net/move/rain-dance), [Sunny Day](https://pokemondb.net/move/sunny-day), [Hail](https://pokemondb.net/move/hail), [Sandstorm](https://pokemondb.net/move/sandstorm) |
+
+### Mail and Knock Off
+
+In [generations III through V](https://bulbapedia.bulbagarden.net/wiki/Mail), Knock Off can remove Mail.
+The [item loss routine](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L1413-L1432) in Polished Crystal gives Mail special protection.
+The tests use this game rule for Knock Off.
+The control checks that Knock Off removes a Metal Coat.
 
 ## Evolution items
 

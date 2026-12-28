@@ -26,6 +26,7 @@ pub mod form {
     pub const HISUIAN: u8 = 4;
     pub const PALDEAN: u8 = 5;
     pub const BLOODMOON: u8 = 2;
+    pub const ARMORED: u8 = 2;
 }
 
 pub use emulator::Emulator;
@@ -39,7 +40,7 @@ pub use turn::{Action, Turn, switch};
 pub mod prelude {
     pub use crate::{
         Ability, Action,
-        Action::Continue,
+        Action::{Continue, Run},
         Battle, Evolution, Messages, Mon, Move, Outcome, Result, Side,
         Side::{Opponent, Player},
         Stat,

@@ -1,6 +1,6 @@
 # Separate regression tests
 
-**43 checks failed on [reference game 8d20fd09](https://github.com/Rangi42/polishedcrystal/commit/8d20fd096ae09a194410e4d2201492b62acdd194).**
+**57 checks failed on [reference game 8d20fd09](https://github.com/Rangi42/polishedcrystal/commit/8d20fd096ae09a194410e4d2201492b62acdd194).**
 Each row in a failure table shows one failed check.
 The **Expected** column gives the rule that the test checks.
 The **Actual** column gives the result from the reference game.
@@ -19,6 +19,7 @@ Results from other builds have a separate label.
 | [Skill Swap](#skill-swap) | 2 | Both abilities change after the target uses Protect. |
 | [Sleep Talk](#sleep-talk) | 2 | An empty move slot changes the move that Sleep Talk uses. |
 | [Return](#return) | 1 | At zero friendship, Return causes only 1 HP of damage. The game rule needs confirmation. |
+| [Speed with effort value items](#speed-with-effort-value-items) | 14 | All seven items leave Speed unchanged. The holder acts too early. |
 | [Leech Seed](#leech-seed) | 2 | The recipient gets less HP than the target loses. The game rule needs confirmation. |
 | [Held items after evolution](#held-items-after-evolution) | 24 | The active record or the backup keeps the item. Some items return after victory. |
 
@@ -190,6 +191,41 @@ The intended minimum for Polished Crystal needs confirmation.
 | Two friendship points | The damage is in the range of 3 to 4 HP. |
 | 159 friendship points | The move has 101 power. |
 | 160 or 255 friendship points | The move has 102 power. |
+
+## Speed with effort value items
+
+The [item descriptions](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/data/items/descriptions.asm#L1208-L1241) specify a Speed reduction.
+The [Power item rule](https://bulbapedia.bulbagarden.net/wiki/Power_item#Effect) and the [Macho Brace rule](https://bulbapedia.bulbagarden.net/wiki/Macho_Brace#Effect) specify half Speed.
+Mew has 120 Speed. Eevee has 75 Speed.
+Both use Splash.
+The [tests](../tests/battles/support/items.rs) check the effective Speed and the action order in separate battles.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| [Macho Brace](../tests/battles/items/macho_brace.rs) speed | 60 | 120 | [8d20fd09][game-8d20fd09] <!-- test items::macho_brace::halves_the_holders_speed --> |
+| [Macho Brace](../tests/battles/items/macho_brace.rs) action order | Eevee acts first. | Mew acts first. | [8d20fd09][game-8d20fd09] <!-- test items::macho_brace::the_holder_moves_after_eevee --> |
+| [Power Weight](../tests/battles/items/power_weight.rs) speed | 60 | 120 | [8d20fd09][game-8d20fd09] <!-- test items::power_weight::halves_the_holders_speed --> |
+| [Power Weight](../tests/battles/items/power_weight.rs) action order | Eevee acts first. | Mew acts first. | [8d20fd09][game-8d20fd09] <!-- test items::power_weight::the_holder_moves_after_eevee --> |
+| [Power Bracer](../tests/battles/items/power_bracer.rs) speed | 60 | 120 | [8d20fd09][game-8d20fd09] <!-- test items::power_bracer::halves_the_holders_speed --> |
+| [Power Bracer](../tests/battles/items/power_bracer.rs) action order | Eevee acts first. | Mew acts first. | [8d20fd09][game-8d20fd09] <!-- test items::power_bracer::the_holder_moves_after_eevee --> |
+| [Power Belt](../tests/battles/items/power_belt.rs) speed | 60 | 120 | [8d20fd09][game-8d20fd09] <!-- test items::power_belt::halves_the_holders_speed --> |
+| [Power Belt](../tests/battles/items/power_belt.rs) action order | Eevee acts first. | Mew acts first. | [8d20fd09][game-8d20fd09] <!-- test items::power_belt::the_holder_moves_after_eevee --> |
+| [Power Lens](../tests/battles/items/power_lens.rs) speed | 60 | 120 | [8d20fd09][game-8d20fd09] <!-- test items::power_lens::halves_the_holders_speed --> |
+| [Power Lens](../tests/battles/items/power_lens.rs) action order | Eevee acts first. | Mew acts first. | [8d20fd09][game-8d20fd09] <!-- test items::power_lens::the_holder_moves_after_eevee --> |
+| [Power Band](../tests/battles/items/power_band.rs) speed | 60 | 120 | [8d20fd09][game-8d20fd09] <!-- test items::power_band::halves_the_holders_speed --> |
+| [Power Band](../tests/battles/items/power_band.rs) action order | Eevee acts first. | Mew acts first. | [8d20fd09][game-8d20fd09] <!-- test items::power_band::the_holder_moves_after_eevee --> |
+| [Power Anklet](../tests/battles/items/power_anklet.rs) speed | 60 | 120 | [8d20fd09][game-8d20fd09] <!-- test items::power_anklet::halves_the_holders_speed --> |
+| [Power Anklet](../tests/battles/items/power_anklet.rs) action order | Eevee acts first. | Mew acts first. | [8d20fd09][game-8d20fd09] <!-- test items::power_anklet::the_holder_moves_after_eevee --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| Mew with no item | Speed is 120. Mew acts first. |
+| Mew with Iron Ball | Eevee acts first. |
+| Macho Brace after a win against Magikarp | The holder gets 2 Speed effort values. |
+| Each Power item after a win against Magikarp | The holder gets 8 extra effort values for the applicable stat. The maximum is 252. |
+
+The [item checks in `GetSpeed`](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/core.asm#L386-L411) include Iron Ball, Quick Powder, and Choice Scarf.
+There is no check for the seven items in the failure table.
 
 ## Leech Seed
 

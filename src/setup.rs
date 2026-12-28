@@ -6,12 +6,19 @@ use vibe_emu_core::{
     gameboy::{Button, Buttons, Player},
 };
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Encounter {
+    Trainer,
+    Wild,
+}
+
 pub(crate) fn initialize(
     emu: &mut Emulator,
     teams: &[Team; 2],
     seed: u32,
     evolution: Option<Evolution>,
     time: TimeOfDay,
+    encounter: Encounter,
     trace: &mut crate::artifacts::Trace,
 ) -> Result<()> {
     // The game initializes the hardware and the stack before the title sequence.
@@ -33,13 +40,15 @@ pub(crate) fn initialize(
     // The character map uses @ as the terminator for the name PC.
     emu.write("wPlayerName", &[0x8f, 0x82, 0x53])?;
     emu.call("ClearBattleRAM")?;
-    emu.set("wBattleMode", 2)?; // trainer battle
     emu.set("wBattleType", 0)?;
-    emu.set("wOtherTrainerClass", 33)?; // Youngster
-    emu.set("wOtherTrainerID", 1)?;
-    emu.set("wTrainerClass", 33)?;
-    emu.set("wCurOTMon", 0xff)?;
-    emu.call("GetTrainerAttributes")?;
+    if encounter == Encounter::Trainer {
+        emu.set("wBattleMode", 2)?;
+        emu.set("wOtherTrainerClass", 33)?; // Youngster
+        emu.set("wOtherTrainerID", 1)?;
+        emu.set("wTrainerClass", 33)?;
+        emu.set("wCurOTMon", 0xff)?;
+        emu.call("GetTrainerAttributes")?;
+    }
 
     for (team, prefix) in teams.iter().zip(["wParty", "wOTParty"]) {
         emu.set(&format!("{prefix}Count"), team.0.len() as u8)?;
@@ -49,6 +58,12 @@ pub(crate) fn initialize(
                 .with_context(|| format!("setting up {slot} ({:?})", mon.species))?;
         }
     }
+    if encounter == Encounter::Trainer {
+        // The usual trainer loader uses the level of the last opponent for the prize.
+        let last = teams[1].0.last().context("trainer has no party")?;
+        emu.set("wCurPartyLevel", last.level)?;
+        emu.call("ComputeTrainerReward")?;
+    }
     emu.set("wCurPartyMon", 0)?;
     emu.call("LoadStandardFont")?;
     emu.call("LoadBattleFontsHPBar")?;
@@ -57,6 +72,10 @@ pub(crate) fn initialize(
     emu.set("hBGMapMode", 1)?;
     emu.gb
         .set_buttons(Player::One, Buttons::default().with(Button::A, true));
+    if encounter == Encounter::Wild {
+        wild_opponent(emu)?;
+        emu.call("LoadTileMapToTempTileMap")?;
+    }
     emu.write("wRNGState", &seed.to_be_bytes())?;
     emu.begin("DoBattle")?;
     let turn = emu.breakpoint("BattleTurn")?;
@@ -67,6 +86,34 @@ pub(crate) fn initialize(
         hit == turn,
         "game crash before turn 1 at {}",
         emu.location()
+    );
+    Ok(())
+}
+
+/// The game uses the specified party member in place of a random encounter.
+/// InitEnemy sets the mode and loads the active record, stats, and display.
+fn wild_opponent(emu: &mut Emulator) -> Result<()> {
+    use crate::emulator::{FRAME, RETURN};
+    let loader = emu.breakpoint("LoadEnemyWildmon")?;
+    let crash = emu.breakpoint("Crash")?;
+    let deadline = emu.gb.elapsed_dots() + 600 * FRAME;
+    emu.set("wOtherTrainerClass", 0)?;
+    emu.set("wTrainerClass", 0)?;
+    emu.begin("InitEnemy")?;
+    ensure!(
+        emu.until(&[loader, crash, RETURN], deadline)? == loader,
+        "game skipped the wild encounter"
+    );
+    emu.set("wCurOTMon", 0)?;
+    emu.set("wMonType", 1)?;
+    let species = emu.byte("wOTPartyMon1Species")?;
+    emu.set("wTempEnemyMonSpecies", species)?;
+    emu.set("wEnemyMonSpecies", species)?;
+    emu.set("wEnemyMonCatchRate", emu.byte("wBaseCatchRate")?)?;
+    emu.ret(0, 0x80)?;
+    ensure!(
+        emu.until(&[RETURN, crash], deadline)? == RETURN,
+        "game crash during the wild encounter"
     );
     Ok(())
 }

@@ -85,6 +85,40 @@ For a forced attack, use `Continue` on each subsequent turn.
 Use `b.check_action(Player, Continue)?;` to check for a forced attack without a new turn.
 Refer to the [Outrage tests](../tests/battles/moves/outrage.rs).
 
+## Wild battles
+
+Use `Battle::wild(player, opponent)?` for one wild opponent.
+For other options, use `Battle::builder(player, opponent).wild()` before `start()`.
+The test supplies the wild member, its item, and its moves.
+The game loads the member and calculates escape and combat results.
+The test does not select a random encounter on a map.
+
+```rust
+let player = mon(SNORLAX, [SPLASH]).item(item::SMOKE_BALL);
+let mut b = Battle::wild(player, mon(JOLTEON, [TACKLE]))?;
+let t = b.turn(Run, TACKLE)?;
+assert_eq!(t.after.outcome, Outcome::Escaped);
+```
+
+The `Run` action is available to the player in a wild battle.
+A successful attempt ends the battle before the opponent can attack.
+A failed Speed check gives the opponent an action.
+Refer to [the wild battle tests](../tests/battles/wild.rs).
+
+## Held items
+
+Use `mon(EEVEE, [TACKLE]).item(item::LEFTOVERS)` to give a member an item.
+Use `b.player().item` to check the item in the active record.
+Use `b.party(Player, 1)?.item` to check the item in the party record.
+After a victory, use `b.finish()?;` before the final item check.
+The [held item tests](items.md) include effects, item use, and items that stay with the holder.
+
+For a damage comparison, use [the same two teams](../tests/battles/items/assault_vest.rs).
+Change only the item.
+If the item prevents a move, select a valid action for both battles.
+For example, use `DRAGON_RAGE` for a target with Assault Vest.
+The item prevents the use of `SPLASH`.
+
 ## Turn sequence
 
 Each `turn` call specifies one action for each side.
@@ -185,6 +219,19 @@ The `finish` call also starts the abilities that operate after a victory.
 Refer to the [Honey Gather tests](../tests/battles/abilities/honey_gather.rs).
 The `finish` call does not change the snapshots of the last turn.
 Use `b.experience(Player, 1)?` to get the XP of a party member.
+
+### Rewards and effort values
+
+Use the `evolution` option to enable experience points and effort values.
+The [training tests](../tests/battles/items/power_bracer.rs) use Magikarp for the basic yield of one Speed effort value.
+The [prize tests](../tests/battles/items/amulet_coin.rs) compare wallet amounts before and after a victory.
+
+| Expression | Result |
+| --- | --- |
+| `b.experience(Player, 1)?` | Total experience points of the first member |
+| `b.happiness(Player, 1)?` | Friendship of the first member |
+| `b.evs(Player, 1)?` | Effort values in the same order as `mon(...).evs(...)` |
+| `b.money()?` | Wallet amount |
 
 ## Message tests
 

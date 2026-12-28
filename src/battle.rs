@@ -36,6 +36,7 @@ pub struct BattleBuilder {
     frame_budget: u32,
     evolution: Option<Evolution>,
     time: TimeOfDay,
+    encounter: setup::Encounter,
     rom: Option<Arc<Rom>>,
     artifacts: PathBuf,
 }
@@ -44,6 +45,12 @@ impl BattleBuilder {
     /// Enable experience points. Select when the game can check for evolution.
     pub fn evolution(mut self, timing: Evolution) -> Self {
         self.evolution = Some(timing);
+        self
+    }
+
+    /// Start a wild battle. The opponent team must have one member.
+    pub fn wild(mut self) -> Self {
+        self.encounter = setup::Encounter::Wild;
         self
     }
 
@@ -81,6 +88,12 @@ impl BattleBuilder {
     pub fn start(self) -> Result<Battle> {
         self.teams[0].validate().context("invalid player team")?;
         self.teams[1].validate().context("invalid opponent team")?;
+        if self.encounter == setup::Encounter::Wild {
+            ensure!(
+                self.teams[1].0.len() == 1,
+                "a wild battle requires one opponent"
+            );
+        }
         ensure!(self.seed != 0, "use a nonzero game RNG seed");
         ensure!(self.frame_budget > 0, "frame budget must be positive");
         let rom = match self.rom {
@@ -93,8 +106,8 @@ impl BattleBuilder {
             self.seed, self.teams[0], self.teams[1]
         ));
         trace.log.push_str(&format!(
-            "Evolution: {:?}\nTime: {:?}\n",
-            self.evolution, self.time
+            "Encounter: {:?}\nEvolution: {:?}\nTime: {:?}\n",
+            self.encounter, self.evolution, self.time
         ));
         let state = setup::initialize(
             &mut emu,
@@ -102,6 +115,7 @@ impl BattleBuilder {
             self.seed,
             self.evolution,
             self.time,
+            self.encounter,
             &mut trace,
         )
         .and_then(|()| State::read(&emu, crate::Outcome::InProgress))
@@ -147,6 +161,7 @@ impl Battle {
             frame_budget: 1800,
             evolution: None,
             time: TimeOfDay::Morning,
+            encounter: setup::Encounter::Trainer,
             rom: None,
             artifacts: env::var_os("PC_ARTIFACTS")
                 .map_or_else(|| PathBuf::from("artifacts"), PathBuf::from),
@@ -156,6 +171,11 @@ impl Battle {
     /// Start a battle with the default options. The game gives no experience points.
     pub fn new(player: impl Into<Team>, opponent: impl Into<Team>) -> Result<Self> {
         Self::builder(player, opponent).start()
+    }
+
+    /// Start a wild battle with the specified opponent.
+    pub fn wild(player: impl Into<Team>, opponent: crate::Mon) -> Result<Self> {
+        Self::builder(player, opponent).wild().start()
     }
 
     /// Get the last battle snapshot. The snapshot does not change when you call `finish`.
@@ -215,6 +235,26 @@ impl Battle {
         self.party(side, slot)?;
         let prefix = side.names().2;
         let [hi, mid, lo] = self.emu.read(&format!("{prefix}Mon{slot}Exp"))?;
+        Ok(u32::from_be_bytes([0, hi, mid, lo]))
+    }
+
+    /// Read HP, Attack, Defense, Speed, Special Attack, and Special Defense effort values, in that order.
+    pub fn evs(&self, side: Side, slot: u8) -> Result<[u8; 6]> {
+        self.party(side, slot)?;
+        let prefix = side.names().2;
+        self.emu.read(&format!("{prefix}Mon{slot}EVs"))
+    }
+
+    /// Get the friendship value in a party record.
+    pub fn happiness(&self, side: Side, slot: u8) -> Result<u8> {
+        self.party(side, slot)?;
+        let prefix = side.names().2;
+        self.emu.byte(&format!("{prefix}Mon{slot}Happiness"))
+    }
+
+    /// Get the amount in the wallet. Use `finish` before you check a prize.
+    pub fn money(&self) -> Result<u32> {
+        let [hi, mid, lo] = self.emu.read("wMoney")?;
         Ok(u32::from_be_bytes([0, hi, mid, lo]))
     }
 
@@ -289,9 +329,9 @@ impl Battle {
         ensure!(!self.finished, "battle exit already complete");
         ensure!(
             self.state.outcome == crate::Outcome::Won,
-            "finish requires a trainer victory"
+            "finish requires a victory"
         );
-        self.trace.log.push_str("Finish: trainer victory\n");
+        self.trace.log.push_str("Finish: victory\n");
         self.trace.start_messages("Finish");
         self.trace.checkpoint(&self.emu, "victory.png");
         let result = turn::finish(

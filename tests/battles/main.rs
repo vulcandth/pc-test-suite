@@ -15,3 +15,4 @@ mod status;
 mod support;
 mod switches;
 mod type_chart;
+mod wild;

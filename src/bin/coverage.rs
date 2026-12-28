@@ -1,6 +1,6 @@
 //! Verify the module list and the table of tests.
 use anyhow::{Context, Result, ensure};
-use pc_test_suite::{Ability, Move};
+use pc_test_suite::{Ability, Item, Move};
 use std::{collections::BTreeSet, env, fmt::Write, fs, path::Path};
 
 fn module_names(index: &str) -> BTreeSet<&str> {
@@ -36,6 +36,11 @@ fn report(
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/battles");
     let index = fs::read_to_string(root.join(format!("{group}.rs")))?;
     let modules = module_names(&index);
+    let scope = if group == "items" {
+        "The list includes items with a held effect and Exp. Share.\nSee [the item rules](mechanics.md#items-and-field-conditions) for the selection limits.\n\n"
+    } else {
+        ""
+    };
     let mut rows = String::new();
     let mut count = 0;
     let mut total = 0;
@@ -64,7 +69,7 @@ fn report(
     Ok(format!(
         "# {title} tests\n\n\
 The table has {count} entries from the [game constants](../src/ids.rs).\n\
-Select a name to open the tests and controls.\n\
+{scope}Select a name to open the tests and controls.\n\
 Each row gives the number of tests in the specified module.\n\
 A test can include more than one battle.\n\
 The table does not measure all possible interactions.\n\n\
@@ -105,7 +110,13 @@ fn coverage(write: bool) -> Result<()> {
         .iter()
         .filter(|m| m.id() != 0)
         .map(|m| format!("{m:?}"));
-    verify("moves", &report("moves", "Move", "tackle", moves)?, write)
+    verify("moves", &report("moves", "Move", "tackle", moves)?, write)?;
+    let items = Item::HELD_ITEMS.iter().map(|i| format!("{i:?}"));
+    verify(
+        "items",
+        &report("items", "Held item", "leftovers", items)?,
+        write,
+    )
 }
 
 fn regression_rows<'a>(report: &'a str, revision: &str) -> Result<BTreeSet<&'a str>> {

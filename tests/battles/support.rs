@@ -1,14 +1,32 @@
 pub(crate) mod attacks;
+pub(crate) mod items;
 pub(crate) mod moves;
 
 use pc_test_suite::prelude::*;
 use std::cmp::Ordering;
 
-/// Compare two battles. Only the ability on one side changes.
+/// Only one item or one ability changes between the two battles.
+pub(super) trait DamageCondition: Copy + std::fmt::Debug {
+    fn apply(self, member: Mon) -> Mon;
+}
+
+impl DamageCondition for Ability {
+    fn apply(self, member: Mon) -> Mon {
+        member.ability(self)
+    }
+}
+
+impl DamageCondition for pc_test_suite::Item {
+    fn apply(self, member: Mon) -> Mon {
+        member.item(self)
+    }
+}
+
 pub(super) struct Damage {
     attacker: Mon,
     target: Mon,
     attack: Move,
+    response: Move,
     setup: Option<(Move, Move)>,
     critical: bool,
     first: Option<Side>,
@@ -20,6 +38,7 @@ impl Damage {
             attacker,
             target,
             attack,
+            response: SPLASH,
             setup: None,
             critical: false,
             first: None,
@@ -28,6 +47,11 @@ impl Damage {
 
     pub(super) fn after(mut self, player: Move, opponent: Move) -> Self {
         self.setup = Some((player, opponent));
+        self
+    }
+
+    pub(super) fn response(mut self, action: Move) -> Self {
+        self.response = action;
         self
     }
 
@@ -41,12 +65,12 @@ impl Damage {
         self
     }
 
-    fn sample(&self, side: Side, ability: Ability) -> Result<(Battle, u16)> {
+    fn sample(&self, side: Side, condition: impl DamageCondition) -> Result<(Battle, u16)> {
         let mut attacker = self.attacker.clone();
         let mut target = self.target.clone();
         match side {
-            Player => attacker = attacker.ability(ability),
-            Opponent => target = target.ability(ability),
+            Player => attacker = condition.apply(attacker),
+            Opponent => target = condition.apply(target),
         }
         let mut b = Battle::new(attacker, target)?;
         if let Some((p, o)) = self.setup {
@@ -55,7 +79,7 @@ impl Damage {
         let t = b
             .roll_in(24, if self.critical { 0 } else { 23 })
             .roll_in(16, 15)
-            .turn(self.attack, SPLASH)?;
+            .turn(self.attack, self.response)?;
         if let Some(first) = self.first {
             assert_eq!(t.first, first);
         }
@@ -70,11 +94,11 @@ impl Damage {
         Ok((b, t.before.opponent.hp - hp))
     }
 
-    pub(super) fn compare(
+    pub(super) fn compare<T: DamageCondition>(
         &self,
         side: Side,
-        subject: Ability,
-        control: Ability,
+        subject: T,
+        control: T,
         expected: Ordering,
     ) -> Result<()> {
         let (_test_battle, actual) = self.sample(side, subject)?;

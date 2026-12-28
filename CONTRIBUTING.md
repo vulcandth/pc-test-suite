@@ -22,11 +22,11 @@ For example, Koffing with Levitate takes no damage from Earthquake.
 Koffing with Stench takes damage from the same move.
 Refer to [Levitate](tests/battles/abilities/levitate.rs).
 
-Use one file for each ability or move.
-Add the module to [abilities.rs](tests/battles/abilities.rs) or [moves.rs](tests/battles/moves.rs).
+Use one file for each ability, move, or held item.
+Add the module to [abilities.rs](tests/battles/abilities.rs), [moves.rs](tests/battles/moves.rs), or [items.rs](tests/battles/items.rs).
 Use the lower case letters of the constant name for the file name.
-Use `cargo coverage --write` to update the [ability index](docs/abilities.md) and the [move index](docs/moves.md).
-Use `cargo coverage` to check both tables.
+Use `cargo coverage --write` to update the [ability](docs/abilities.md), [move](docs/moves.md), and [item](docs/items.md) indexes.
+Use `cargo coverage` to check the three tables.
 The check counts test functions. Review the control for each result.
 
 Use a limit test for a number.
@@ -74,10 +74,13 @@ The tests do not need a boot ROM, a save state, or a change to the game source.
 | [artifacts](src/artifacts.rs) | This module saves the display images and the trace after a failure. |
 
 The game uses `GetBaseData`, `CalcExpAtLevel`, and `CalcPkmnStats` for each member.
+The game calculates the trainer prize with `ComputeTrainerReward`.
+For a wild opponent, `InitEnemy` uses the party record from the test.
 The test software then starts `DoBattle`.
 The game uses `CheckLockedIn`, `CheckUsableMove`, and `UserCanSwitch` to check the actions.
 
-The stop point for a turn is `BattleTurn`, `WinTrainerBattle`, or `LostBattle`.
+The usual stop point is `BattleTurn`, `WinTrainerBattle`, or `LostBattle`.
+A wild victory stops at `ResolveFaints.won`. Escape stops at the return from `DoBattle`.
 After a victory, `finish` continues until `DoBattle` returns.
 Then it calls `ExitBattle`. This routine includes item restoration and the evolution check.
 
@@ -117,6 +120,8 @@ The game constants can also change between revisions.
 
 The generator reads the species, move, item, ability, nature, and type constants.
 It keeps the reserved slots.
+It reads the held effect column in `data/items/attributes.asm` to select the held items.
+The list also includes Exp. Share.
 The standard build uses `BRICK_BREAK` for slot 249.
 Rust also accepts `ROCK_SMASH` for this slot.
 

@@ -13,6 +13,8 @@ pub enum Action {
     Move(Move),
     /// Change the active member. The first slot is 1.
     Switch(u8),
+    /// Try to escape from a wild battle.
+    Run,
     /// Let the game continue a move or complete a recharge.
     Continue,
 }
@@ -161,6 +163,13 @@ pub(crate) fn validate(
     }
     match action {
         Action::Continue => bail!("{side:?} is not locked into a move"),
+        Action::Run => {
+            ensure!(
+                side == Side::Player && emu.byte("wBattleMode")? == 1,
+                "Run requires a player in a wild battle"
+            );
+            Ok(None)
+        }
         Action::Switch(slot) => {
             check_switch(emu, side, slot)?;
             ensure!(
@@ -208,6 +217,7 @@ const HOOKS: &[&str] = &[
     "BattleTurn",
     "Crash",
     "WinTrainerBattle",
+    "ResolveFaints.won",
     "LostBattle",
     "AIChooseMove",
     "AI_MaybeSwitch",
@@ -263,6 +273,10 @@ pub(crate) fn execute(
     let outcome = loop {
         let hit = crate::messages::until(emu, &points, deadline, trace)
             .with_context(|| format!("after {last}"))?;
+        if hit == RETURN && player == Action::Run && emu.byte("wBattleResult")? & 3 == 2 {
+            first.get_or_insert(Side::Player);
+            break Outcome::Escaped;
+        }
         ensure!(
             hit != RETURN,
             "DoBattle returned unexpectedly at {}",
@@ -273,7 +287,7 @@ pub(crate) fn execute(
         match label {
             "BattleTurn" => break Outcome::InProgress,
             // Stop before reward dialogue or overworld scripts can modify state.
-            "WinTrainerBattle" => break Outcome::Won,
+            "WinTrainerBattle" | "ResolveFaints.won" => break Outcome::Won,
             "LostBattle" => break Outcome::Lost,
             "Crash" => bail!("game crash, code {}", emu.gb.inspect().cpu().a),
             "AIChooseMove" => {
@@ -288,7 +302,7 @@ pub(crate) fn execute(
                         emu.set("wCurEnemyMoveNum", enemy_move.unwrap_or(0xff))?;
                     }
                     Action::Switch(n) => emu.set("wEnemySwitchTarget", n)?,
-                    Action::Continue => unreachable!(),
+                    Action::Continue | Action::Run => unreachable!(),
                 }
                 emu.ret(0, 0x80)?;
             }
@@ -299,6 +313,10 @@ pub(crate) fn execute(
                     "unexpected player selection"
                 );
                 player_chosen = true;
+                if player == Action::Run {
+                    emu.jump("BattleMenu_Run")?;
+                    continue;
+                }
                 if let Action::Switch(n) = player {
                     emu.set("wPlayerSwitchTarget", n)?;
                     emu.set("wBattlePlayerAction", 1)?;
@@ -414,7 +432,7 @@ pub(crate) fn execute(
     })
 }
 
-// A turn stops at WinTrainerBattle. Continue to the return from DoBattle.
+// The game stops at the trainer or wild victory routine. Continue to the return from DoBattle.
 // StartBattle calls ExitBattle next. The map script then runs the post-battle abilities.
 pub(crate) fn finish(
     emu: &mut Emulator,
@@ -431,8 +449,8 @@ pub(crate) fn finish(
     choices.check_ranges()?;
     let mut range = None;
     let mut checked = false;
-    for phase in ["WinTrainerBattle", "ExitBattle", "RunPostBattleAbilities"] {
-        if phase != "WinTrainerBattle" {
+    for phase in ["victory", "ExitBattle", "RunPostBattleAbilities"] {
+        if phase != "victory" {
             trace.log.push_str(&format!("Call {phase}\n"));
             emu.begin(phase)?;
         }

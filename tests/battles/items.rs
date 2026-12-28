@@ -1,344 +1,138 @@
-use pc_test_suite::prelude::*;
-
-#[test]
-fn leftovers_heals_after_both_actions() -> Result<()> {
-    let target = mon(SNORLAX, [SPLASH]).item(item::LEFTOVERS);
-    let mut b = Battle::new(mon(CHARMANDER, [DRAGON_RAGE]), target)?;
-    let t = b.turn(DRAGON_RAGE, SPLASH)?;
-    assert_eq!(
-        t.after.opponent.hp - t.before_residual.opponent.hp,
-        b.opponent().max_hp / 16
-    );
-    Ok(())
-}
-
-#[test]
-fn leftovers_heals_one_sixteenth() -> Result<()> {
-    let mut b = Battle::new(
-        mon(EEVEE, [SPLASH]).hp(50).item(item::LEFTOVERS),
-        mon(MAGIKARP, [SPLASH]),
-    )?;
-    b.turn(SPLASH, SPLASH)?;
-    assert_eq!(b.player().hp, 50 + b.player().max_hp / 16);
-    Ok(())
-}
-
-#[test]
-fn leftovers_stops_at_max_hp() -> Result<()> {
-    let mut b = Battle::new(
-        mon(EEVEE, [SPLASH]).item(item::LEFTOVERS),
-        mon(MAGIKARP, [SPLASH]),
-    )?;
-    b.turn(SPLASH, SPLASH)?;
-    assert_eq!(b.player().hp, b.player().max_hp);
-    Ok(())
-}
-
-#[test]
-fn black_sludge_heals_poison_type() -> Result<()> {
-    let mut b = Battle::new(
-        mon(ZUBAT, [SPLASH]).hp(50).item(item::BLACK_SLUDGE),
-        mon(MAGIKARP, [SPLASH]),
-    )?;
-    b.turn(SPLASH, SPLASH)?;
-    assert_eq!(b.player().hp, 50 + b.player().max_hp / 16);
-    Ok(())
-}
-
-#[test]
-fn black_sludge_hurts_other_types() -> Result<()> {
-    let mut b = Battle::new(
-        mon(EEVEE, [SPLASH]).item(item::BLACK_SLUDGE),
-        mon(MAGIKARP, [SPLASH]),
-    )?;
-    b.turn(SPLASH, SPLASH)?;
-    assert_eq!(b.player().max_hp - b.player().hp, b.player().max_hp / 8);
-    Ok(())
-}
-
-#[test]
-fn flame_orb_burns_holder() -> Result<()> {
-    let mut b = Battle::new(
-        mon(EEVEE, [SPLASH]).item(item::FLAME_ORB),
-        mon(MAGIKARP, [SPLASH]),
-    )?;
-    b.turn(SPLASH, SPLASH)?;
-    assert_eq!(b.player().status, Status::Burn);
-    Ok(())
-}
-
-#[test]
-fn toxic_orb_badly_poisons_holder() -> Result<()> {
-    let mut b = Battle::new(
-        mon(EEVEE, [SPLASH]).item(item::TOXIC_ORB),
-        mon(MAGIKARP, [SPLASH]),
-    )?;
-    b.turn(SPLASH, SPLASH)?;
-    assert_eq!(b.player().status, Status::Toxic);
-    Ok(())
-}
-
-#[test]
-fn lum_berry_cures_burn() -> Result<()> {
-    let mut b = Battle::new(
-        mon(EEVEE, [SPLASH])
-            .item(item::LUM_BERRY)
-            .status(Status::Burn),
-        mon(MAGIKARP, [SPLASH]),
-    )?;
-    b.turn(SPLASH, SPLASH)?;
-    assert_eq!(b.player().status, Status::Healthy);
-    Ok(())
-}
-
-#[test]
-fn oran_berry_restores_ten_hp() -> Result<()> {
-    let mut b = Battle::new(
-        mon(EEVEE, [SPLASH]).hp(20).item(item::ORAN_BERRY),
-        mon(MAGIKARP, [SPLASH]),
-    )?;
-    b.turn(SPLASH, SPLASH)?;
-    assert_eq!(b.player().hp, 30);
-    Ok(())
-}
-
-#[test]
-fn oran_berry_is_consumed() -> Result<()> {
-    let mut b = Battle::new(
-        mon(EEVEE, [SPLASH]).hp(20).item(item::ORAN_BERRY),
-        mon(MAGIKARP, [SPLASH]),
-    )?;
-    b.turn(SPLASH, SPLASH)?;
-    assert_eq!(b.player().item, item::NO_ITEM);
-    Ok(())
-}
-
-#[test]
-fn healthy_holder_keeps_its_berry() -> Result<()> {
-    let mut b = Battle::new(
-        mon(EEVEE, [SPLASH]).item(item::ORAN_BERRY),
-        mon(MAGIKARP, [SPLASH]),
-    )?;
-    b.turn(SPLASH, SPLASH)?;
-    assert_eq!(b.player().item, item::ORAN_BERRY);
-    Ok(())
-}
-
-#[test]
-fn leppa_berry_restores_depleted_pp() -> Result<()> {
-    let mut b = Battle::new(
-        mon(EEVEE, [SPLASH]).pp(SPLASH, 1).item(item::LEPPA_BERRY),
-        mon(MAGIKARP, [SPLASH]),
-    )?;
-    b.turn(SPLASH, SPLASH)?;
-    assert_eq!(b.player().pp(SPLASH), 10);
-    Ok(())
-}
-
-#[test]
-fn focus_sash_saves_a_full_health_holder() -> Result<()> {
-    let mut b = Battle::new(
-        mon(MAGIKARP, [SPLASH]).level(5).item(item::FOCUS_SASH),
-        mon(PIKACHU, [THUNDERBOLT]),
-    )?;
-    b.turn(SPLASH, THUNDERBOLT)?;
-    assert_eq!(b.player().hp, 1);
-    Ok(())
-}
-
-#[test]
-fn focus_sash_fails_if_already_damaged() -> Result<()> {
-    let mut b = Battle::new(
-        mon(MAGIKARP, [SPLASH])
-            .level(5)
-            .hp(2)
-            .item(item::FOCUS_SASH),
-        mon(PIKACHU, [THUNDERBOLT]),
-    )?;
-    b.turn(SPLASH, THUNDERBOLT)?;
-    assert!(b.player().fainted());
-    Ok(())
-}
-
-#[test]
-fn air_balloon_blocks_ground_damage() -> Result<()> {
-    let mut b = Battle::new(
-        mon(EEVEE, [SPLASH]).item(item::AIR_BALLOON),
-        mon(ONIX, [EARTHQUAKE]),
-    )?;
-    b.turn(SPLASH, EARTHQUAKE)?;
-    assert_eq!(b.player().hp, b.player().max_hp);
-    Ok(())
-}
-
-#[test]
-fn direct_hit_pops_the_air_balloon() -> Result<()> {
-    let mut b = Battle::new(
-        mon(EEVEE, [SPLASH]).item(item::AIR_BALLOON),
-        mon(MAGIKARP, [TACKLE]),
-    )?;
-    b.turn(SPLASH, TACKLE)?;
-    assert_eq!(b.player().item, item::NO_ITEM);
-    Ok(())
-}
-
-#[test]
-fn clear_amulet_blocks_a_stat_drop() -> Result<()> {
-    let mut b = Battle::new(
-        mon(EEVEE, [SPLASH]).item(item::CLEAR_AMULET),
-        mon(PIKACHU, [GROWL]),
-    )?;
-    b.turn(SPLASH, GROWL)?;
-    assert_eq!(b.player().stage(Attack), 0);
-    Ok(())
-}
-
-#[test]
-fn choice_scarf_can_reverse_speed_order() -> Result<()> {
-    let mut b = Battle::new(
-        mon(EEVEE, [SPLASH]).item(item::CHOICE_SCARF),
-        mon(MAGIKARP, [SPLASH]),
-    )?;
-    let t = b.turn(SPLASH, SPLASH)?;
-    assert_eq!(t.first, Player);
-    Ok(())
-}
-
-#[test]
-fn lagging_tail_makes_the_faster_user_act_last() -> Result<()> {
-    let mut b = Battle::new(
-        mon(MAGIKARP, [SPLASH]).item(item::LAGGING_TAIL),
-        mon(EEVEE, [SPLASH]),
-    )?;
-    let t = b.turn(SPLASH, SPLASH)?;
-    assert_eq!(t.first, Opponent);
-    Ok(())
-}
-
-#[test]
-fn injured_holder_stays_hurt_without_leftovers() -> Result<()> {
-    let mut b = Battle::new(mon(EEVEE, [SPLASH]).hp(50), mon(MAGIKARP, [SPLASH]))?;
-    b.turn(SPLASH, SPLASH)?;
-    assert_eq!(b.player().hp, 50);
-    Ok(())
-}
-
-#[test]
-fn flame_orb_cannot_burn_fire_types() -> Result<()> {
-    let mut b = Battle::new(
-        mon(CHARMANDER, [SPLASH]).item(item::FLAME_ORB),
-        mon(MAGIKARP, [SPLASH]),
-    )?;
-    b.turn(SPLASH, SPLASH)?;
-    assert_eq!(b.player().status, Status::Healthy);
-    Ok(())
-}
-
-#[test]
-fn toxic_orb_cannot_poison_poison_types() -> Result<()> {
-    let mut b = Battle::new(
-        mon(ZUBAT, [SPLASH]).item(item::TOXIC_ORB),
-        mon(MAGIKARP, [SPLASH]),
-    )?;
-    b.turn(SPLASH, SPLASH)?;
-    assert_eq!(b.player().status, Status::Healthy);
-    Ok(())
-}
-
-#[test]
-fn burn_persists_without_lum_berry() -> Result<()> {
-    let mut b = Battle::new(
-        mon(EEVEE, [SPLASH]).status(Status::Burn),
-        mon(MAGIKARP, [SPLASH]),
-    )?;
-    b.turn(SPLASH, SPLASH)?;
-    assert_eq!(b.player().status, Status::Burn);
-    Ok(())
-}
-
-#[test]
-fn lum_berry_stays_unused_on_a_healthy_holder() -> Result<()> {
-    let mut b = Battle::new(
-        mon(EEVEE, [SPLASH]).item(item::LUM_BERRY),
-        mon(MAGIKARP, [SPLASH]),
-    )?;
-    b.turn(SPLASH, SPLASH)?;
-    assert_eq!(b.player().item, item::LUM_BERRY);
-    Ok(())
-}
-
-#[test]
-fn leppa_berry_waits_for_zero_pp() -> Result<()> {
-    let mut b = Battle::new(
-        mon(EEVEE, [SPLASH]).pp(SPLASH, 2).item(item::LEPPA_BERRY),
-        mon(MAGIKARP, [SPLASH]),
-    )?;
-    b.turn(SPLASH, SPLASH)?;
-    assert_eq!(b.player().pp(SPLASH), 1);
-    Ok(())
-}
-
-#[test]
-fn sitrus_berry_restores_a_quarter_of_max_hp() -> Result<()> {
-    let mut b = Battle::new(
-        mon(EEVEE, [SPLASH]).hp(20).item(item::SITRUS_BERRY),
-        mon(MAGIKARP, [SPLASH]),
-    )?;
-    b.turn(SPLASH, SPLASH)?;
-    assert_eq!(b.player().hp, 20 + b.player().max_hp / 4);
-    Ok(())
-}
-
-#[test]
-fn sitrus_berry_does_not_activate_above_half_hp() -> Result<()> {
-    let mut b = Battle::new(
-        mon(EEVEE, [SPLASH]).hp(90).item(item::SITRUS_BERRY),
-        mon(MAGIKARP, [SPLASH]),
-    )?;
-    b.turn(SPLASH, SPLASH)?;
-    assert_eq!(b.player().hp, 90);
-    Ok(())
-}
-
-#[test]
-fn earthquake_hits_without_air_balloon() -> Result<()> {
-    let mut b = Battle::new(mon(EEVEE, [SPLASH]), mon(ONIX, [EARTHQUAKE]))?;
-    b.turn(SPLASH, EARTHQUAKE)?;
-    assert!(b.player().hp < b.player().max_hp);
-    Ok(())
-}
-
-#[test]
-fn status_move_does_not_pop_air_balloon() -> Result<()> {
-    let mut b = Battle::new(
-        mon(EEVEE, [SPLASH]).item(item::AIR_BALLOON),
-        mon(MAGIKARP, [GROWL]),
-    )?;
-    b.turn(SPLASH, GROWL)?;
-    assert_eq!(b.player().item, item::AIR_BALLOON);
-    Ok(())
-}
-
-#[test]
-fn growl_lowers_attack_without_clear_amulet() -> Result<()> {
-    let mut b = Battle::new(mon(EEVEE, [SPLASH]), mon(PIKACHU, [GROWL]))?;
-    b.turn(SPLASH, GROWL)?;
-    assert_eq!(b.player().stage(Attack), -1);
-    Ok(())
-}
-
-#[test]
-fn eevee_moves_second_without_choice_scarf() -> Result<()> {
-    let mut b = Battle::new(mon(EEVEE, [SPLASH]), mon(MAGIKARP, [SPLASH]))?;
-    let t = b.turn(SPLASH, SPLASH)?;
-    assert_eq!(t.first, Opponent);
-    Ok(())
-}
-
-#[test]
-fn magikarp_moves_first_without_lagging_tail() -> Result<()> {
-    let mut b = Battle::new(mon(MAGIKARP, [SPLASH]), mon(EEVEE, [SPLASH]))?;
-    let t = b.turn(SPLASH, SPLASH)?;
-    assert_eq!(t.first, Player);
-    Ok(())
-}
+//! Each module checks one item.
+mod air_balloon;
+mod amulet_coin;
+mod apicot_berry;
+mod armor_suit;
+mod aspear_berry;
+mod assault_vest;
+mod berry_juice;
+mod berserk_gene;
+mod big_root;
+mod binding_band;
+mod black_belt;
+mod black_sludge;
+mod blackglasses;
+mod bluesky_mail;
+mod blundrpolicy;
+mod brightpowder;
+mod charcoal;
+mod cheri_berry;
+mod chesto_berry;
+mod choice_band;
+mod choice_scarf;
+mod choice_specs;
+mod cleanse_tag;
+mod clear_amulet;
+mod covert_cloak;
+mod custap_berry;
+mod damp_rock;
+mod destiny_knot;
+mod dragon_fang;
+mod eject_button;
+mod eject_pack;
+mod enigma_berry;
+mod eon_mail;
+mod eviolite;
+mod exp_share;
+mod expert_belt;
+mod fairyfeather;
+mod figy_berry;
+mod flame_orb;
+mod flower_mail;
+mod focus_band;
+mod focus_sash;
+mod ganlon_berry;
+mod grepa_berry;
+mod grip_claw;
+mod hard_stone;
+mod heat_rock;
+mod heavy_boots;
+mod hondew_berry;
+mod icy_rock;
+mod iron_ball;
+mod jaboca_berry;
+mod kee_berry;
+mod kelpsy_berry;
+mod kings_rock;
+mod lagging_tail;
+mod lansat_berry;
+mod leek;
+mod leftovers;
+mod leppa_berry;
+mod liechi_berry;
+mod life_orb;
+mod light_ball;
+mod light_clay;
+mod litebluemail;
+mod loaded_dice;
+mod lovely_mail;
+mod lucky_egg;
+mod lucky_punch;
+mod lum_berry;
+mod macho_brace;
+mod magnet;
+mod marangaberry;
+mod mental_herb;
+mod metal_coat;
+mod metal_powder;
+mod metronome_i;
+mod miracle_seed;
+mod mirage_mail;
+mod mirror_herb;
+mod morph_mail;
+mod muscle_band;
+mod music_mail;
+mod mystic_water;
+mod nevermeltice;
+mod oran_berry;
+mod pecha_berry;
+mod persim_berry;
+mod petaya_berry;
+mod poison_barb;
+mod pomeg_berry;
+mod portraitmail;
+mod power_anklet;
+mod power_band;
+mod power_belt;
+mod power_bracer;
+mod power_herb;
+mod power_lens;
+mod power_weight;
+mod protect_pads;
+mod punchinglove;
+mod qualot_berry;
+mod quick_claw;
+mod quick_powder;
+mod rawst_berry;
+mod razor_claw;
+mod razor_fang;
+mod red_card;
+mod rocky_helmet;
+mod room_service;
+mod rowap_berry;
+mod safe_goggles;
+mod salac_berry;
+mod scope_lens;
+mod sharp_beak;
+mod shed_shell;
+mod shell_bell;
+mod silk_scarf;
+mod silverpowder;
+mod sitrus_berry;
+mod smoke_ball;
+mod smooth_rock;
+mod soft_sand;
+mod soothe_bell;
+mod spell_tag;
+mod starf_berry;
+mod surf_mail;
+mod tamato_berry;
+mod thick_club;
+mod throat_spray;
+mod toxic_orb;
+mod twistedspoon;
+mod weak_policy;
+mod white_herb;
+mod wide_lens;
+mod wise_glasses;
+mod zoom_lens;
