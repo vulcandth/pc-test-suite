@@ -39,6 +39,7 @@ pub mod form {
     pub const PALDEAN: u8 = 5;
     pub const BLOODMOON: u8 = 2;
     pub const ARMORED: u8 = 2;
+    pub const SPIKY_EARED: u8 = 2;
 }
 
 pub use emulator::Emulator;

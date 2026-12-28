@@ -1022,6 +1022,37 @@ Refer to the [Honey Gather tests](../tests/battles/abilities/honey_gather.rs).
 The `finish` call does not change the snapshots of the last turn.
 Use `b.experience(Player, 1)?` to get the XP of a party member.
 
+### Cancel an evolution
+
+The default action lets the member evolve.
+Use `cancel_evolution` with the party slot of the member. The first slot is 1.
+For evolution during battle, give the choice before the turn that causes the level increase.
+The opponent must have a reserve.
+
+```rust
+let player = mon(ONIX, [QUICK_ATTACK])
+    .level(30)
+    .xp_to_next(1)
+    .item(item::METAL_COAT);
+let target = mon(MAGIKARP, [SPLASH]).level(5).hp(1);
+let mut b = Battle::builder(player, [target.clone(), target])
+    .evolution(Evolution::DuringBattle)
+    .start()?;
+
+b.cancel_evolution(1).turn(QUICK_ATTACK, SPLASH)?;
+b.messages().assert_contains("Huh? Onix stopped evolving!");
+assert_eq!(b.party(Player, 1)?.item, item::METAL_COAT);
+```
+
+For evolution after victory, use `b.cancel_evolution(1).finish()?;` after the last knockout.
+For two cancellations, give the two choices in the order of the animations.
+Use `frame_budget(3600)` if two members evolve on one turn.
+An unused choice causes an error.
+The game reads B during the animation.
+A failure report can include `before-evolution.png` and `evolution-choice.png`.
+See the [cancellation tests](../tests/battles/evolution/cancellation.rs) and the [rules for each method](mechanics.md#evolution-during-and-after-battle).
+Use `.form(form::SPIKY_EARED)` to select Spiky-eared Pichu for a control.
+
 ### Rewards and effort values
 
 Use the `evolution` option to enable experience points.

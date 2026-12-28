@@ -543,6 +543,13 @@ impl Battle {
         self
     }
 
+    /// Press B when the selected party slot starts to evolve.
+    /// Give the choice before the turn or before finish. An unused choice is an error.
+    pub fn cancel_evolution(&mut self, slot: u8) -> &mut Self {
+        self.choices.cancel_evolutions.push_back(slot);
+        self
+    }
+
     /// Accept the next switch offer. Give the party slot to send into battle.
     pub fn switch_on_offer(&mut self, slot: u8) -> &mut Self {
         self.choices.offers.push_back(Some(slot));

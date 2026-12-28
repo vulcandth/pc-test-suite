@@ -2,13 +2,6 @@
 //! Check the active member, the party record, and the item backup separately.
 use super::*;
 
-fn onix() -> Mon {
-    mon(ONIX, [QUICK_ATTACK])
-        .level(30)
-        .xp_to_next(1)
-        .item(item::METAL_COAT)
-}
-
 fn steelix(timing: Evolution) -> Result<Battle> {
     let mut b = trainer(onix(), timing).start()?;
     knockout(&mut b)?;

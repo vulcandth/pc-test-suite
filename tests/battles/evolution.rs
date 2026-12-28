@@ -1,11 +1,79 @@
-//! The first knockout gives one level. The second knockout ends the battle.
+//! Check evolution during battle and after the result.
 //! See the evolution rules in docs/mechanics.md.
+// Each timing gets a separate result and a separate failure report.
+macro_rules! both_timings {
+    ($name:ident, $check:ident($($arg:expr),* $(,)?)) => {
+        mod $name {
+            use super::*;
+
+            #[test]
+            fn during_battle() -> Result<()> {
+                $check(DuringBattle, $($arg),*)
+            }
+
+            #[test]
+            fn after_battle() -> Result<()> {
+                $check(AfterBattle, $($arg),*)
+            }
+        }
+    };
+}
+
+mod cancellation;
 mod consumption;
+mod critical_hits;
+mod everstone;
+mod friendship;
 mod held;
+mod locations;
 mod messages;
+mod move_requirement;
+mod party;
+mod tyrogue;
 
 use Evolution::{AfterBattle, DuringBattle};
 use pc_test_suite::prelude::*;
+
+fn candidate(species: Species) -> Mon {
+    mon(species, [QUICK_ATTACK]).level(30).xp_to_next(1)
+}
+
+// Give one level on the first knockout. Inspect the party at the selected time.
+fn level_gain(builder: BattleBuilder, timing: Evolution) -> Result<Battle> {
+    let mut b = builder.start()?;
+    let level = b.player().level;
+    knockout(&mut b)?;
+    assert_eq!(
+        b.party(Player, 1)?.level,
+        level + 1,
+        "the first knockout must give one level"
+    );
+    if timing == AfterBattle {
+        knockout(&mut b)?;
+        b.finish()?;
+    }
+    Ok(b)
+}
+
+fn check_species(b: &Battle, timing: Evolution, expected: Species) -> Result<()> {
+    let party = b.party(Player, 1)?;
+    assert_eq!(party.species, expected);
+    if timing == DuringBattle {
+        assert_eq!(
+            b.player().species,
+            expected,
+            "the active member must agree with the party"
+        );
+    }
+    Ok(())
+}
+
+fn onix() -> Mon {
+    mon(ONIX, [QUICK_ATTACK])
+        .level(30)
+        .xp_to_next(1)
+        .item(item::METAL_COAT)
+}
 
 fn bulbasaur() -> Mon {
     mon(BULBASAUR, [QUICK_ATTACK]).level(15).xp_to_next(1)

@@ -113,7 +113,7 @@ pub(crate) fn finish(
                 trace.evolved();
             } else {
                 trace.log.push_str("Evolution after battle\n");
-                trace.checkpoint(emu, "before-evolution.png");
+                choices.evolution(emu, deadline, trace)?;
             }
             emu.gb.step();
         }

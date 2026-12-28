@@ -14,6 +14,7 @@ pub(crate) struct Choices {
     pub menu_moves: VecDeque<Move>,
     pub ai_moves: VecDeque<u8>,
     pub ai_switches: VecDeque<u8>,
+    pub cancel_evolutions: VecDeque<u8>,
     pub learning: VecDeque<crate::learn::Choice>,
     pub refusals: VecDeque<crate::ItemUse>,
     pub retry_run: Option<Action>,
@@ -209,6 +210,11 @@ impl Choices {
             self.learning.is_empty(),
             "unused level-up choices: {:?}",
             self.learning
+        );
+        ensure!(
+            self.cancel_evolutions.is_empty(),
+            "unused evolution cancellation for player slots {:?}",
+            self.cancel_evolutions
         );
         ensure!(self.refusals.is_empty(), "unused Bag refusal");
         ensure!(self.retry_run.is_none(), "unused Run menu choice");

@@ -144,6 +144,10 @@ For platform information, refer to the [game installation instructions](https://
 | `cargo battle growl` | Select tests with `growl` in the name. |
 | `cargo battle messages::` | Check the text in the battle and evolution messages. |
 | `cargo battle evolution::` | Check evolution during and after a battle. |
+| `cargo battle evolution::cancellation::` | Check the B button, party slots, held items and cancellation messages. |
+| `cargo battle evolution::critical_hits::` | Check three critical hits with Galarian Farfetch'd. |
+| `cargo battle evolution::everstone::` | Compare Everstone and Leftovers for each evolution method. |
+| `cargo regressions evolution::` | Check [the separate evolution results](docs/regressions.md#everstone-and-the-evolution-method). |
 | `cargo regressions` | Check all [separate regression tests](docs/regressions.md). |
 | `cargo battle -- --list` | Show the names of the battle tests. |
 | `cargo test --locked --features rom` | Do both sets of tests. |
@@ -164,7 +168,7 @@ These checks do not start the emulator.
 To run the game tests on GitHub, open the [Test workflow](https://github.com/vulcandth/pc-test-suite/actions/workflows/test.yml).
 Select **Run workflow**. Select the branch and start the run.
 The baseline job runs the usual tests and reports the separate results.
-The other game job checks all evolution tests against [the proposed correction](https://github.com/Rangi42/polishedcrystal/pull/1785).
+The other game job checks the usual evolution tests and the separate item consumption tests against [the proposed correction](https://github.com/Rangi42/polishedcrystal/pull/1785).
 
 ## Decrease the test time
 
@@ -292,6 +296,7 @@ The full trace also includes the choices that the test supplied.
 | `before.png`, `after-first.png`, `before-residual.png` | The display at the start of the turn, after the first action, and before the final effects. |
 | `before-recovery.png`, `before-recovery-02.png`, and subsequent images | The HP bar before recovery. Each number identifies the hit. |
 | `hit.png`, `hit-02.png`, and subsequent images | The display at the end of the damage routine for each strike. |
+| `evolution-choice.png` | The display when the game reads B to cancel an evolution. |
 | `before-evolution.png`, `evolution.png` | The display before the evolution check and the last message image before the name change. |
 | `next-member.png`, `next-member-02.png` | The first and second replacement questions in a wild battle. |
 | `forfeit.png` | The selection to stop or continue a trainer battle. |

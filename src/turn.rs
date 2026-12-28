@@ -9,6 +9,7 @@ mod accuracy;
 pub use accuracy::AccuracyCheck;
 mod actions;
 mod choices;
+mod evolution;
 mod exit;
 mod hits;
 pub(crate) use hits::Hits;
@@ -523,7 +524,7 @@ pub(crate) fn execute(
             "ForgetMove" => choices.learn(emu, deadline, trace)?,
             "TryToEvolve" => {
                 trace.log.push_str("Evolution during battle\n");
-                trace.checkpoint(emu, "before-evolution.png");
+                choices.evolution(emu, deadline, trace)?;
                 emu.gb.step();
             }
             "UpdateSpeciesNameIfNotNicknamed" => {

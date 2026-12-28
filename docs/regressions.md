@@ -1,6 +1,6 @@
 # Separate regression tests
 
-**691 checks failed on [reference game 8d20fd09](https://github.com/Rangi42/polishedcrystal/commit/8d20fd096ae09a194410e4d2201492b62acdd194).**
+**701 checks failed on [reference game 8d20fd09](https://github.com/Rangi42/polishedcrystal/commit/8d20fd096ae09a194410e4d2201492b62acdd194).**
 The [audit of the original failures](failure-audit.md) gives the Japanese wiki references and explains corrections to the tests.
 The [passing test audit](passing-audit.md) identifies differences that the original passing checks did not detect.
 The [cartridge test results](cartridge-audit.md) identify the games and the limits of the comparisons.
@@ -115,6 +115,8 @@ Results from other builds have a separate label.
 | [Pay Day against a substitute](#pay-day-against-a-substitute) | 2 | Pay Day adds coins if the hit breaks the substitute. |
 | [Pay Day after capture and in the Battle Tower](#pay-day-after-capture-and-in-the-battle-tower) | 2 | The game pays ¥150 in each case. These comparisons depend on the game rules. |
 | [Link results after two final knockouts](#link-results-after-two-final-knockouts) | 24 | One console records a win. The other console records a draw. |
+| [Everstone and the evolution method](#everstone-and-the-evolution-method) | 8 | The holder evolves after three critical hits, a move check, a location check or a party check. |
+| [Farfetch'd at zero HP](#farfetchd-at-zero-hp) | 2 | A fainted Farfetch'd evolves into Sirfetch'd and gains 6 HP. |
 | [Leech Seed](#leech-seed) | 28 | The game uses half the calculated damage. Check the separate limits for low HP and Magic Guard. |
 | [Held items after evolution](#held-items-after-evolution) | 24 | The active record or the backup keeps the item. Some items return after victory. |
 
@@ -3113,6 +3115,62 @@ The Explosion tests check the message, the total and the score for the other tra
 In a separate local build of [8d20fd09][game-8d20fd09], I removed the second check.
 All 48 tests in `link::simultaneous` passed on that build.
 The reference game has no changes.
+
+## Everstone and the evolution method
+
+Each member holds Everstone before the battle.
+The [item description](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/data/items/descriptions.asm#L696-L698) says that the item prevents evolution.
+The [tests by method](mechanics.md#everstone) compare the holder with a member that holds a different item.
+The tests examine the party when the selected evolution check occurs.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| During battle. Galarian Farfetch'd makes three critical hits. | The holder stays Farfetch'd. | The holder evolves into Sirfetch'd. | [8d20fd09][game-8d20fd09] <!-- test evolution::critical_hits::everstone_prevents_evolution_during_battle_after_three_critical_hits --> <!-- observed SIRFETCH_D, expected FARFETCH_D --> |
+| After battle. Galarian Farfetch'd makes three critical hits. | The holder stays Farfetch'd. | The holder evolves into Sirfetch'd. | [8d20fd09][game-8d20fd09] <!-- test evolution::critical_hits::everstone_prevents_evolution_after_three_critical_hits --> <!-- observed SIRFETCH_D, expected FARFETCH_D --> |
+| During battle. Aipom knows Double Slap. | The holder stays Aipom. | The holder evolves into Ambipom. | [8d20fd09][game-8d20fd09] <!-- test evolution::everstone::everstone_blocks_known_move_evolution_during_battle --> <!-- observed AMBIPOM, expected AIPOM --> |
+| After battle. Aipom knows Double Slap. | The holder stays Aipom. | The holder evolves into Ambipom. | [8d20fd09][game-8d20fd09] <!-- test evolution::everstone::everstone_blocks_known_move_evolution_after_battle --> <!-- observed AMBIPOM, expected AIPOM --> |
+| During battle. Eevee gains a level in Ice Path. | The holder stays Eevee. | The holder evolves into Glaceon. | [8d20fd09][game-8d20fd09] <!-- test evolution::everstone::everstone_blocks_location_evolution_during_battle --> <!-- observed GLACEON, expected EEVEE --> |
+| After battle. Eevee gains a level in Ice Path. | The holder stays Eevee. | The holder evolves into Glaceon. | [8d20fd09][game-8d20fd09] <!-- test evolution::everstone::everstone_blocks_location_evolution_after_battle --> <!-- observed GLACEON, expected EEVEE --> |
+| During battle. Mantyke has Remoraid in its party. | The holder stays Mantyke. | The holder evolves into Mantine. | [8d20fd09][game-8d20fd09] <!-- test evolution::everstone::everstone_blocks_party_evolution_during_battle --> <!-- observed MANTINE, expected MANTYKE --> |
+| After battle. Mantyke has Remoraid in its party. | The holder stays Mantyke. | The holder evolves into Mantine. | [8d20fd09][game-8d20fd09] <!-- test evolution::everstone::everstone_blocks_party_evolution_after_battle --> <!-- observed MANTINE, expected MANTYKE --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| Bulbasaur at level 16, Pichu at 200 friendship points and Tyrogue at level 20. Both settings. | Everstone prevents evolution. Leftovers permits evolution. |
+| Aipom, Eevee and Mantyke with Leftovers. Both settings. | The members evolve into Ambipom, Glaceon and Mantine. |
+| Galarian Farfetch'd with Leek. After battle. | The holder evolves into Sirfetch'd. It keeps Leek. |
+| Galarian Farfetch'd with Everstone. Item check after battle. | The holder keeps Everstone. The species check fails separately. |
+
+The game checks Everstone for [stats and trades](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/pokemon/evolve.asm#L125-L158), [friendship](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/pokemon/evolve.asm#L192-L207) and [level](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/pokemon/evolve.asm#L353-L362).
+The [party check](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/pokemon/evolve.asm#L243-L280) and the [location, move and critical hit checks](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/pokemon/evolve.asm#L305-L351) go directly to evolution.
+
+## Farfetch'd at zero HP
+
+Galarian Farfetch'd makes three critical hits.
+Dragon Rage removes its last 40 HP.
+Raichu enters the battle and wins.
+The test checks that Farfetch'd still has zero HP before `finish`.
+The [critical hit rule](mechanics.md#critical-hits-and-evolution) requires a surviving member at the end of the battle.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Species after victory. | Farfetch'd. | Sirfetch'd. | [8d20fd09][game-8d20fd09] <!-- test evolution::critical_hits::a_fainted_farfetchd_cannot_evolve_at_zero_hp --> <!-- observed SIRFETCH_D, expected FARFETCH_D --> |
+| HP after victory. | 0 HP. | 6 HP. | [8d20fd09][game-8d20fd09] <!-- test evolution::critical_hits::a_fainted_member_stays_at_zero_hp_after_three_critical_hits --> <!-- observed 6, expected 0 --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| Dragon Rage removes 40 of 41 HP. Three critical hits. | The survivor evolves into Sirfetch'd. Its HP increases from 1 to 7. |
+| Dragon Rage removes the last 40 HP. Two critical hits. | The fainted member keeps zero HP. |
+| Dragon Rage removes 40 of 41 HP. Two critical hits. | The survivor keeps 1 HP. |
+
+The [evolution check](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/pokemon/evolve.asm#L337-L351) reads the critical hit count.
+It does not check HP.
+The [stat calculation](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/pokemon/evolve.asm#L452-L483) adds the increase in maximum HP to zero.
+
+A separate local build of [8d20fd09][game-8d20fd09] checked Everstone before all four affected methods.
+It also required positive HP for the critical hit method.
+All 61 tests in `evolution::everstone` and `evolution::critical_hits` passed on this build.
+This comparison includes the [eight Everstone checks](#everstone-and-the-evolution-method).
 
 ## Leech Seed
 

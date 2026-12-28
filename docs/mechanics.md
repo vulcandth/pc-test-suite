@@ -975,6 +975,126 @@ See the [regression report](regressions.md#dusk-ball) for the five balls with di
 | [Heavy Ball](../tests/battles/bag/heavy_ball.rs) | The rate increases for Snorlax and decreases for Eevee. A failed throw must preserve the original rate. | [Heavy Ball](https://www.polisheddex.app/items/heavyball), [game change log](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/CHANGELOG.md#L142) |
 | [Friend Ball](../tests/battles/bag/friend_ball.rs) and [Heal Ball](../tests/battles/bag/heal_ball.rs) | Friend Ball sets friendship to 150. Heal Ball restores HP and PP and cures status. | [Friend Ball](https://bulbapedia.bulbagarden.net/wiki/Friend_Ball), [Heal Ball](https://bulbapedia.bulbagarden.net/wiki/Heal_Ball) |
 
+## Evolution during and after battle
+
+The [battle option](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/FAQ.md#L120) lets a member evolve during a battle.
+The [timing tests](../tests/battles/evolution.rs) give the player one level on the first knockout.
+The opponent has one more member.
+The tests compare the active member with its party record before the next turn.
+With evolution after battle, the tests examine the party after victory.
+The final knockout and a wild battle use the [check at battle exit](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/core.asm#L6808-L6827).
+
+### Cancel an evolution
+
+The B button can stop an evolution after a level increase.
+This rule includes evolution with a held item.
+See [進化キャンセル](https://wiki.pokemonwiki.com/wiki/進化キャンセル) 633948 and the [button check](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/movie/evolution_animation.asm#L328-L347).
+The [cancellation tests](../tests/battles/evolution/cancellation.rs) press B during the animation for the specified party slot.
+Onix keeps its level and its Metal Coat.
+If the player lets Onix evolve, Steelix learns [Iron Tail](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/data/pokemon/evolution_moves.asm#L214).
+Two members can gain a level on the same turn.
+The tests cancel the first evolution, the second evolution, both evolutions, or neither evolution.
+
+### Critical hits and evolution
+
+Galarian Farfetch'd must make three critical hits in one battle that can give XP.
+Each critical hit counts separately. Two kicks on the same turn can contribute two hits.
+An ordinary hit or a switch does not reset the count.
+Farfetch'd must have HP when the battle ends.
+The usual form of Farfetch'd cannot evolve.
+See [カモネギ](https://wiki.pokemonwiki.com/wiki/カモネギ) 737601, [ネギガナイト](https://wiki.pokemonwiki.com/wiki/ネギガナイト) 695613, and [the evolution conditions](https://bulbapedia.bulbagarden.net/wiki/Farfetch%27d_%28Pok%C3%A9mon%29#Evolution).
+
+The [critical hit tests](../tests/battles/evolution/critical_hits.rs) check each hit before they examine the result.
+Two members must have [separate counts](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L2931-L2952).
+Two critical hits from one member and one from another cannot cause evolution.
+Three hits can cause evolution without a level increase.
+A level increase on the third hit also permits the [check during battle](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/pokemon/evolve.asm#L337-L351).
+Sirfetch'd learns [Counter](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/data/pokemon/evolution_moves.asm#L287) and keeps a Leek.
+See the [results at zero HP](regressions.md#farfetchd-at-zero-hp).
+
+### Everstone
+
+A member that holds Everstone must keep its species.
+See the [item description](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/data/items/descriptions.asm#L696-L698) and [かわらずのいし](https://wiki.pokemonwiki.com/wiki/かわらずのいし) 739236.
+The [tests by method](../tests/battles/evolution/everstone.rs) use Leftovers for the control.
+The tests cover level, stats, friendship, party members, location and known moves.
+The critical hit tests also check Everstone.
+See the [results for each method](regressions.md#everstone-and-the-evolution-method).
+
+### Known moves
+
+The [move tests](../tests/battles/evolution/move_requirement.rs) replace the necessary move with Splash for the control.
+A member can learn the move on the same level that permits evolution.
+A move in slot four counts. A move on a different member has no effect.
+See [進化](https://wiki.pokemonwiki.com/wiki/進化) 736226.
+
+| Member | Necessary move | Reference |
+| --- | --- | --- |
+| Yanma, Tangela, Piloswine | AncientPower | [Game FAQ](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/FAQ.md#L151) |
+| Aipom, Primeape, Girafarig | Double Slap, Outrage, Zen Headbutt, respectively | [Game changes](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/CHANGELOG.md#L392-L396) |
+| Lickitung | Rollout | [ベロリンガ](https://wiki.pokemonwiki.com/wiki/ベロリンガ) 739018, [evolution data](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/data/pokemon/evos_attacks.asm#L2392) |
+| Bonsly | Rock Throw | [Game change](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/CHANGELOG.md#L391). The standard games use Mimic. See [ウソハチ](https://wiki.pokemonwiki.com/wiki/ウソハチ) 737811. |
+
+Bonsly can learn [Rock Throw at level 15](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/data/pokemon/evos_attacks.asm#L5315-L5321).
+If the player accepts, Sudowoodo then offers [Stone Edge](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/data/pokemon/evolution_moves.asm#L187).
+If the player refuses Rock Throw, Bonsly stays in the party.
+
+### Locations
+
+The [location tests](../tests/battles/evolution/locations.rs) check maps inside and outside the specified location.
+The [game change log](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/CHANGELOG.md#L399-L405) gives the locations for these species.
+
+| Member | Location and result | Control |
+| --- | --- | --- |
+| Eevee | Ilex Forest gives Leafeon. Ice Path gives Glaceon. These locations have priority over friendship. | The [gate outside the forest](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/data/maps/maps.asm#L321) permits Espeon. Rock Tunnel permits Umbreon. See [イーブイ](https://wiki.pokemonwiki.com/wiki/イーブイ) 737829. |
+| Magneton | The inside of Magnet Tunnel and [1F and 5F of Dim Cave](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/data/maps/maps.asm#L642-L646) give Magnezone. | The [two entrances](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/data/maps/maps.asm#L291-L330) and Rock Tunnel have no effect. |
+| Mime Jr. | Ice Path gives Galarian Mr. Mime before level 30 and at level 30. | Route 29 gives the usual form at level 30. Level 29 has no effect there. |
+| Stantler | Rugged Road, Snowtop Mountain, Sinjoh Ruins and Mystri Stage give Wyrdeer. | The gate to Rugged Road has no effect. |
+| Ursaring | Sinjoh Ruins and Mystri Stage give Ursaluna. | A level in Murky Swamp has no effect. |
+
+The [Magneton change](https://github.com/Rangi42/polishedcrystal/commit/33d589b6de076873b86f63179ad2a232f363a4f0) replaces Rock Tunnel with Dim Cave.
+The [FAQ](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/FAQ.md#L155) still lists Rock Tunnel.
+The [Bloodmoon change](https://github.com/Rangi42/polishedcrystal/commit/9b866797162391a0f8366a1a1ada2e3f0ab3e792) removed the evolution in Murky Swamp.
+A [separate event](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/maps/MurkySwamp.asm#L193-L211) gives the Bloodmoon form.
+
+### Friendship and time
+
+The [friendship tests](../tests/battles/evolution/friendship.rs) start at 157 or 158.
+A level adds [two points](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/data/events/happiness_changes.asm#L1-L6).
+The final values are 159 and 160.
+The [threshold](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/constants/pokemon_data_constants.asm#L419-L426) is 160, as in Generation VIII.
+Earlier generations use 220. See [なかよし度](https://wiki.pokemonwiki.com/wiki/なかよし度) 732099 and [なつき度](https://wiki.pokemonwiki.com/wiki/なつき度) 736873.
+The tests include eight species that can evolve at any time of day.
+Spiky-eared Pichu cannot evolve. See [ピチュー](https://wiki.pokemonwiki.com/wiki/ピチュー) 718199.
+[Eevee](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/data/pokemon/evos_attacks.asm#L2896-L2899) evolves into Espeon in the morning or during the day.
+In the evening or at night, it evolves into Umbreon.
+
+### Party order
+
+[Mantyke](../tests/battles/evolution/party.rs) needs a Remoraid in its party when the game checks its evolution.
+Remoraid stays in the party.
+If Remoraid evolves first, Octillery cannot meet the condition.
+If the player cancels that evolution, Mantyke can evolve.
+See [タマンタ](https://wiki.pokemonwiki.com/wiki/タマンタ) 711080 and [テッポウオ](https://wiki.pokemonwiki.com/wiki/テッポウオ) 714601.
+
+The [game check](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/pokemon/evolve.asm#L244-L280) uses the species in the party record.
+The tests include a fainted Remoraid and a Remoraid Egg.
+The controls use a fainted Octillery and a Magikarp Egg.
+The [Platinum evolution check](https://github.com/pret/pokeplatinum/blob/458f65910f3e7a7dc0b3aca3b28c2086ca1b5b96/src/pokemon.c#L3676-L3682) provides a comparison for these cases.
+Its [party check](https://github.com/pret/pokeplatinum/blob/458f65910f3e7a7dc0b3aca3b28c2086ca1b5b96/src/party.c#L128-L138) reads the species without an HP check.
+The [species field](https://github.com/pret/pokeplatinum/blob/458f65910f3e7a7dc0b3aca3b28c2086ca1b5b96/src/pokemon.c#L811-L829) is separate from the Egg marker.
+This comparison uses source code. It does not include a cartridge test.
+
+### Tyrogue
+
+[Tyrogue](../tests/battles/evolution/tyrogue.rs) can evolve at level 20.
+Higher Attack gives Hitmonlee. Higher Defense gives Hitmonchan. Equal stats give Hitmontop.
+See [バルキー](https://wiki.pokemonwiki.com/wiki/バルキー) 737748.
+The [game option](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/FAQ.md#L114) changes the comparison when effort values are off.
+The game then compares the [individual values](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/pokemon/evolve.asm#L125-L151) for Attack and Defense.
+Values of 14 and 13 can give equal displayed stats at level 20.
+The tests also change the nature and the effort values independently.
+
 ## Evolution items
 
 The [game FAQ](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/FAQ.md#how-do-i-evolve-my-pokémon) gives the rules for evolution with an item.
@@ -998,12 +1118,13 @@ If evolution occurs after battle, the party record has no item.
 The expected result stays the same for both options.
 The tests for this defect have an explicit `ignore` attribute.
 The usual `cargo battle` command lists them as ignored.
-Use `cargo regressions evolution::` for these tests. Failures are expected on the reference game.
+Use `cargo regressions evolution::` for all separate evolution tests. Failures are expected on the reference game.
 
 ### Check the proposed correction
 
 The [GitHub workflow](../.github/workflows/test.yml) checks the reference game and [PR 1785](https://github.com/Rangi42/polishedcrystal/pull/1785) in separate jobs.
-The PR job includes the tests for the known defect.
+The PR job runs the usual evolution tests and the separate tests for issue 1784.
+The Everstone and zero HP comparisons have separate causes.
 A failure in either job causes the workflow to fail.
 
 The PR revision has different ability identifiers.
@@ -1021,8 +1142,9 @@ Use a separate checkout of the test suite for this procedure.
    cargo run --locked --bin sync_ids -- .local/polishedcrystal
    ```
 
-3. Start all evolution tests.
+3. Run the usual evolution tests and all separate checks of the item correction.
 
    ```sh
-   cargo battle evolution:: -- --include-ignored
+   cargo battle evolution::
+   cargo regressions evolution::consumption:: evolution::held:: evolution::during_battle_
    ```

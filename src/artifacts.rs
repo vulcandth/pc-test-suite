@@ -253,6 +253,7 @@ fn summary(name: &str, trace: &Trace, reason: &str, location: &str) -> String {
             [
                 "Priority:",
                 "Link action:",
+                "Evolution:",
                 "Link score:",
                 "Link record:",
                 "Link random:",

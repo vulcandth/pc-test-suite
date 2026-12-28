@@ -83,7 +83,9 @@ jobs:
       - name: Check evolution and item consumption on PR 1785
         if: matrix.target == 'evolution-pr-1785'
         run: |
-          cargo battle evolution:: -- --include-ignored
+          cargo battle evolution::
+          # The proposed correction applies to the item checks from issue 1784.
+          cargo regressions evolution::consumption:: evolution::held:: evolution::during_battle_
 
       - name: Save failure screenshots and traces
         if: failure() || matrix.target == 'baseline'
