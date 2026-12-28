@@ -267,6 +267,29 @@ let error = b.check_action(Player, switch(2)).unwrap_err();
 assert!(error.to_string().contains("trapped"));
 ```
 
+## A test for each side
+
+Use `both_sides!` when the two teams can exchange roles.
+Import `crate::support::sides::{battle, both_sides, builder, play}` in the battle test module.
+Use `use super::*;` in a child module.
+Put the side under test first in the list of parameters for your function.
+
+- Use `battle(side, user, target)` to start a battle.
+- Use `builder(side, user, target)` to set options before the battle.
+- Use `play(&mut b, side, action, other)` to give the first action to the specified side.
+- Read the result with `t.after.active(side)`.
+
+The [sleep tests](../tests/battles/status/sleep.rs) include `both_sides!(rest_blocks_two_turns, rest(RUN_AWAY, 2));`.
+The macro calls `rest(Player, RUN_AWAY, 2)` and `rest(Opponent, RUN_AWAY, 2)` in separate tests.
+Each test has a separate battle and separate failure files.
+Use `cargo battle status::sleep::rest_blocks_two_turns` to run both tests.
+Add `::opponent` to select only the opponent test.
+
+Use a separate example and a control for each rule.
+An exchange of roles does not replace the control.
+Use `#[test]` in each ability, move, held item, and Bag item module.
+The four indexes use these attributes to count tests.
+
 ## Ability tests
 
 Use [one module for each ability](abilities.md).
@@ -933,6 +956,20 @@ b.rolls([90]).turn(THUNDER_WAVE, SPLASH)?;
 assert_eq!(b.opponent().status, Status::Healthy);
 ```
 
+Use `optional_rolls` for a direct call to `BattleRandom` that can be absent.
+Required bytes have priority.
+A range check cannot use an optional byte.
+Read `t.optional_rolls` to check which bytes the game used.
+The turn discards all unused optional bytes.
+
+```rust
+let user = mon(EEVEE, [SWORDS_DANCE]).status(Status::Paralysis);
+let mut b = Battle::new(user, mon(MAGIKARP, [SPLASH]))?;
+let t = b.optional_rolls([63, 64]).turn(SWORDS_DANCE, SPLASH)?;
+assert_eq!(t.optional_rolls, [63]);
+assert_eq!(t.after.player.stage(Attack), 0);
+```
+
 Use `roll_in(limit, value)` to select a value for the next `BattleRandomRange` call with that limit.
 The range starts at 0 and excludes the limit.
 For example, `roll_in(100, 90)` selects 90 in the range from 0 to 99.
@@ -948,6 +985,19 @@ For equal limits, the game uses the values in the specified order.
 A value for the specified limit has priority over a byte from `rolls`.
 One limit can apply to different checks in a turn.
 For example, accuracy and a secondary effect can both use 100.
+
+Use `optional_roll_in(limit, value)` for a range check that the game can skip.
+Required values have priority.
+An accuracy check cannot use an optional range value.
+Read `t.optional_ranges` for the limit and value of each optional range that the game used.
+Unused optional values expire after the turn.
+
+```rust
+let mut b = Battle::new(mon(MEW, [HEADBUTT]), mon(SNORLAX, [SPLASH]))?;
+let t = b.optional_roll_in(100, 29).turn(HEADBUTT, SPLASH)?;
+assert_eq!(t.optional_ranges, [(100, 29)]);
+t.messages.assert_contains("flinched!");
+```
 
 Refer to the [Thunder Wave tests](../tests/battles/moves/thunder_wave.rs) for the adjacent hit and miss values.
 

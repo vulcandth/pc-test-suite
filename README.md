@@ -108,6 +108,7 @@ For platform information, refer to the [game installation instructions](https://
 | `cargo battle type_chart::` | Check standard and inverse type matchups. |
 | `cargo battle stages::` | Check all stat stages on both sides. |
 | `cargo battle stages::accuracy::` | Check the boundary between a hit and a miss. |
+| `cargo battle status::` | Check sleep, confusion, and other status effects. |
 | `cargo battle screens::` | Check Reflect, Light Screen, Safeguard, and Mist. |
 | `cargo battle weather::` | Check weather, its duration, and its effects on both teams. |
 | `cargo battle locks::` | Check PP, the Fight menu, and moves that take more than one turn. |
@@ -207,6 +208,8 @@ An emulator error during battle setup or a turn also starts this procedure.
 5. Compare the images for the last turn.
 
 The short report includes the available priority, Speed tie, accuracy, escape, and capture checks for the last turn.
+The report lists the optional random values that the test supplied.
+Separate lines show which values the game used.
 Each hit shows the HP before damage, after damage, and after item effects.
 The full trace also includes the choices that the test supplied.
 

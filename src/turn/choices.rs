@@ -1,4 +1,4 @@
-//! Each requested choice or random value must have one use.
+//! Required choices must have one use. An optional value can expire after a turn.
 use super::Action;
 use crate::{Emulator, Move};
 use anyhow::{Context, Result, ensure};
@@ -9,6 +9,7 @@ pub(crate) struct Choices {
     pub accuracy: [VecDeque<u8>; 2],
     pub ties: VecDeque<u8>,
     pub rolls: VecDeque<u8>,
+    pub optional_rolls: OptionalRolls,
     pub ranges: VecDeque<(u8, u8)>,
     pub menu_moves: VecDeque<Move>,
     pub ai_moves: VecDeque<u8>,
@@ -25,12 +26,59 @@ pub(crate) struct Choices {
     pub offers: VecDeque<Option<u8>>,
 }
 
+/// Keep optional values separate from required choices. Drop the unused values after one turn.
+#[derive(Default, Debug)]
+pub(crate) struct OptionalRolls {
+    pub bytes: VecDeque<u8>,
+    pub ranges: VecDeque<(u8, u8)>,
+    pub used_bytes: Vec<u8>,
+    pub used_ranges: Vec<(u8, u8)>,
+}
+
+impl OptionalRolls {
+    pub fn apply(
+        &mut self,
+        choices: &mut Choices,
+        emu: &mut Emulator,
+        limit: Option<u8>,
+        trace: &mut crate::artifacts::Trace,
+    ) -> Result<()> {
+        let value = choices.required_roll(limit).or_else(|| {
+            if let Some(bound) = limit {
+                let value = take_range(&mut self.ranges, bound)?;
+                self.used_ranges.push((bound, value));
+                trace
+                    .log
+                    .push_str(&format!("Optional range: {bound}, roll {value}\n"));
+                Some(value)
+            } else {
+                let value = self.bytes.pop_front()?;
+                self.used_bytes.push(value);
+                trace.log.push_str(&format!("Optional roll: {value}\n"));
+                Some(value)
+            }
+        });
+        Choices::apply_roll(emu, trace, limit, value)
+    }
+}
+
+fn take_range(ranges: &mut VecDeque<(u8, u8)>, bound: u8) -> Option<u8> {
+    let index = ranges.iter().position(|&(limit, _)| limit == bound)?;
+    ranges.remove(index).map(|(_, value)| value)
+}
+
 impl Choices {
+    fn required_roll(&mut self, limit: Option<u8>) -> Option<u8> {
+        limit
+            .and_then(|bound| take_range(&mut self.ranges, bound))
+            .or_else(|| self.rolls.pop_front())
+    }
+
     pub(crate) fn check_ranges(&self) -> Result<()> {
         for &value in self.accuracy.iter().flatten() {
             ensure!(value < 100, "accuracy roll {value} is outside 0..100");
         }
-        for &(limit, value) in &self.ranges {
+        for &(limit, value) in self.ranges.iter().chain(&self.optional_rolls.ranges) {
             ensure!(value < limit, "roll {value} is outside 0..{limit}");
         }
         Ok(())
@@ -42,14 +90,7 @@ impl Choices {
         limit: Option<u8>,
         trace: &mut crate::artifacts::Trace,
     ) -> Result<()> {
-        let selected = self
-            .ranges
-            .iter()
-            .position(|&(bound, _)| Some(bound) == limit);
-        let value = match selected {
-            Some(index) => self.ranges.remove(index).map(|(_, value)| value),
-            None => self.rolls.pop_front(),
-        };
+        let value = self.required_roll(limit);
         Self::apply_roll(emu, trace, limit, value)
     }
 
@@ -185,5 +226,28 @@ impl Choices {
             "unused replacement choice"
         );
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Choices;
+
+    #[test]
+    fn an_optional_range_excludes_its_upper_limit() {
+        let mut choices = Choices::default();
+        choices.optional_rolls.ranges.push_back((10, 10));
+        let err = choices.check_ranges().unwrap_err();
+        assert_eq!(err.to_string(), "roll 10 is outside 0..10");
+    }
+
+    #[test]
+    fn an_unused_optional_value_cannot_excuse_a_missing_required_check() {
+        let mut choices = Choices::default();
+        choices.optional_rolls.ranges.push_back((10, 9));
+        choices.check_ranges().unwrap();
+        choices.check_used().unwrap();
+        choices.ranges.push_back((10, 9));
+        assert!(choices.check_used().is_err());
     }
 }

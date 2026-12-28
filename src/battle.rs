@@ -560,6 +560,14 @@ impl Battle {
         self
     }
 
+    /// Supply bytes for direct BattleRandom calls that can be absent in this turn.
+    /// Required bytes have priority. Range checks do not use these bytes.
+    /// The turn reports the bytes that the game used. It discards the other bytes.
+    pub fn optional_rolls(&mut self, bytes: impl IntoIterator<Item = u8>) -> &mut Self {
+        self.choices.optional_rolls.bytes.extend(bytes);
+        self
+    }
+
     /// Do one turn. Specify the player action first. The game sets the action order.
     /// If a turn fails, start a new battle.
     pub fn turn(&mut self, player: impl Into<Action>, opponent: impl Into<Action>) -> Result<Turn> {
@@ -702,6 +710,13 @@ impl<S> Battle<S> {
     /// The game can make other random choices first. This value has priority over `rolls`.
     pub fn roll_in(&mut self, limit: u8, value: u8) -> &mut Self {
         self.choices.ranges.push_back((limit, value));
+        self
+    }
+
+    /// Set a value for a range check that can be absent in this turn.
+    /// Required values and accuracy checks have priority.
+    pub fn optional_roll_in(&mut self, limit: u8, value: u8) -> &mut Self {
+        self.choices.optional_rolls.ranges.push_back((limit, value));
         self
     }
 

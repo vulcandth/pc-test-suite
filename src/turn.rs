@@ -48,6 +48,10 @@ pub struct Turn {
     pub escape_checks: Vec<EscapeCheck>,
     /// Each accuracy check in the order of execution.
     pub accuracy_checks: Vec<AccuracyCheck>,
+    /// The bytes that the game used from `Battle::optional_rolls`, in order.
+    pub optional_rolls: Vec<u8>,
+    /// Each pair contains the limit and value from a call to `Battle::optional_roll_in`.
+    pub optional_ranges: Vec<(u8, u8)>,
     /// Each strike that reached the direct damage routine.
     pub hits: Vec<Hit>,
     /// The game displays these messages in this turn.
@@ -144,7 +148,14 @@ pub(crate) fn execute(
         "battle already ended ({:?})",
         before.outcome
     );
+    if !choices.optional_rolls.bytes.is_empty() || !choices.optional_rolls.ranges.is_empty() {
+        trace.log.push_str(&format!(
+            "Optional values: bytes {:?}, ranges {:?}\n",
+            choices.optional_rolls.bytes, choices.optional_rolls.ranges
+        ));
+    }
     choices.check_ranges()?;
+    let mut optional_rolls = std::mem::take(&mut choices.optional_rolls);
     ensure!(
         choices.refusals.is_empty() || emu.byte("wBattleType")? != 6,
         "a contest has no Bag menu"
@@ -537,7 +548,7 @@ pub(crate) fn execute(
                     escape_checks.push(check);
                     continue;
                 }
-                choices.handle_roll(emu, range.take(), trace)?;
+                optional_rolls.apply(choices, emu, range.take(), trace)?;
             }
             _ => unreachable!(),
         }
@@ -575,6 +586,8 @@ pub(crate) fn execute(
         capture: ball.capture,
         escape_checks,
         accuracy_checks,
+        optional_rolls: optional_rolls.used_bytes,
+        optional_ranges: optional_rolls.used_ranges,
         hits: strikes.finish()?,
         messages: trace.messages.clone(),
         after_first: after_first.unwrap_or(after),

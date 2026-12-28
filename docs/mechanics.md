@@ -241,6 +241,41 @@ A test for a move with a second effect also checks that the attack hits.
 | [Timing](../tests/battles/screens/timing.rs) | The screen must start before the attack. Safeguard permits sleep from Rest and confusion from Outrage. Swagger can still increase Attack. | [Safeguard](https://bulbapedia.bulbagarden.net/wiki/Safeguard_(move)#Effect), [Swagger](https://bulbapedia.bulbagarden.net/wiki/Swagger_(move)#Effect) |
 | [Mist](../tests/battles/screens/mist.rs) | Guard Spec. gives the player Mist. Mist prevents stat decreases from the other side. Infiltrator bypasses Mist. | [Guard Spec.](https://bulbapedia.bulbagarden.net/wiki/Guard_Spec.#Effect), [Infiltrator](https://bulbapedia.bulbagarden.net/wiki/Infiltrator_(Ability)#Effect), [Results](regressions.md#infiltrator-against-mist) |
 
+## Status and action order
+
+The [status tests](../tests/battles/status.rs) use separate battles for each side.
+The tests check the status before and after the end of the turn.
+A test can also check the action, PP, held item, or message.
+
+| Test group | Expected result | Reference |
+| --- | --- | --- |
+| [Existing status](../tests/battles/status/existing.rs) | Only one major status can apply at a time. Confusion can occur with each major status. A Fire attack can thaw the target. | [Status conditions](https://bulbapedia.bulbagarden.net/wiki/Non-volatile_status_condition), [Freeze](https://bulbapedia.bulbagarden.net/wiki/Freeze_(status_condition)#Effect) |
+| [Sleep](../tests/battles/status/sleep.rs) | A normal sleep prevents one to three actions. Early Bird decreases the counter twice on each turn. The counter stops on the bench. | [Game features](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/FEATURES.md#L60), [Early Bird](https://bulbapedia.bulbagarden.net/wiki/Early_Bird_(Ability)#Effect), [Sleep](https://bulbapedia.bulbagarden.net/wiki/Sleep_(status_condition)#Generation_VI_onwards) |
+| [Rest](../tests/battles/status/rest.rs) | Rest restores all HP and replaces the previous status with sleep. Full HP prevents Rest. A Chesto Berry or Lum Berry cures sleep immediately. | [Rest](https://bulbapedia.bulbagarden.net/wiki/Rest_(move)#Effect), [Chesto Berry](https://bulbapedia.bulbagarden.net/wiki/Chesto_Berry#Effect) |
+| [Sleep Talk](../tests/battles/status/sleep_talk.rs) | Sleep Talk uses its own PP. It can call a move that has no PP. Empty slots cannot change the selection. | [Sleep Talk](https://bulbapedia.bulbagarden.net/wiki/Sleep_Talk_(move)#Effect), [Selection](https://github.com/smogon/pokemon-showdown/blob/master/data/moves.ts#L16851-L16867) |
+| [Bad Dreams](../tests/battles/status/bad_dreams.rs) | A sleeping opponent loses 1/8 of maximum HP. Hydration and Shed Skin can cure sleep before this check. Magic Guard prevents this damage. | [Bad Dreams](https://bulbapedia.bulbagarden.net/wiki/Bad_Dreams_(Ability)#Effect), [Magic Guard](https://bulbapedia.bulbagarden.net/wiki/Magic_Guard_(Ability)#Effect) |
+| [Confusion](../tests/battles/status/confusion.rs) | Confusion lasts one to four actions. Another use cannot reset the counter. The chance of damage to the user is one in three. | [Change log](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/CHANGELOG.md#L766), [Counter](https://github.com/smogon/pokemon-showdown/blob/master/data/conditions.ts#L160-L192) |
+| [Damage from confusion](../tests/battles/status/self_damage.rs) | The attack has 40 power. Use the Attack and Defense of the same member. Do not apply a random damage factor. | [Confusion](https://bulbapedia.bulbagarden.net/wiki/Confusion_(status_condition)#Effect) |
+| [Survival](../tests/battles/status/survival.rs) | Sturdy and Focus Sash can prevent a knockout from confusion at full HP. Focus Band can also protect an injured member. | [Sturdy](https://bulbapedia.bulbagarden.net/wiki/Sturdy_(Ability)#Effect), [Focus Sash](https://bulbapedia.bulbagarden.net/wiki/Focus_Sash#Effect), [Focus Band](https://bulbapedia.bulbagarden.net/wiki/Focus_Band#Effect) |
+| [Attraction](../tests/battles/status/attraction.rs) | The members must have opposite genders. Attraction can prevent half of the actions. A switch on either side ends the effect. | [Attract](https://bulbapedia.bulbagarden.net/wiki/Attract_(move)#Effect), [Destiny Knot](https://bulbapedia.bulbagarden.net/wiki/Destiny_Knot#Effect) |
+| [Action checks](../tests/battles/status/order.rs) | A flinch prevents a confusion check. Damage from confusion prevents the attraction and paralysis checks. Attraction can prevent the paralysis check. | [Flinch](https://bulbapedia.bulbagarden.net/wiki/Flinch#Effect), [Confusion](https://github.com/smogon/pokemon-showdown/blob/master/data/conditions.ts#L177-L201), [Paralysis](https://github.com/smogon/pokemon-showdown/blob/master/data/conditions.ts#L33-L39) |
+| [Flinches](../tests/battles/status/flinch.rs) | Shield Dust and Covert Cloak block additional flinches from held items and Stench. Steadfast increases Speed after a flinch. | [Shield Dust](https://bulbapedia.bulbagarden.net/wiki/Shield_Dust_(Ability)#Effect), [Covert Cloak](https://bulbapedia.bulbagarden.net/wiki/Covert_Cloak#Effect), [Steadfast](https://bulbapedia.bulbagarden.net/wiki/Steadfast_(Ability)#Effect) |
+| [Recharge](../tests/battles/status/late_flinch.rs) | A slower attack cannot cause a flinch after the faster member acts. A hit with Hyper Beam or Giga Impact requires a recharge turn. | [Flinch](https://bulbapedia.bulbagarden.net/wiki/Flinch#Effect), [Recharge](https://bulbapedia.bulbagarden.net/wiki/Hyper_Beam_(move)#Generation_II) |
+| [Poison Touch](../tests/battles/status/poison_touch.rs) | Shield Dust and Covert Cloak protect the target from Poison Touch. A move with no contact cannot activate this ability. | [Poison Touch](https://bulbapedia.bulbagarden.net/wiki/Poison_Touch_(Ability)#Effect), [Covert Cloak](https://bulbapedia.bulbagarden.net/wiki/Covert_Cloak#Effect) |
+| [Contact](../tests/battles/status/contact.rs) | Protect Pads protect the attacker from Static, Flame Body, Effect Spore, and Poison Point. Shield Dust and Covert Cloak permit these effects on the attacker. | [Protective Pads](https://bulbapedia.bulbagarden.net/wiki/Protective_Pads#Effect), [Contact](https://bulbapedia.bulbagarden.net/wiki/Contact), [Poison Point](https://bulbapedia.bulbagarden.net/wiki/Poison_Point_(Ability)#Effect) |
+| [Thaw](../tests/battles/status/thaw.rs) | Fire attacks thaw a frozen target. Scald can also thaw the target. Sheer Force removes this effect from Scald. | [Freeze](https://bulbapedia.bulbagarden.net/wiki/Freeze_(status_condition)#Effect), [Thaw check](https://github.com/smogon/pokemon-showdown/blob/master/data/conditions.ts#L104-L120) |
+| [Cures](../tests/battles/status/cures.rs) | Natural Cure removes the status on a switch. Heal Bell can cure a member with Soundproof on the bench. Shed Skin has a 30% chance to cure a status. | [Natural Cure](https://bulbapedia.bulbagarden.net/wiki/Natural_Cure_(Ability)#Effect), [Heal Bell](https://bulbapedia.bulbagarden.net/wiki/Heal_Bell_(move)#Effect), [Shed Skin](https://bulbapedia.bulbagarden.net/wiki/Shed_Skin_(Ability)#Effect) |
+| [Synchronize](../tests/battles/status/synchronize.rs) | Synchronize returns a status through a substitute. It acts before a Lum Berry. A held orb cannot activate Synchronize. | [Synchronize](https://bulbapedia.bulbagarden.net/wiki/Synchronize_(Ability)#Effect) |
+
+The tests use the [Generation II rule for flinches](https://bulbapedia.bulbagarden.net/wiki/Flinch#Generation_II) during sleep and freeze.
+A move such as Headbutt cannot cause a flinch in these conditions.
+King’s Rock can still cause a flinch.
+
+The [confusion table](https://bulbapedia.bulbagarden.net/wiki/Confusion_(status_condition)#Effect) gives different rules for different game versions.
+The tests use the Generation II rule for the random damage factor.
+They use the later rule that a burn does not decrease damage from confusion.
+The [regression tables](regressions.md) give the differences between the expected results and the reference game.
+
 ## Replacement effects
 
 Use the [switch tests](../tests/battles/switches.rs) to check each side.

@@ -706,3 +706,44 @@ fn an_opening_switch_rejects_an_empty_slot() -> Result<()> {
 fn an_opening_switch_cannot_carry_over_to_turn_one() -> Result<()> {
     reject_opening(ability::CLEAR_BODY, 3, "unused replacement choice")
 }
+
+// A skipped action must leave a record of the test input, even if no range check occurs.
+fn optional_report(value: u8) -> Result<String> {
+    let path = failed_probe("optional values", |root| {
+        let user = mon(MEW, [HEADBUTT]).status(Status::Paralysis);
+        let mut b = Battle::builder(user, mon(SNORLAX, [SPLASH]).level(45))
+            .artifacts(root)
+            .start()?;
+        b.optional_rolls([value])
+            .optional_roll_in(100, 29)
+            .turn(HEADBUTT, SPLASH)?;
+        panic!("optional values");
+    })?;
+    Ok(fs::read_to_string(path.join("failure.txt"))?)
+}
+
+#[test]
+fn the_report_lists_the_optional_values_that_the_game_used() -> Result<()> {
+    let report = optional_report(64)?;
+    assert!(
+        report.contains("Optional values: bytes [64], ranges [(100, 29)]"),
+        "{report}"
+    );
+    assert!(report.contains("Optional roll: 64"), "{report}");
+    assert!(report.contains("Optional range: 100, roll 29"), "{report}");
+    assert!(report.contains("flinched!"), "{report}");
+    Ok(())
+}
+
+#[test]
+fn a_skipped_roll_only_appears_in_the_list_of_supplied_values() -> Result<()> {
+    let report = optional_report(63)?;
+    assert!(
+        report.contains("Optional values: bytes [63], ranges [(100, 29)]"),
+        "{report}"
+    );
+    assert!(report.contains("Optional roll: 63"), "{report}");
+    assert!(!report.contains("Optional range:"), "{report}");
+    assert!(report.contains("fully paralyzed!"), "{report}");
+    Ok(())
+}

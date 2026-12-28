@@ -27,3 +27,24 @@ pub(crate) fn builder(
         Opponent => Battle::builder(target, user),
     }
 }
+
+// Each side has a separate test name, battle, and set of failure files.
+macro_rules! both_sides {
+    ($name:ident, $check:ident($($arg:expr),* $(,)?) $(,)?) => {
+        mod $name {
+            use super::*;
+
+            #[test]
+            fn player() -> pc_test_suite::Result<()> {
+                $check(pc_test_suite::Side::Player, $($arg),*)
+            }
+
+            #[test]
+            fn opponent() -> pc_test_suite::Result<()> {
+                $check(pc_test_suite::Side::Opponent, $($arg),*)
+            }
+        }
+    };
+}
+
+pub(crate) use both_sides;

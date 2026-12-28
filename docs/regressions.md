@@ -1,6 +1,6 @@
 # Separate regression tests
 
-**305 checks failed on [reference game 8d20fd09](https://github.com/Rangi42/polishedcrystal/commit/8d20fd096ae09a194410e4d2201492b62acdd194).**
+**373 checks failed on [reference game 8d20fd09](https://github.com/Rangi42/polishedcrystal/commit/8d20fd096ae09a194410e4d2201492b62acdd194).**
 Each row in a failure table shows one failed check.
 The **Expected** column gives the rule that the test checks.
 The **Actual** column gives the result from the reference game.
@@ -17,7 +17,7 @@ Results from other builds have a separate label.
 | [Pain Split](#pain-split) | 3 | The HP transfer occurs through Protect and a substitute. |
 | [Brave Bird](#brave-bird) | 1 | Recoil is less than one third of the damage. The game rule needs confirmation. |
 | [Skill Swap](#skill-swap) | 2 | Both abilities change after the target uses Protect. |
-| [Sleep Talk](#sleep-talk) | 2 | An empty move slot changes the move that Sleep Talk uses. |
+| [Sleep Talk](#sleep-talk) | 18 | With empty slots, Sleep Talk can call the wrong move or repeat until timeout. |
 | [Return](#return) | 1 | At zero friendship, Return causes only 1 HP of damage. The game rule needs confirmation. |
 | [Speed with effort value items](#speed-with-effort-value-items) | 14 | All seven items leave Speed unchanged. The holder acts too early. |
 | [Dusk Ball](#dusk-ball) | 2 | The outdoor catch rate has no increase at night or in the evening. |
@@ -65,6 +65,13 @@ Results from other builds have a separate label.
 | [Infiltrator against Mist](#infiltrator-against-mist) | 9 | Mist prevents stat decreases from moves with Infiltrator. |
 | [Solar Beam in adverse weather](#solar-beam-in-adverse-weather) | 12 | Solar Beam does full damage in rain, sand, and hail. |
 | [Freeze in sunlight](#freeze-in-sunlight) | 14 | Ice attacks can freeze a target in sun and replace burn or poison. |
+| [Survival after confusion damage](#survival-after-confusion-damage) | 8 | Confusion damage bypasses Sturdy, Focus Sash, and Focus Band. |
+| [Recharge after a late hit](#recharge-after-a-late-hit) | 12 | A second hit can let the first attacker skip a recharge turn. |
+| [Flinches with Covert Cloak](#flinches-with-covert-cloak) | 10 | Covert Cloak permits flinches from Stench and two held items. |
+| [Flinches after a substitute breaks](#flinches-after-a-substitute-breaks) | 6 | The hit that breaks a substitute can cause the member to flinch. |
+| [Protection against Poison Touch](#protection-against-poison-touch) | 4 | Poison Touch bypasses Shield Dust and Covert Cloak. |
+| [Synchronize with a held orb](#synchronize-with-a-held-orb) | 4 | An orb also gives the other member a status through Synchronize. |
+| [Synchronize through a substitute](#synchronize-through-a-substitute) | 8 | A substitute prevents the return of four status conditions. |
 | [Leech Seed](#leech-seed) | 2 | The recipient gets less HP than the target loses. The game rule needs confirmation. |
 | [Held items after evolution](#held-items-after-evolution) | 24 | The active record or the backup keeps the item. Some items return after victory. |
 
@@ -217,19 +224,53 @@ The [tests](../tests/battles/moves/sleep_talk.rs) put Sleep Talk in slot 1 and S
 [Swords Dance is the only possible selection](https://pokemondb.net/move/sleep-talk).
 The user is asleep.
 
+The [slot tests](../tests/battles/status/sleep_talk.rs) put Sleep Talk and Swords Dance in each possible pair of slots.
+Slot numbers start at 1.
+Dig and Fly fill other occupied slots in that order.
+The [selection rule](https://github.com/smogon/pokemon-showdown/blob/master/data/moves.ts#L16851-L16867) excludes both charge moves.
+The original checks measure the Attack change.
+The slot tests also check the name of the move and the PP cost.
+
+The member knows three moves. Sleep Talk can select itself if it comes immediately after Swords Dance.
+The test checks for three consecutive messages for Sleep Talk.
+A timeout alone cannot give this failure.
+
 | Failed check | Expected | Actual | Game commit |
 | --- | --- | --- | --- |
 | Two moves | Swords Dance. Attack +2. | Empty slot 4. Attack 0. | [8d20fd09][game-8d20fd09] <!-- test moves::sleep_talk::uses_the_other_move_during_sleep --> <!-- observed 0, expected 2 --> |
 | Three moves, with Dig in slot 3 | Swords Dance. Attack +2. | Dig. Attack 0. | [8d20fd09][game-8d20fd09] <!-- test moves::sleep_talk::uses_the_only_eligible_move_in_three_slots --> <!-- observed 0, expected 2 --> |
+| Player. 2 moves. Sleep Talk in slot 1. Swords Dance in slot 2. | Slot 2. Swords Dance. | Slot 4 is empty. The game shows Sleep Talk twice and a miss. | [8d20fd09][game-8d20fd09] <!-- test status::sleep_talk::player_two_moves_talk_in_1_dance_in_2 --> <!-- observed Some("Sleep Talk!"), expected Some("Swords Dance!") --> |
+| Player. 2 moves. Sleep Talk in slot 2. Swords Dance in slot 1. | Slot 1. Swords Dance. | Slot 3 is empty. The game shows Sleep Talk twice and a miss. | [8d20fd09][game-8d20fd09] <!-- test status::sleep_talk::player_two_moves_talk_in_2_dance_in_1 --> <!-- observed Some("Sleep Talk!"), expected Some("Swords Dance!") --> |
+| Player. 3 moves. Sleep Talk in slot 1. Swords Dance in slot 2. | Slot 2. Swords Dance. | Slot 3 contains Dig. Dig fails. | [8d20fd09][game-8d20fd09] <!-- test status::sleep_talk::player_three_moves_talk_in_1_dance_in_2 --> <!-- observed Some("Dig!"), expected Some("Swords Dance!") --> |
+| Player. 3 moves. Sleep Talk in slot 1. Swords Dance in slot 3. | Slot 3. Swords Dance. | Slot 4 is empty. The game shows Sleep Talk twice and a miss. | [8d20fd09][game-8d20fd09] <!-- test status::sleep_talk::player_three_moves_talk_in_1_dance_in_3 --> <!-- observed Some("Sleep Talk!"), expected Some("Swords Dance!") --> |
+| Player. 3 moves. Sleep Talk in slot 2. Swords Dance in slot 1. | Slot 1. Swords Dance. | The game repeats Sleep Talk until the turn times out. | [8d20fd09][game-8d20fd09] <!-- test status::sleep_talk::player_three_moves_talk_in_2_dance_in_1 --> <!-- observed Sleep Talk repeated at least three times --> |
+| Player. 3 moves. Sleep Talk in slot 2. Swords Dance in slot 3. | Slot 3. Swords Dance. | Slot 4 is empty. The game shows Sleep Talk twice and a miss. | [8d20fd09][game-8d20fd09] <!-- test status::sleep_talk::player_three_moves_talk_in_2_dance_in_3 --> <!-- observed Some("Sleep Talk!"), expected Some("Swords Dance!") --> |
+| Player. 3 moves. Sleep Talk in slot 3. Swords Dance in slot 1. | Slot 1. Swords Dance. | Slot 2 contains Dig. Dig fails. | [8d20fd09][game-8d20fd09] <!-- test status::sleep_talk::player_three_moves_talk_in_3_dance_in_1 --> <!-- observed Some("Dig!"), expected Some("Swords Dance!") --> |
+| Player. 3 moves. Sleep Talk in slot 3. Swords Dance in slot 2. | Slot 2. Swords Dance. | The game repeats Sleep Talk until the turn times out. | [8d20fd09][game-8d20fd09] <!-- test status::sleep_talk::player_three_moves_talk_in_3_dance_in_2 --> <!-- observed Sleep Talk repeated at least three times --> |
+| Opponent. 2 moves. Sleep Talk in slot 1. Swords Dance in slot 2. | Slot 2. Swords Dance. | Slot 4 is empty. The game shows Sleep Talk twice and a miss. | [8d20fd09][game-8d20fd09] <!-- test status::sleep_talk::opponent_two_moves_talk_in_1_dance_in_2 --> <!-- observed Some("Sleep Talk!"), expected Some("Swords Dance!") --> |
+| Opponent. 2 moves. Sleep Talk in slot 2. Swords Dance in slot 1. | Slot 1. Swords Dance. | Slot 3 is empty. The game shows Sleep Talk twice and a miss. | [8d20fd09][game-8d20fd09] <!-- test status::sleep_talk::opponent_two_moves_talk_in_2_dance_in_1 --> <!-- observed Some("Sleep Talk!"), expected Some("Swords Dance!") --> |
+| Opponent. 3 moves. Sleep Talk in slot 1. Swords Dance in slot 2. | Slot 2. Swords Dance. | Slot 3 contains Dig. Dig fails. | [8d20fd09][game-8d20fd09] <!-- test status::sleep_talk::opponent_three_moves_talk_in_1_dance_in_2 --> <!-- observed Some("Dig!"), expected Some("Swords Dance!") --> |
+| Opponent. 3 moves. Sleep Talk in slot 1. Swords Dance in slot 3. | Slot 3. Swords Dance. | Slot 4 is empty. The game shows Sleep Talk twice and a miss. | [8d20fd09][game-8d20fd09] <!-- test status::sleep_talk::opponent_three_moves_talk_in_1_dance_in_3 --> <!-- observed Some("Sleep Talk!"), expected Some("Swords Dance!") --> |
+| Opponent. 3 moves. Sleep Talk in slot 2. Swords Dance in slot 1. | Slot 1. Swords Dance. | The game repeats Sleep Talk until the turn times out. | [8d20fd09][game-8d20fd09] <!-- test status::sleep_talk::opponent_three_moves_talk_in_2_dance_in_1 --> <!-- observed Sleep Talk repeated at least three times --> |
+| Opponent. 3 moves. Sleep Talk in slot 2. Swords Dance in slot 3. | Slot 3. Swords Dance. | Slot 4 is empty. The game shows Sleep Talk twice and a miss. | [8d20fd09][game-8d20fd09] <!-- test status::sleep_talk::opponent_three_moves_talk_in_2_dance_in_3 --> <!-- observed Some("Sleep Talk!"), expected Some("Swords Dance!") --> |
+| Opponent. 3 moves. Sleep Talk in slot 3. Swords Dance in slot 1. | Slot 1. Swords Dance. | Slot 2 contains Dig. Dig fails. | [8d20fd09][game-8d20fd09] <!-- test status::sleep_talk::opponent_three_moves_talk_in_3_dance_in_1 --> <!-- observed Some("Dig!"), expected Some("Swords Dance!") --> |
+| Opponent. 3 moves. Sleep Talk in slot 3. Swords Dance in slot 2. | Slot 2. Swords Dance. | The game repeats Sleep Talk until the turn times out. | [8d20fd09][game-8d20fd09] <!-- test status::sleep_talk::opponent_three_moves_talk_in_3_dance_in_2 --> <!-- observed Sleep Talk repeated at least three times --> |
 
 | Control that passed | Expected and actual result |
 | --- | --- |
 | Four moves, with Dig and Fly in slots 3 and 4 | Sleep Talk selects Swords Dance. Attack increases by two stages. |
 | The user is awake | Attack stays at stage 0. |
+| Four moves on either side. All 12 pairs of slots per side. | Sleep Talk calls Swords Dance. Attack increases by two stages. Only Sleep Talk loses PP. |
+| Swords Dance has 0 PP or 1 PP. | Sleep Talk can call Swords Dance. The PP of Swords Dance do not change. |
+| Only Dig, Fly, and Metronome, Sketch, or Solar Beam are available. | Sleep Talk fails. |
+| The user wakes on this turn. | Sleep Talk cannot increase Attack. |
 
 The battle menus gave the same three selections.
 The [selection loop](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/move_effects/sleep_talk.asm) stops at the first empty slot.
 The next loop reads the flags as if all four slots had moves.
+
+In a separate build, the loop shifted the flags once for each of the four slots, including the empty slots.
+All 54 slot tests and all seven original tests passed in that build.
 
 ## Return
 
@@ -1513,6 +1554,213 @@ The [caller](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a19441
 The game omits the usual type and status checks.
 A separate build cleared the zero flag on this return.
 All 44 tests in this group passed in that build.
+
+## Survival after confusion damage
+
+The [tests](../tests/battles/status/survival.rs) give Geodude +6 Attack and −6 Defense.
+Magikarp uses Confuse Ray.
+Geodude hits itself on the next turn.
+The damage exceeds 115 HP, the maximum for this Geodude.
+
+[Sturdy](https://bulbapedia.bulbagarden.net/wiki/Sturdy_(Ability)#Effect) and [Focus Sash](https://bulbapedia.bulbagarden.net/wiki/Focus_Sash#Effect) can prevent a knockout from confusion at full HP.
+[Focus Band](https://bulbapedia.bulbagarden.net/wiki/Focus_Band#Effect) can also protect an injured holder.
+The test records the [random byte](tests.md) that the game uses.
+A missing byte is an error even if the final HP is correct.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Player. Sturdy at full HP. | Geodude survives with 1 HP. | Geodude faints. | [8d20fd09][game-8d20fd09] <!-- test status::survival::player_sturdy_keeps_one_hp_after_confusion --> <!-- observed 0, expected 1 --> |
+| Player. Focus Sash at full HP. | Geodude uses the item and survives with 1 HP. | Geodude faints. | [8d20fd09][game-8d20fd09] <!-- test status::survival::player_focus_sash_keeps_one_hp_after_confusion --> <!-- observed 0, expected 1 --> |
+| Player. Focus Band at 20 HP. Byte 29. | The game uses 29. Geodude survives with 1 HP. | The game skips the check. Geodude faints. | [8d20fd09][game-8d20fd09] <!-- test status::survival::player_focus_band_stops_confusion_on_29 --> <!-- observed [], expected [29] --> |
+| Player. Focus Band at 20 HP. Byte 30. | The game uses 30. Geodude faints. | The game skips the check. Geodude faints. | [8d20fd09][game-8d20fd09] <!-- test status::survival::player_focus_band_checks_confusion_and_fails_on_30 --> <!-- observed [], expected [30] --> |
+| Opponent. Sturdy at full HP. | Geodude survives with 1 HP. | Geodude faints. | [8d20fd09][game-8d20fd09] <!-- test status::survival::opponent_sturdy_keeps_one_hp_after_confusion --> <!-- observed 0, expected 1 --> |
+| Opponent. Focus Sash at full HP. | Geodude uses the item and survives with 1 HP. | Geodude faints. | [8d20fd09][game-8d20fd09] <!-- test status::survival::opponent_focus_sash_keeps_one_hp_after_confusion --> <!-- observed 0, expected 1 --> |
+| Opponent. Focus Band at 20 HP. Byte 29. | The game uses 29. Geodude survives with 1 HP. | The game skips the check. Geodude faints. | [8d20fd09][game-8d20fd09] <!-- test status::survival::opponent_focus_band_stops_confusion_on_29 --> <!-- observed [], expected [29] --> |
+| Opponent. Focus Band at 20 HP. Byte 30. | The game uses 30. Geodude faints. | The game skips the check. Geodude faints. | [8d20fd09][game-8d20fd09] <!-- test status::survival::opponent_focus_band_checks_confusion_and_fails_on_30 --> <!-- observed [], expected [30] --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| Full HP with Rock Head and no item. | Geodude faints. |
+| 20 HP with Sturdy or Focus Sash. | Geodude faints. |
+| Full HP with Focus Sash. Geodude uses Splash. | Geodude keeps 115 HP and the item. |
+| 20 HP with Focus Band. Dragon Rage hits. | The game uses the specified byte. Geodude survives on 29 and faints on 30. |
+
+The [confusion routine](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L733-L752) sends the damage to a [separate routine](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L4710-L4725).
+A comparison build used the [survival checks](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L2703-L2747) for the three protections.
+All 20 survival tests and all 12 random number tests passed in that build.
+
+## Recharge after a late hit
+
+In these [tests](../tests/battles/status/late_flinch.rs), Mew moves first and hits Koffing.
+Koffing uses Tackle with King’s Rock, Razor Fang, or Stench.
+The test supplies 9 for the flinch check.
+On the next turn, the test selects Swords Dance if the menu permits the move.
+
+A [flinch](https://bulbapedia.bulbagarden.net/wiki/Flinch) cannot prevent an action that is complete.
+The [recharge rule](https://bulbapedia.bulbagarden.net/wiki/Hyper_Beam_(move)#Generation_II) requires Mew to wait one turn after the hit.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Player. Hyper Beam. King’s Rock. | Mew recharges. Attack stays at 0. | Mew uses Swords Dance. Attack increases to +2. | [8d20fd09][game-8d20fd09] <!-- test status::late_flinch::player_hyper_beam_still_needs_recharge_after_kings_rock_on_9 --> <!-- observed 2, expected 0 --> |
+| Player. Hyper Beam. Razor Fang. | Mew recharges. Attack stays at 0. | Mew uses Swords Dance. Attack increases to +2. | [8d20fd09][game-8d20fd09] <!-- test status::late_flinch::player_hyper_beam_still_needs_recharge_after_razor_fang_on_9 --> <!-- observed 2, expected 0 --> |
+| Player. Hyper Beam. Stench. | Mew recharges. Attack stays at 0. | Mew uses Swords Dance. Attack increases to +2. | [8d20fd09][game-8d20fd09] <!-- test status::late_flinch::player_hyper_beam_still_needs_recharge_after_stench_on_9 --> <!-- observed 2, expected 0 --> |
+| Player. Giga Impact. King’s Rock. | Mew recharges. Attack stays at 0. | Mew uses Swords Dance. Attack increases to +2. | [8d20fd09][game-8d20fd09] <!-- test status::late_flinch::player_giga_impact_still_needs_recharge_after_kings_rock_on_9 --> <!-- observed 2, expected 0 --> |
+| Player. Giga Impact. Razor Fang. | Mew recharges. Attack stays at 0. | Mew uses Swords Dance. Attack increases to +2. | [8d20fd09][game-8d20fd09] <!-- test status::late_flinch::player_giga_impact_still_needs_recharge_after_razor_fang_on_9 --> <!-- observed 2, expected 0 --> |
+| Player. Giga Impact. Stench. | Mew recharges. Attack stays at 0. | Mew uses Swords Dance. Attack increases to +2. | [8d20fd09][game-8d20fd09] <!-- test status::late_flinch::player_giga_impact_still_needs_recharge_after_stench_on_9 --> <!-- observed 2, expected 0 --> |
+| Opponent. Hyper Beam. King’s Rock. | Mew recharges. Attack stays at 0. | Mew uses Swords Dance. Attack increases to +2. | [8d20fd09][game-8d20fd09] <!-- test status::late_flinch::opponent_hyper_beam_still_needs_recharge_after_kings_rock_on_9 --> <!-- observed 2, expected 0 --> |
+| Opponent. Hyper Beam. Razor Fang. | Mew recharges. Attack stays at 0. | Mew uses Swords Dance. Attack increases to +2. | [8d20fd09][game-8d20fd09] <!-- test status::late_flinch::opponent_hyper_beam_still_needs_recharge_after_razor_fang_on_9 --> <!-- observed 2, expected 0 --> |
+| Opponent. Hyper Beam. Stench. | Mew recharges. Attack stays at 0. | Mew uses Swords Dance. Attack increases to +2. | [8d20fd09][game-8d20fd09] <!-- test status::late_flinch::opponent_hyper_beam_still_needs_recharge_after_stench_on_9 --> <!-- observed 2, expected 0 --> |
+| Opponent. Giga Impact. King’s Rock. | Mew recharges. Attack stays at 0. | Mew uses Swords Dance. Attack increases to +2. | [8d20fd09][game-8d20fd09] <!-- test status::late_flinch::opponent_giga_impact_still_needs_recharge_after_kings_rock_on_9 --> <!-- observed 2, expected 0 --> |
+| Opponent. Giga Impact. Razor Fang. | Mew recharges. Attack stays at 0. | Mew uses Swords Dance. Attack increases to +2. | [8d20fd09][game-8d20fd09] <!-- test status::late_flinch::opponent_giga_impact_still_needs_recharge_after_razor_fang_on_9 --> <!-- observed 2, expected 0 --> |
+| Opponent. Giga Impact. Stench. | Mew recharges. Attack stays at 0. | Mew uses Swords Dance. Attack increases to +2. | [8d20fd09][game-8d20fd09] <!-- test status::late_flinch::opponent_giga_impact_still_needs_recharge_after_stench_on_9 --> <!-- observed 2, expected 0 --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| Tackle with King’s Rock or Razor Fang. Value 10. | Mew recharges after either move. |
+| Tackle with Stench. Value 10. | Mew recharges after either move. |
+| Headbutt. Values 29 and 30. | Mew recharges after either move. |
+
+The [move check](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L5713-L5735) verifies which member moved first.
+The [item and ability check](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L3432-L3458) skips this step.
+Both paths can [clear the recharge flag](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L6087-L6092).
+A comparison build checked the turn order on both paths.
+All 32 tests passed in that build.
+
+## Flinches with Covert Cloak
+
+In the [flinch tests](../tests/battles/status/flinch.rs), Eevee holds [Covert Cloak](https://bulbapedia.bulbagarden.net/wiki/Covert_Cloak#Effect).
+Koffing or Sylveon uses Tackle before Eevee can use Swords Dance.
+[Serene Grace](https://bulbapedia.bulbagarden.net/wiki/Flinch#Generation_V_onwards) doubles the chance of a flinch from King’s Rock or Razor Fang.
+The cloak must prevent the flinch in both cases.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Player. King’s Rock. Value 9. | Eevee uses Swords Dance. | Eevee flinches and loses its action. | [8d20fd09][game-8d20fd09] <!-- test status::flinch::player_kings_rock_fails_against_covert_cloak_on_9 --> <!-- observed true, expected false --> |
+| Player. Razor Fang. Value 9. | Eevee uses Swords Dance. | Eevee flinches and loses its action. | [8d20fd09][game-8d20fd09] <!-- test status::flinch::player_razor_fang_fails_against_covert_cloak_on_9 --> <!-- observed true, expected false --> |
+| Player. Stench. Value 9. | Eevee uses Swords Dance. | Eevee flinches and loses its action. | [8d20fd09][game-8d20fd09] <!-- test status::flinch::player_stench_fails_against_covert_cloak_on_9 --> <!-- observed true, expected false --> |
+| Player. Serene Grace with King’s Rock. Value 19. | Eevee uses Swords Dance. | Eevee flinches and loses its action. | [8d20fd09][game-8d20fd09] <!-- test status::flinch::player_serene_grace_with_kings_rock_fails_against_covert_cloak_on_19 --> <!-- observed true, expected false --> |
+| Player. Serene Grace with Razor Fang. Value 19. | Eevee uses Swords Dance. | Eevee flinches and loses its action. | [8d20fd09][game-8d20fd09] <!-- test status::flinch::player_serene_grace_with_razor_fang_fails_against_covert_cloak_on_19 --> <!-- observed true, expected false --> |
+| Opponent. King’s Rock. Value 9. | Eevee uses Swords Dance. | Eevee flinches and loses its action. | [8d20fd09][game-8d20fd09] <!-- test status::flinch::opponent_kings_rock_fails_against_covert_cloak_on_9 --> <!-- observed true, expected false --> |
+| Opponent. Razor Fang. Value 9. | Eevee uses Swords Dance. | Eevee flinches and loses its action. | [8d20fd09][game-8d20fd09] <!-- test status::flinch::opponent_razor_fang_fails_against_covert_cloak_on_9 --> <!-- observed true, expected false --> |
+| Opponent. Stench. Value 9. | Eevee uses Swords Dance. | Eevee flinches and loses its action. | [8d20fd09][game-8d20fd09] <!-- test status::flinch::opponent_stench_fails_against_covert_cloak_on_9 --> <!-- observed true, expected false --> |
+| Opponent. Serene Grace with King’s Rock. Value 19. | Eevee uses Swords Dance. | Eevee flinches and loses its action. | [8d20fd09][game-8d20fd09] <!-- test status::flinch::opponent_serene_grace_with_kings_rock_fails_against_covert_cloak_on_19 --> <!-- observed true, expected false --> |
+| Opponent. Serene Grace with Razor Fang. Value 19. | Eevee uses Swords Dance. | Eevee flinches and loses its action. | [8d20fd09][game-8d20fd09] <!-- test status::flinch::opponent_serene_grace_with_razor_fang_fails_against_covert_cloak_on_19 --> <!-- observed true, expected false --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| Headbutt against Covert Cloak. Value 29. | Eevee can use Swords Dance. |
+| No cloak. King’s Rock, Razor Fang, or Stench. | Eevee flinches on 9 and acts on 10. |
+| No cloak. Serene Grace with either item. | Eevee flinches on 19 and acts on 20. |
+| Caterpie with Shield Dust. King’s Rock, Razor Fang, or Stench. | Caterpie can use Swords Dance. |
+
+The [move check](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L2394-L2412) tests for Shield Dust and Covert Cloak.
+The [extra flinch check](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L3432-L3458) tests only for Shield Dust.
+A comparison build also checked the held item.
+All 92 tests for flinches from direct hits passed in that build.
+
+## Flinches after a substitute breaks
+
+In these [tests](../tests/battles/status/flinch.rs), Eevee makes a substitute on turn one.
+On turn two, Koffing uses Tackle first.
+The hit removes the substitute.
+Eevee keeps its HP.
+A [substitute](https://bulbapedia.bulbagarden.net/wiki/Flinch#Effect) must also prevent a flinch from this hit.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Player. King’s Rock. | Eevee uses Swords Dance. Attack increases to +2. | Eevee flinches. Attack stays at 0. | [8d20fd09][game-8d20fd09] <!-- test status::flinch::player_kings_rock_cannot_flinch_through_a_broken_substitute --> <!-- observed 0, expected 2 --> |
+| Player. Razor Fang. | Eevee uses Swords Dance. Attack increases to +2. | Eevee flinches. Attack stays at 0. | [8d20fd09][game-8d20fd09] <!-- test status::flinch::player_razor_fang_cannot_flinch_through_a_broken_substitute --> <!-- observed 0, expected 2 --> |
+| Player. Stench. | Eevee uses Swords Dance. Attack increases to +2. | Eevee flinches. Attack stays at 0. | [8d20fd09][game-8d20fd09] <!-- test status::flinch::player_stench_cannot_flinch_through_a_broken_substitute --> <!-- observed 0, expected 2 --> |
+| Opponent. King’s Rock. | Eevee uses Swords Dance. Attack increases to +2. | Eevee flinches. Attack stays at 0. | [8d20fd09][game-8d20fd09] <!-- test status::flinch::opponent_kings_rock_cannot_flinch_through_a_broken_substitute --> <!-- observed 0, expected 2 --> |
+| Opponent. Razor Fang. | Eevee uses Swords Dance. Attack increases to +2. | Eevee flinches. Attack stays at 0. | [8d20fd09][game-8d20fd09] <!-- test status::flinch::opponent_razor_fang_cannot_flinch_through_a_broken_substitute --> <!-- observed 0, expected 2 --> |
+| Opponent. Stench. | Eevee uses Swords Dance. Attack increases to +2. | Eevee flinches. Attack stays at 0. | [8d20fd09][game-8d20fd09] <!-- test status::flinch::opponent_stench_cannot_flinch_through_a_broken_substitute --> <!-- observed 0, expected 2 --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| The substitute absorbs Tackle and stays in place. | Eevee uses Swords Dance. |
+| Headbutt breaks the substitute. | Eevee uses Swords Dance. |
+
+The [hit routine](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L3256-L3265) checks for a substitute after damage.
+A comparison build also checked [what the attack hit](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L1327-L1334) before the [extra flinch check](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L3432-L3458).
+All 16 substitute tests passed in that build.
+
+## Protection against Poison Touch
+
+In the [Poison Touch tests](../tests/battles/status/poison_touch.rs), Grimer hits Caterpie with Tackle.
+The test supplies 2 for the chance of poison.
+[Shield Dust](https://bulbapedia.bulbagarden.net/wiki/Shield_Dust_(Ability)#Effect) and [Covert Cloak](https://bulbapedia.bulbagarden.net/wiki/Covert_Cloak#Effect) must each prevent the effect of [Poison Touch](https://bulbapedia.bulbagarden.net/wiki/Poison_Touch_(Ability)#Effect).
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Player. Shield Dust. | Caterpie stays healthy. | Tackle poisons Caterpie. | [8d20fd09][game-8d20fd09] <!-- test status::poison_touch::player_shield_dust_blocks_poison_touch --> <!-- observed Poison, expected Healthy --> |
+| Player. Covert Cloak. | Caterpie stays healthy. | Tackle poisons Caterpie. | [8d20fd09][game-8d20fd09] <!-- test status::poison_touch::player_covert_cloak_blocks_poison_touch --> <!-- observed Poison, expected Healthy --> |
+| Opponent. Shield Dust. | Caterpie stays healthy. | Tackle poisons Caterpie. | [8d20fd09][game-8d20fd09] <!-- test status::poison_touch::opponent_shield_dust_blocks_poison_touch --> <!-- observed Poison, expected Healthy --> |
+| Opponent. Covert Cloak. | Caterpie stays healthy. | Tackle poisons Caterpie. | [8d20fd09][game-8d20fd09] <!-- test status::poison_touch::opponent_covert_cloak_blocks_poison_touch --> <!-- observed Poison, expected Healthy --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| Run Away and no item. | Tackle poisons Caterpie on 2. Caterpie stays healthy on 3. |
+| Water Gun with Poison Touch. | The target stays healthy. |
+| Tackle with Sticky Hold. | The target stays healthy. |
+
+[Poison Touch](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/abilities.asm#L842-L855) continues into the Poison Point routine.
+This sets the flag that skips [both checks](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/abilities.asm#L861-L879).
+A comparison build set the flag for an ability of the attacker.
+All 14 Poison Touch tests passed in that build.
+
+## Synchronize with a held orb
+
+In the [orb tests](../tests/battles/status/synchronize.rs), Abra holds the orb.
+Both members use Splash.
+The orb gives Abra a status at the end of the turn.
+A status from the user’s held item cannot activate [Synchronize](https://bulbapedia.bulbagarden.net/wiki/Synchronize_(Ability)#Effect).
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Player. Flame Orb. | Machop stays healthy. | Synchronize burns Machop. | [8d20fd09][game-8d20fd09] <!-- test status::synchronize::player_synchronize_keeps_flame_orb_on_one_side --> <!-- observed Burn, expected Healthy --> |
+| Player. Toxic Orb. | Machop stays healthy. | Synchronize badly poisons Machop. | [8d20fd09][game-8d20fd09] <!-- test status::synchronize::player_synchronize_keeps_toxic_orb_on_one_side --> <!-- observed Toxic, expected Healthy --> |
+| Opponent. Flame Orb. | Machop stays healthy. | Synchronize burns Machop. | [8d20fd09][game-8d20fd09] <!-- test status::synchronize::opponent_synchronize_keeps_flame_orb_on_one_side --> <!-- observed Burn, expected Healthy --> |
+| Opponent. Toxic Orb. | Machop stays healthy. | Synchronize badly poisons Machop. | [8d20fd09][game-8d20fd09] <!-- test status::synchronize::opponent_synchronize_keeps_toxic_orb_on_one_side --> <!-- observed Toxic, expected Healthy --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| Abra has Magic Guard and a Flame Orb. | Only Abra has a burn. |
+| Abra has Magic Guard and a Toxic Orb. | Only Abra has bad poison. |
+| Machop uses Ember on Abra with Synchronize. The attack burns Abra. | Synchronize burns Machop. |
+
+The [orb routine](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/endturn.asm#L1024-L1055) uses the [attack routine](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L5235-L5252).
+A comparison build skipped Synchronize only for held orbs.
+All four tests for a holder with Synchronize passed in that build.
+The eight failures with a substitute remained.
+
+## Synchronize through a substitute
+
+In the [substitute tests](../tests/battles/status/synchronize.rs), Machop makes a substitute before it gives Abra a status.
+Abra has [Synchronize](https://bulbapedia.bulbagarden.net/wiki/Synchronize_(Ability)#Effect).
+The ability must give Machop the same status.
+The substitute must stay in place.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Player. Will-O-Wisp. | Machop gets a burn. | Machop stays healthy. | [8d20fd09][game-8d20fd09] <!-- test status::synchronize::player_synchronize_returns_burn_through_a_substitute --> <!-- observed Healthy, expected Burn --> |
+| Player. PoisonPowder. | Machop gets poison. | Machop stays healthy. | [8d20fd09][game-8d20fd09] <!-- test status::synchronize::player_synchronize_returns_poison_through_a_substitute --> <!-- observed Healthy, expected Poison --> |
+| Player. Toxic. | Machop gets bad poison. | Machop stays healthy. | [8d20fd09][game-8d20fd09] <!-- test status::synchronize::player_synchronize_returns_bad_poison_through_a_substitute --> <!-- observed Healthy, expected Toxic --> |
+| Player. Glare. | Machop gets paralysis. | Machop stays healthy. | [8d20fd09][game-8d20fd09] <!-- test status::synchronize::player_synchronize_returns_paralysis_through_a_substitute --> <!-- observed Healthy, expected Paralysis --> |
+| Opponent. Will-O-Wisp. | Machop gets a burn. | Machop stays healthy. | [8d20fd09][game-8d20fd09] <!-- test status::synchronize::opponent_synchronize_returns_burn_through_a_substitute --> <!-- observed Healthy, expected Burn --> |
+| Opponent. PoisonPowder. | Machop gets poison. | Machop stays healthy. | [8d20fd09][game-8d20fd09] <!-- test status::synchronize::opponent_synchronize_returns_poison_through_a_substitute --> <!-- observed Healthy, expected Poison --> |
+| Opponent. Toxic. | Machop gets bad poison. | Machop stays healthy. | [8d20fd09][game-8d20fd09] <!-- test status::synchronize::opponent_synchronize_returns_bad_poison_through_a_substitute --> <!-- observed Healthy, expected Toxic --> |
+| Opponent. Glare. | Machop gets paralysis. | Machop stays healthy. | [8d20fd09][game-8d20fd09] <!-- test status::synchronize::opponent_synchronize_returns_paralysis_through_a_substitute --> <!-- observed Healthy, expected Paralysis --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| Abra has Magic Guard. Machop has a substitute. | Only Abra gets the status. |
+| Abra has Synchronize and a Lum Berry. Machop has no substitute. | Machop gets the status. The berry cures Abra. |
+
+[Synchronize](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/abilities.asm#L521-L550) uses the [move check](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L5435-L5445).
+The [status check](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L4963-L4971) uses a flag to test for a substitute.
+A comparison build bypassed the substitute for a status from an ability.
+All eight checks passed in that build.
+The four orb failures remained.
 
 ## Leech Seed
 
