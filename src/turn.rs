@@ -5,9 +5,13 @@ use crate::{
     state::party,
 };
 use anyhow::{Context, Result, bail, ensure};
+mod accuracy;
+pub use accuracy::AccuracyCheck;
 mod actions;
 mod choices;
 mod exit;
+mod order;
+pub use order::MoveOrder;
 
 pub(crate) use actions::validate;
 pub use actions::{Action, switch};
@@ -38,8 +42,12 @@ pub struct Turn {
     /// A failed escape and a knockout can give two checks in one turn.
     /// A guaranteed escape has no check.
     pub escape_checks: Vec<EscapeCheck>,
+    /// Each accuracy check in the order of execution.
+    pub accuracy_checks: Vec<AccuracyCheck>,
     /// The game displays these messages in this turn.
     pub messages: crate::Messages,
+    /// A successful escape or a capture can skip the priority comparison.
+    pub order: Option<MoveOrder>,
     pub first: Side,
     pub before: State,
     /// This snapshot shows the state before the second action or at the end of the battle.
@@ -82,11 +90,14 @@ const HOOKS: &[&str] = &[
     "OfferSwitch",
     "GetPlayerSwitchTarget",
     "GetEnemySwitchTarget",
+    "CompareMovePriority",
+    "CheckSpeed",
     "BattleTurn.do_move",
     "HandleBetweenTurnEffects",
     "ForgetMove",
     "TryToEvolve",
     "UpdateSpeciesNameIfNotNicknamed",
+    "BattleRandomRange",
     "BattleRandomRange.loop2",
     "BattleRandom",
 ];
@@ -141,6 +152,7 @@ pub(crate) fn execute(
         .collect::<Result<Vec<_>>>()?;
     points.push(RETURN);
     let deadline = emu.gb.elapsed_dots() + FRAME * u64::from(frame_budget);
+    let mut order = None;
     let mut first = None;
     let mut after_first = None;
     let mut before_residual = None;
@@ -150,6 +162,7 @@ pub(crate) fn execute(
     let mut caught = false;
     let wild = emu.byte("wBattleMode")? == 1;
     let mut escape_checks = Vec::new();
+    let mut accuracy_checks = Vec::new();
     let mut escape = Outcome::Escaped;
     let mut ball = crate::capture::Throw::default();
     let mut enemy_chosen = false;
@@ -406,6 +419,19 @@ pub(crate) fn execute(
                 emu.gb.step();
             }
             "GetEnemySwitchTarget" => replace(emu, Side::Opponent, choices)?,
+            "CompareMovePriority" => {
+                ensure!(order.is_none(), "a second priority comparison occurred");
+                order = Some(MoveOrder::compare(emu, deadline, trace)?);
+            }
+            "CheckSpeed" => {
+                if first.is_none()
+                    && let Some(comparison) = &mut order
+                {
+                    comparison.speed(emu, choices, deadline, trace)?;
+                } else {
+                    emu.gb.step();
+                }
+            }
             "BattleTurn.do_move" => {
                 let side = if emu.byte("hBattleTurn")? == 0 {
                     Side::Player
@@ -448,6 +474,13 @@ pub(crate) fn execute(
             "UpdateSpeciesNameIfNotNicknamed" => {
                 trace.evolved();
                 emu.gb.step();
+            }
+            "BattleRandomRange" => {
+                if let Some(check) = AccuracyCheck::read(emu, choices, deadline, trace)? {
+                    accuracy_checks.push(check);
+                } else {
+                    emu.gb.step();
+                }
             }
             "BattleRandomRange.loop2" => {
                 // Register B contains the upper limit before the call.
@@ -500,11 +533,13 @@ pub(crate) fn execute(
         catch_rate: ball.rate,
         capture: ball.capture,
         escape_checks,
+        accuracy_checks,
         messages: trace.messages.clone(),
         after_first: after_first.unwrap_or(after),
         before_residual: before_residual.unwrap_or(after),
         after,
         number,
+        order,
         first: first.context("game skipped move order")?,
     })
 }

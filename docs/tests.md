@@ -554,6 +554,9 @@ The snapshots stay the same after subsequent turns.
 | --- | --- |
 | `t.number` | The turn number. The first turn is 1. |
 | `t.first` | The side that acts first. |
+| `t.order` | The priority for each side and the final Speed tie roll. An early exit can give `None`. |
+| `t.accuracy_checks` | The user, move, hit limit, and roll for each accuracy check. |
+| `t.escape_checks` | The attempt number, limit, and roll for each random escape check. |
 | `t.opponent_action` | The opponent decision before the first action. An early exit can give `None`. |
 | `t.catch_rate` | The modified rate before the capture checks. If the game skips these checks, the value is `None`. |
 | `t.before` | The state before either action. |
@@ -750,8 +753,67 @@ For example, accuracy and a secondary effect can both use 100.
 
 Refer to the [Thunder Wave tests](../tests/battles/moves/thunder_wave.rs) for the adjacent hit and miss values.
 
-## Limits
+### Accuracy checks
 
+Use `accuracy_roll(side, value)` for a hit check.
+Specify the side that uses the move.
+Give a value from 0 to 99.
+This value has priority over `roll_in` and `rolls`.
+A hit requires a roll below the limit.
+
+```rust
+let mut b = Battle::new(mon(MEW, [EMBER]), mon(SNORLAX, [SPLASH]))?;
+let t = b.accuracy_roll(Player, 99).roll_in(100, 9).turn(EMBER, SPLASH)?;
+assert_eq!(t.accuracy_checks, [AccuracyCheck {
+    user: Player, movement: EMBER, limit: 100, roll: 99,
+}]);
+assert_eq!(t.after.opponent.status, Status::Burn);
+```
+
+The example uses roll 99 for the hit and roll 9 for the burn.
+For the counterexample, use roll 10 for the burn.
+The same hit then leaves the target healthy.
+
+The game can skip the check.
+For example, Swift and a move with No Guard can hit without a roll.
+Protect can also stop a move before this check.
+An unused value causes an error.
+
+```rust
+let mut b = Battle::new(mon(MEW, [SWIFT]), mon(SNORLAX, [SPLASH]))?;
+let t = b.turn(SWIFT, SPLASH)?;
+assert!(t.accuracy_checks.is_empty());
+assert!(t.after.opponent.hp < t.before.opponent.hp);
+```
+
+Use `t.accuracy_checks` to read the values that the game supplied.
+The list gives the results in the order of use.
+For a repeat test, supply each roll to the same side.
+Refer to the [examples for both sides](../tests/battles/accuracy/rolls.rs).
+
+### Speed ties
+
+Use `speed_tie_roll` to set the random byte for the final Speed comparison.
+Other Speed checks for items and abilities cannot use this value.
+In a normal battle, an odd value selects the player.
+An even value selects the opponent.
+If the game does not need the value, the test fails.
+
+```rust
+let mut b = Battle::new(mon(EEVEE, [QUICK_ATTACK]), mon(EEVEE, [QUICK_ATTACK]))?;
+let t = b.speed_tie_roll(1).turn(QUICK_ATTACK, QUICK_ATTACK)?;
+let order = t.order.expect("the game must compare both moves");
+assert_eq!(order.priority(Player), 1);
+assert_eq!(order.priority(Opponent), 1);
+assert_eq!(order.tie_roll, Some(1));
+assert_eq!(t.first, Player);
+```
+
+If the game supplies the byte, `tie_roll` gives the actual value.
+Use this value in a second test to repeat the decision.
+The [tie tests](../tests/battles/order/ties.rs) also check Trick Room and Quick Claw.
+
+## Limits
 The test software supplies the menu selections.
 The tests select the item and the party slot without manual cursor movement.
 They do not check the pocket display or map events.

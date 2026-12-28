@@ -1,6 +1,6 @@
 # Separate regression tests
 
-**109 checks failed on [reference game 8d20fd09](https://github.com/Rangi42/polishedcrystal/commit/8d20fd096ae09a194410e4d2201492b62acdd194).**
+**135 checks failed on [reference game 8d20fd09](https://github.com/Rangi42/polishedcrystal/commit/8d20fd096ae09a194410e4d2201492b62acdd194).**
 Each row in a failure table shows one failed check.
 The **Expected** column gives the rule that the test checks.
 The **Actual** column gives the result from the reference game.
@@ -36,6 +36,11 @@ Results from other builds have a separate label.
 | [Magic Guard and Black Sludge](#magic-guard-and-black-sludge) | 3 | Black Sludge damages both holders through Magic Guard. |
 | [Magic Guard and trap duration](#magic-guard-and-trap-duration) | 5 | Wrap, Fire Spin, and Whirlpool do not count down against Magic Guard. |
 | [Damage on the last turn of a trap](#damage-on-the-last-turn-of-a-trap) | 9 | Each trap causes damage once less than the duration. Confirm the intended rule. |
+| [Prankster and Soundproof](#prankster-and-soundproof) | 4 | Screech and Perish Song affect Electrode through Soundproof when Murkrow has Prankster. |
+| [Custap Berry before a move](#custap-berry-before-a-move) | 6 | Eevee keeps its Custap Berry when the two actions have different priorities. |
+| [Held items during two switches](#held-items-during-two-switches) | 5 | Custap Berry and Lagging Tail reverse the switch order. The game uses the berry. |
+| [Lower evasion and accuracy abilities](#lower-evasion-and-accuracy-abilities) | 3 | Keen Eye, Illuminate, and Mind’s Eye use the decrease in evasion. |
+| [Sunlight and move accuracy](#sunlight-and-move-accuracy) | 8 | In sunlight, Thunder and Hurricane use a base accuracy of 70 instead of 50. |
 | [Leech Seed](#leech-seed) | 2 | The recipient gets less HP than the target loses. The game rule needs confirmation. |
 | [Held items after evolution](#held-items-after-evolution) | 24 | The active record or the backup keeps the item. Some items return after victory. |
 
@@ -640,6 +645,136 @@ These tests do not use Magic Guard.
 | Each move with a four-turn trap after turn 3. | Snorlax lost 87 HP. |
 | Each move with a five-turn trap after turn 4. | Snorlax lost 116 HP. |
 | Each move with Grip Claw after turn 6. | Snorlax lost 174 HP. |
+
+## Prankster and Soundproof
+
+The [tests](../tests/battles/order/soundproof.rs) use Murkrow with Prankster and Electrode with Soundproof.
+Murkrow can inherit [Screech and Perish Song](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/data/pokemon/egg_moves.asm#L885-L894).
+[Prankster](https://bulbapedia.bulbagarden.net/wiki/Prankster_(Ability)#Effect) increases the priority of a status move.
+[Soundproof](https://bulbapedia.bulbagarden.net/wiki/Soundproof_(Ability)#Effect) must still prevent the effect of a sound move from the opponent.
+The [Prankster branch](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L2346-L2390) skips the Soundproof check.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| The player uses Screech. | The Defense stage of Electrode stays at 0. | The Defense stage decreases to −2. | [8d20fd09][game-8d20fd09] <!-- test order::soundproof::player_prankster_screech_cannot_bypass_soundproof --> <!-- observed -2, expected 0 --> |
+| The player uses Perish Song. | The Perish count of Electrode stays at 0. | The Perish count is 3. | [8d20fd09][game-8d20fd09] <!-- test order::soundproof::player_prankster_perish_song_cannot_bypass_soundproof --> <!-- observed 3, expected 0 --> |
+| The opponent uses Screech. | The Defense stage of Electrode stays at 0. | The Defense stage decreases to −2. | [8d20fd09][game-8d20fd09] <!-- test order::soundproof::opponent_prankster_screech_cannot_bypass_soundproof --> <!-- observed -2, expected 0 --> |
+| The opponent uses Perish Song. | The Perish count of Electrode stays at 0. | The Perish count is 3. | [8d20fd09][game-8d20fd09] <!-- test order::soundproof::opponent_prankster_perish_song_cannot_bypass_soundproof --> <!-- observed 3, expected 0 --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| Murkrow has Insomnia. Electrode has Soundproof. | The Defense stage and Perish count of Electrode stay at 0. |
+| Electrode has Static. Murkrow has either ability. | Screech gives a Defense stage of −2. Perish Song gives a count of 3. |
+| Murkrow has Prankster. Electrode has Soundproof. | The Perish count of Murkrow is 3. |
+
+## Custap Berry before a move
+
+The [tests](../tests/battles/order/custap.rs) give Eevee a Custap Berry at 32 of 130 HP.
+Each holder selects a move.
+The [item rule](https://bulbapedia.bulbagarden.net/wiki/Custap_Berry#Effect) requires consumption before a switch.
+The item can change the order only within one priority group.
+
+The [game](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/core.asm#L328-L342) calls the [item routine](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/home/battle.asm#L693-L766) only for equal priorities.
+The first side to act is correct in these tests.
+The failure is the item that remains in the slot.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Eevee uses Splash against Quick Attack. | Eevee eats the berry. | Eevee keeps the berry. | [8d20fd09][game-8d20fd09] <!-- test order::custap::eats_before_a_higher_priority_attack --> <!-- observed CUSTAP_BERRY, expected NO_ITEM --> |
+| Eevee uses Quick Attack against Splash. | Eevee eats the berry. | Eevee keeps the berry. | [8d20fd09][game-8d20fd09] <!-- test order::custap::eats_before_a_lower_priority_move --> <!-- observed CUSTAP_BERRY, expected NO_ITEM --> |
+| The opponent replaces Jolteon with Magikarp. | Eevee eats the berry. | Eevee keeps the berry. | [8d20fd09][game-8d20fd09] <!-- test order::custap::eats_when_the_other_team_switches --> <!-- observed CUSTAP_BERRY, expected NO_ITEM --> |
+| The opponent sends in Ekans with Unnerve. | Eevee eats the berry. | Eevee keeps the berry. | [8d20fd09][game-8d20fd09] <!-- test order::custap::eats_before_an_opponent_with_unnerve_enters --> <!-- observed CUSTAP_BERRY, expected NO_ITEM --> |
+| The opponent removes Ekans with Shed Skin. | Eevee eats the berry. | Eevee keeps the berry. | [8d20fd09][game-8d20fd09] <!-- test order::custap::shed_skin_permits_use_when_its_user_leaves --> <!-- observed CUSTAP_BERRY, expected NO_ITEM --> |
+| The player switches. The opponent has the berry. | Eevee eats the berry. | Eevee keeps the berry. | [8d20fd09][game-8d20fd09] <!-- test order::custap::the_opponent_eats_before_a_player_switch --> <!-- observed CUSTAP_BERRY, expected NO_ITEM --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| Both members use Quick Attack at 32 HP for Eevee. | Eevee eats the berry and moves first. |
+| Eevee has 33 HP. | Eevee keeps the berry. |
+| The opponent removes Ekans with Unnerve. | Eevee keeps the berry. Unnerve is active at the start of the turn. |
+
+## Held items during two switches
+
+The [switch tests](../tests/battles/order/switches.rs) use Jolteon and a slower Eevee.
+Both sides select slot 2.
+[Custap Berry](https://bulbapedia.bulbagarden.net/wiki/Custap_Berry#Effect) and [Lagging Tail](https://bulbapedia.bulbagarden.net/wiki/Lagging_Tail#Effect) change the order of moves.
+The [game routine](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/home/battle.asm#L693-L793) also applies them when both teams switch.
+The first snapshot must show slot 2 on the faster side.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Eevee has a Custap Berry at 32 of 130 HP. | Eevee keeps the berry. | Eevee eats the berry. | [8d20fd09][game-8d20fd09] <!-- test order::custap::the_holder_keeps_the_berry_when_both_teams_switch --> <!-- observed NO_ITEM, expected CUSTAP_BERRY --> |
+| The player has Eevee with Custap Berry. | Jolteon leaves first. | Eevee leaves first. | [8d20fd09][game-8d20fd09] <!-- test order::switches::player_custap_cannot_speed_up_a_switch --> <!-- observed 1, expected 2 --> |
+| The player has Jolteon with Lagging Tail. | Jolteon leaves first. | Eevee leaves first. | [8d20fd09][game-8d20fd09] <!-- test order::switches::player_lagging_tail_cannot_delay_a_switch --> <!-- observed 1, expected 2 --> |
+| The opponent has Eevee with Custap Berry. | Jolteon leaves first. | Eevee leaves first. | [8d20fd09][game-8d20fd09] <!-- test order::switches::opponent_custap_cannot_speed_up_a_switch --> <!-- observed 1, expected 2 --> |
+| The opponent has Jolteon with Lagging Tail. | Jolteon leaves first. | Eevee leaves first. | [8d20fd09][game-8d20fd09] <!-- test order::switches::opponent_lagging_tail_cannot_delay_a_switch --> <!-- observed 1, expected 2 --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| Neither member has an item. | Jolteon leaves first on either side. |
+| The slower Eevee has Lagging Tail. | Jolteon leaves first on either side. |
+| Only the holder switches. | Eevee keeps the berry. |
+
+## Lower evasion and accuracy abilities
+
+In these [tests](../tests/battles/accuracy/evasion.rs), Shuckle has Contrary.
+Double Team decreases its evasion by one stage.
+The attacker then uses Focus Blast with a roll of 70.
+[Keen Eye](https://bulbapedia.bulbagarden.net/wiki/Keen_Eye_(Ability)#Effect), [Illuminate](https://bulbapedia.bulbagarden.net/wiki/Illuminate_(Ability)#Effect), and [Mind’s Eye](https://bulbapedia.bulbagarden.net/wiki/Mind%27s_Eye_(Ability)#Effect) must ignore changes in evasion.
+The [game code](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L2050-L2074) uses the [Foresight rule](https://bulbapedia.bulbagarden.net/wiki/Foresight_(move)#Effect) for these abilities.
+This rule ignores only an increase in evasion.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Pidgey has Keen Eye. | Focus Blast misses. The limit is 70. | Focus Blast hits. The limit is 93. | [8d20fd09][game-8d20fd09] <!-- test accuracy::evasion::keen_eye_ignores_an_evasion_drop --> <!-- observed 93, expected 70 --> |
+| Starmie has Illuminate. | Focus Blast misses. The limit is 70. | Focus Blast hits. The limit is 93. | [8d20fd09][game-8d20fd09] <!-- test accuracy::evasion::illuminate_ignores_an_evasion_drop --> <!-- observed 93, expected 70 --> |
+| Bloodmoon Ursaluna has Mind’s Eye. | Focus Blast misses. The limit is 70. | Focus Blast hits. The limit is 93. | [8d20fd09][game-8d20fd09] <!-- test accuracy::evasion::minds_eye_ignores_an_evasion_drop --> <!-- observed 93, expected 70 --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| Shuckle has Gluttony. Double Team increases its evasion. | All three abilities keep the limit at 70. Roll 69 hits. Roll 70 misses. |
+| Shuckle has Contrary. The attacker has Big Pecks, Natural Cure, or Guts. | Focus Blast hits on roll 70. The limit is 93. |
+| Shuckle has Contrary. Clefable has Unaware. | Focus Blast misses on roll 70. The limit is 70. |
+| Foresight identifies a target with an evasion stage of −1. | Zap Cannon hits on roll 50. The limit is 66. |
+
+A separate test build used the Foresight rule only for Foresight.
+All 32 evasion checks passed in that build.
+
+## Sunlight and move accuracy
+
+The [weather tests](../tests/battles/accuracy/weather.rs) use [Dragonite](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/data/pokemon/evos_attacks.asm#L3240-L3262) with Sunny Day.
+Golduck has Damp.
+[Thunder](https://bulbapedia.bulbagarden.net/wiki/Thunder_(move)#Effect) and [Hurricane](https://bulbapedia.bulbagarden.net/wiki/Hurricane_(move)#Effect) have a base accuracy of 50 in sunlight.
+The tests with [Mega Sol](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/CHANGELOG.md#L104) give the same moves to Meganium to check the ability.
+These tests do not check which moves Meganium can learn.
+
+The [Thunder sequence](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/data/moves/effects.asm#L2026-L2043) checks the hit before it changes the accuracy.
+[Hurricane](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/data/moves/moves.asm#L307) uses a different sequence.
+The [common weather check](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L2295-L2317) has no adjustment for sunlight.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Thunder with Sunny Day. | Roll 50 misses. The limit is 50. | Roll 50 hits. The limit is 70. | [8d20fd09][game-8d20fd09] <!-- test accuracy::weather::thunder_misses_on_50_in_sunlight --> <!-- observed 70, expected 50 --> |
+| Thunder with Sunny Day and an accuracy stage of −1. | Roll 37 misses. The limit is 37. | Roll 37 hits. The limit is 52. | [8d20fd09][game-8d20fd09] <!-- test accuracy::weather::thunder_uses_the_accuracy_drop_in_sunlight --> <!-- observed 52, expected 37 --> |
+| Thunder with Mega Sol in clear weather. | Roll 50 misses. The limit is 50. | Roll 50 hits. The limit is 70. | [8d20fd09][game-8d20fd09] <!-- test accuracy::weather::thunder_uses_the_sun_limit_with_mega_sol --> <!-- observed 70, expected 50 --> |
+| Thunder with Mega Sol in rain. | Roll 50 misses. The limit is 50. | Roll 50 hits. The limit is 70. | [8d20fd09][game-8d20fd09] <!-- test accuracy::weather::thunder_mega_sol_replaces_the_rain_bonus --> <!-- observed 70, expected 50 --> |
+| Hurricane with Sunny Day. | Roll 50 misses. The limit is 50. | Roll 50 hits. The limit is 70. | [8d20fd09][game-8d20fd09] <!-- test accuracy::weather::hurricane_misses_on_50_in_sunlight --> <!-- observed 70, expected 50 --> |
+| Hurricane with Sunny Day and an accuracy stage of −1. | Roll 37 misses. The limit is 37. | Roll 37 hits. The limit is 52. | [8d20fd09][game-8d20fd09] <!-- test accuracy::weather::hurricane_uses_the_accuracy_drop_in_sunlight --> <!-- observed 52, expected 37 --> |
+| Hurricane with Mega Sol in clear weather. | Roll 50 misses. The limit is 50. | Roll 50 hits. The limit is 70. | [8d20fd09][game-8d20fd09] <!-- test accuracy::weather::hurricane_uses_the_sun_limit_with_mega_sol --> <!-- observed 70, expected 50 --> |
+| Hurricane with Mega Sol in rain. | Roll 50 misses. The limit is 50. | Roll 50 hits. The limit is 70. | [8d20fd09][game-8d20fd09] <!-- test accuracy::weather::hurricane_mega_sol_replaces_the_rain_bonus --> <!-- observed 70, expected 50 --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| Dragonite uses either move in sunlight. | Roll 49 hits. |
+| Dragonite uses either move in clear weather. | Roll 69 hits. Roll 70 misses. |
+| Dragonite uses either move in rain at accuracy stage −6. | The move hits without an accuracy check. |
+| Golduck has Cloud Nine in rain. | Roll 69 hits. Roll 70 misses. |
+| Golduck has Cloud Nine in sunlight. | The limit is 70. Roll 69 hits. |
+| Dragonite uses Blizzard in sunlight. | The limit is 70. Roll 69 hits. |
+| Meganium has Overgrow. | The limit is 70 in clear weather. The game skips the check in rain. |
+
+A separate test build set the base accuracy to 50 before the hit check in sunlight.
+All 41 weather accuracy checks passed in that build.
 
 ## Leech Seed
 

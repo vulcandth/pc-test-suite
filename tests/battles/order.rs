@@ -1,11 +1,19 @@
+mod armor_tail;
+mod custap;
+mod held;
+mod prankster;
+mod soundproof;
+mod switches;
+mod tiers;
+mod ties;
+
 use pc_test_suite::prelude::*;
 
 fn tie(choice: u8, first: Side) -> Result<()> {
     let mut b = Battle::new(mon(EEVEE, [SPLASH]), mon(EEVEE, [SPLASH]))?;
     assert_eq!(b.player().speed, b.opponent().speed);
-    // Berserk Gene, Mirror Herb, and Quick Claw each need a Speed check.
-    // Only the fourth roll changes between the two tests.
-    let t = b.rolls([0, 0, 0, choice]).turn(SPLASH, SPLASH)?;
+    let t = b.speed_tie_roll(choice).turn(SPLASH, SPLASH)?;
+    assert_eq!(t.order.unwrap().tie_roll, Some(choice));
     assert_eq!(t.first, first);
     Ok(())
 }

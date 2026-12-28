@@ -657,6 +657,20 @@ impl<S> Battle<S> {
         Ok(u32::from_be_bytes([0, hi, mid, lo]))
     }
 
+    /// Set the next accuracy roll for one side. Use a value from 0 to 99.
+    /// If the move skips the accuracy check, the unused value causes an error.
+    pub fn accuracy_roll(&mut self, side: Side, value: u8) -> &mut Self {
+        self.choices.accuracy[side as usize].push_back(value);
+        self
+    }
+
+    /// Set the random byte for the final Speed tie between two actions.
+    /// In a normal battle, an odd value selects the player. An even value selects the opponent.
+    pub fn speed_tie_roll(&mut self, value: u8) -> &mut Self {
+        self.choices.ties.push_back(value);
+        self
+    }
+
     /// Supply the next return bytes for `BattleRandom` for one turn or the battle exit.
     /// The game supplies subsequent values. Unused bytes cause an error.
     pub fn rolls(&mut self, bytes: impl IntoIterator<Item = u8>) -> &mut Self {

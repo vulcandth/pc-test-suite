@@ -37,6 +37,44 @@ The test software reads the actual text after the game inserts the names and num
 | [Leech Seed](../tests/battles/moves/leech_seed.rs) | The effect stays when the user leaves. Rapid Spin removes it. | [Leech Seed](https://pokemondb.net/move/leech-seed), [Rapid Spin](https://pokemondb.net/move/rapid-spin) |
 | [Freeze](../tests/battles/freeze.rs) | Scald can remove freeze. A different Water move does not have this effect. | [Freeze](https://bulbapedia.bulbagarden.net/wiki/Freeze_(status_condition)), [Scald](https://pokemondb.net/move/scald) |
 
+### Priority and Speed
+
+The game compares the priority of the two actions before it compares Speed.
+The [game routine](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/core.asm#L632-L690) supplies both priority values.
+The [order tests](../tests/battles/order.rs) check these values and the side that acts first.
+
+| Tests | Expected result | Reference |
+| --- | --- | --- |
+| [Move priority](../tests/battles/order/tiers.rs) | A slower user with higher priority acts first. At equal priority, the usual Speed rules apply. | [Priority](https://bulbapedia.bulbagarden.net/wiki/Priority) |
+| [Speed ties](../tests/battles/order/ties.rs) | Either side can act first. A different priority prevents the tie. | [Speed](https://bulbapedia.bulbagarden.net/wiki/Stat#Speed) |
+| [Prankster](../tests/battles/order/prankster.rs) | A status move gets one more priority point. A Dark target can block this move. | [Prankster](https://bulbapedia.bulbagarden.net/wiki/Prankster_(Ability)#Effect) |
+| [Soundproof](../tests/battles/order/soundproof.rs) | Soundproof stops the sound move from the opponent. A priority increase cannot remove the immunity. | [Soundproof](https://bulbapedia.bulbagarden.net/wiki/Soundproof_(Ability)#Effect) |
+| [Armor Tail](../tests/battles/order/armor_tail.rs) | A move with positive priority cannot hit the target. An ordinary move with Quick Claw can hit. | [Armor Tail](https://bulbapedia.bulbagarden.net/wiki/Armor_Tail_(Ability)#Effect) |
+| [Items and abilities](../tests/battles/order/held.rs) | Quick Draw can act before Quick Claw. Lagging Tail delays the holder at equal priority. | [Quick Draw](https://bulbapedia.bulbagarden.net/wiki/Quick_Draw_(Ability)#Effect), [Lagging Tail](https://bulbapedia.bulbagarden.net/wiki/Lagging_Tail#Effect) |
+| [Custap Berry](../tests/battles/order/custap.rs) | The holder can eat the berry for a move at low HP. A higher priority still takes precedence. | [Custap Berry](https://bulbapedia.bulbagarden.net/wiki/Custap_Berry#Effect) |
+| [Two switches](../tests/battles/order/switches.rs) | Speed determines the order. The holder keeps the berry. | [Switching](https://bulbapedia.bulbagarden.net/wiki/Recall), [battle queue](https://github.com/smogon/pokemon-showdown/blob/master/sim/battle-queue.ts#L228-L236) |
+
+### Accuracy and evasion
+
+The [accuracy tests](../tests/battles/accuracy.rs) use values from 0 to 99.
+The last value for a hit is one less than the limit.
+A move can hit without an accuracy check.
+A move can also fail before the check.
+
+| Tests | Expected result | Reference |
+| --- | --- | --- |
+| [Separate rolls](../tests/battles/accuracy/rolls.rs) | The hit check for Ember and its burn check use different values. | [Accuracy](https://bulbapedia.bulbagarden.net/wiki/Accuracy), [Ember](https://bulbapedia.bulbagarden.net/wiki/Ember_(move)#Effect) |
+| [Evasion](../tests/battles/accuracy/evasion.rs) | Unaware ignores changes in the other member's relevant stages. Foresight ignores only an increase in evasion. | [Unaware](https://bulbapedia.bulbagarden.net/wiki/Unaware_(Ability)#Effect), [Foresight](https://bulbapedia.bulbagarden.net/wiki/Foresight_(move)#Effect) |
+| [Items and abilities](../tests/battles/accuracy/modifiers.rs) | Wide Lens and Bright Powder have a combined effect. Zoom Lens requires the user to act after the target. | [Wide Lens](https://bulbapedia.bulbagarden.net/wiki/Wide_Lens#Effect), [Bright Powder](https://bulbapedia.bulbagarden.net/wiki/Bright_Powder#Effect), [Zoom Lens](https://bulbapedia.bulbagarden.net/wiki/Zoom_Lens#Effect) |
+| [Move category](../tests/battles/accuracy/modifiers.rs) | Hustle decreases the accuracy of physical attacks. Wonder Skin limits the base accuracy of status moves. | [Hustle](https://bulbapedia.bulbagarden.net/wiki/Hustle_(Ability)#Effect), [Wonder Skin](https://bulbapedia.bulbagarden.net/wiki/Wonder_Skin_(Ability)#Effect) |
+| [Evasion abilities](../tests/battles/accuracy/avoidance.rs) | Sand Veil needs a sandstorm. Snow Cloak needs hail. Tangled Feet needs confusion. | [Sand Veil](https://bulbapedia.bulbagarden.net/wiki/Sand_Veil_(Ability)#Effect), [Snow Cloak](https://bulbapedia.bulbagarden.net/wiki/Snow_Cloak_(Ability)#Effect), [Tangled Feet](https://bulbapedia.bulbagarden.net/wiki/Tangled_Feet_(Ability)#Effect) |
+| [Weather](../tests/battles/accuracy/weather.rs) | Thunder and Hurricane skip the roll in rain. Blizzard skips it in hail. Cloud Nine stops these effects. | [Thunder](https://bulbapedia.bulbagarden.net/wiki/Thunder_(move)#Effect), [Hurricane](https://bulbapedia.bulbagarden.net/wiki/Hurricane_(move)#Effect), [Blizzard](https://bulbapedia.bulbagarden.net/wiki/Blizzard_(move)#Effect) |
+| [Moves without a roll](../tests/battles/accuracy/guaranteed.rs) | Either side can supply No Guard. Protect and type immunity still apply. Pursuit skips the roll on a switch. | [No Guard](https://bulbapedia.bulbagarden.net/wiki/No_Guard_(Ability)#Effect), [Pursuit](https://bulbapedia.bulbagarden.net/wiki/Pursuit_(move)#Effect) |
+| [Fly and Dig](../tests/battles/accuracy/hidden.rs) | Thunder can hit a flying target. Magnitude can hit an underground target. Swift misses both. | [Fly](https://bulbapedia.bulbagarden.net/wiki/Fly_(move)#Effect), [Dig](https://bulbapedia.bulbagarden.net/wiki/Dig_(move)#Effect) |
+| [Minimize](../tests/battles/accuracy/hidden.rs) | Body Slam and Stomp skip the accuracy check and do double damage. Double Team does not give this effect. | [Minimize](https://bulbapedia.bulbagarden.net/wiki/Minimize_(move)#Effect) |
+
+See the [regression tables](regressions.md) for the observed differences and the controls that passed.
+
 ### Move power and damage
 
 The [move index](moves.md) gives the tests for each game move.

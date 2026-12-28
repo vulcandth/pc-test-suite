@@ -92,6 +92,21 @@ impl Emulator {
         Ok(Breakpoint { address, bank })
     }
 
+    /// Check the return address against a range of instructions in one ROM bank.
+    pub(crate) fn caller_in(&self, first: &str, end: &str) -> Result<Option<Breakpoint>> {
+        let caller = self.caller()?;
+        let first = self.breakpoint(first)?;
+        let end = self.breakpoint(end)?;
+        ensure!(
+            first.bank == end.bank && first.address < end.address,
+            "invalid caller range"
+        );
+        Ok(
+            (caller.bank == first.bank && (first.address..end.address).contains(&caller.address))
+                .then_some(caller),
+        )
+    }
+
     pub(crate) fn until(&mut self, points: &[Breakpoint], deadline: u64) -> Result<Breakpoint> {
         self.until_with_frames(points, deadline, |_| {})
     }

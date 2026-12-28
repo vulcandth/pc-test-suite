@@ -491,3 +491,106 @@ fn two_wild_choices_have_separate_images_and_cursor_positions() -> Result<()> {
     assert_ne!(yes, no, "both images have the same cursor");
     Ok(())
 }
+
+#[test]
+fn a_speed_tie_roll_is_unused_for_different_priorities() -> Result<()> {
+    let mut b = Battle::builder(mon(MEW, [QUICK_ATTACK]), mon(MEW, [SPLASH]))
+        .artifacts(scratch())
+        .start()?;
+    let err = b.speed_tie_roll(0).turn(QUICK_ATTACK, SPLASH).unwrap_err();
+    assert!(
+        format!("{err:#}").contains("unused Speed tie rolls"),
+        "{err:#}"
+    );
+    Ok(())
+}
+
+#[test]
+fn a_speed_tie_roll_is_unused_for_different_speeds() -> Result<()> {
+    let mut b = Battle::builder(mon(MEW, [SPLASH]), mon(SNORLAX, [SPLASH]))
+        .artifacts(scratch())
+        .start()?;
+    let err = b.speed_tie_roll(1).turn(SPLASH, SPLASH).unwrap_err();
+    assert!(
+        format!("{err:#}").contains("unused Speed tie rolls"),
+        "{err:#}"
+    );
+    Ok(())
+}
+
+#[test]
+fn a_speed_tie_report_has_both_priorities_and_the_roll() -> Result<()> {
+    let path = failed_probe("tie report", |root| {
+        let mut b = Battle::builder(mon(MEW, [QUICK_ATTACK]), mon(MEW, [QUICK_ATTACK]))
+            .artifacts(root)
+            .start()?;
+        b.speed_tie_roll(255).turn(QUICK_ATTACK, QUICK_ATTACK)?;
+        panic!("tie report");
+    })?;
+    let trace = fs::read_to_string(path.join("trace.txt"))?;
+    assert!(trace.contains("Priority: player 1, opponent 1"));
+    assert!(trace.contains("Speed tie: roll 255"));
+    Ok(())
+}
+
+#[test]
+fn rejects_an_accuracy_roll_of_one_hundred() -> Result<()> {
+    let mut b = Battle::builder(mon(MEW, [TACKLE]), mon(SNORLAX, [SPLASH]))
+        .artifacts(scratch())
+        .start()?;
+    let err = b
+        .accuracy_roll(Player, 100)
+        .turn(TACKLE, SPLASH)
+        .unwrap_err();
+    assert!(
+        format!("{err:#}").contains("accuracy roll 100 is outside 0..100"),
+        "{err:#}"
+    );
+    Ok(())
+}
+
+#[test]
+fn an_accuracy_roll_is_unused_for_swift() -> Result<()> {
+    let mut b = Battle::builder(mon(MEW, [SWIFT]), mon(SNORLAX, [SPLASH]))
+        .artifacts(scratch())
+        .start()?;
+    let err = b.accuracy_roll(Player, 99).turn(SWIFT, SPLASH).unwrap_err();
+    assert!(
+        format!("{err:#}").contains("unused accuracy rolls"),
+        "{err:#}"
+    );
+    Ok(())
+}
+
+#[test]
+fn the_player_cannot_use_an_opponent_accuracy_roll() -> Result<()> {
+    let mut b = Battle::builder(mon(MEW, [TACKLE]), mon(SNORLAX, [SPLASH]))
+        .artifacts(scratch())
+        .start()?;
+    let err = b
+        .accuracy_roll(Opponent, 99)
+        .turn(TACKLE, SPLASH)
+        .unwrap_err();
+    assert!(
+        format!("{err:#}").contains("unused accuracy rolls"),
+        "{err:#}"
+    );
+    Ok(())
+}
+
+#[test]
+fn an_accuracy_report_gives_the_move_limit_and_roll() -> Result<()> {
+    let path = failed_probe("accuracy report", |root| {
+        let mut b = Battle::builder(mon(MEW, [SCREECH]), mon(SNORLAX, [SPLASH]))
+            .artifacts(root)
+            .start()?;
+        b.accuracy_roll(Player, 85).turn(SCREECH, SPLASH)?;
+        panic!("accuracy report");
+    })?;
+    let trace = fs::read_to_string(path.join("trace.txt"))?;
+    assert!(
+        trace.contains("Accuracy: Player SCREECH, limit 85, roll 85"),
+        "{trace}"
+    );
+    Ok(())
+}

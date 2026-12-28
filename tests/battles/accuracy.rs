@@ -1,5 +1,13 @@
 use pc_test_suite::prelude::*;
 
+mod avoidance;
+mod evasion;
+mod guaranteed;
+mod hidden;
+mod modifiers;
+mod rolls;
+mod weather;
+
 fn smoke(setup: Move, roll: u8, hit: bool) -> Result<()> {
     let mut b = Battle::new(
         mon(MEW, [SPLASH, TACKLE]),

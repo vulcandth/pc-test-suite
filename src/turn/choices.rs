@@ -6,6 +6,8 @@ use std::collections::VecDeque;
 
 #[derive(Default, Debug)]
 pub(crate) struct Choices {
+    pub accuracy: [VecDeque<u8>; 2],
+    pub ties: VecDeque<u8>,
     pub rolls: VecDeque<u8>,
     pub ranges: VecDeque<(u8, u8)>,
     pub menu_moves: VecDeque<Move>,
@@ -25,6 +27,9 @@ pub(crate) struct Choices {
 
 impl Choices {
     pub(crate) fn check_ranges(&self) -> Result<()> {
+        for &value in self.accuracy.iter().flatten() {
+            ensure!(value < 100, "accuracy roll {value} is outside 0..100");
+        }
         for &(limit, value) in &self.ranges {
             ensure!(value < limit, "roll {value} is outside 0..{limit}");
         }
@@ -48,7 +53,7 @@ impl Choices {
         Self::apply_roll(emu, trace, limit, value)
     }
 
-    fn apply_roll(
+    pub(super) fn apply_roll(
         emu: &mut Emulator,
         trace: &mut crate::artifacts::Trace,
         limit: Option<u8>,
@@ -66,6 +71,26 @@ impl Choices {
         Ok(())
     }
 
+    /// Return the random byte from the game or the test.
+    /// The specified choice has priority over the next general roll.
+    pub(super) fn observe_roll(
+        &mut self,
+        emu: &mut Emulator,
+        trace: &mut crate::artifacts::Trace,
+        deadline: u64,
+        selected: Option<u8>,
+    ) -> Result<u8> {
+        let done = emu.caller()?;
+        let value = selected.or_else(|| self.rolls.pop_front());
+        Self::apply_roll(emu, trace, None, value)?;
+        let crash = emu.breakpoint("Crash")?;
+        ensure!(
+            emu.until(&[done, crash], deadline)? == done,
+            "game crash during the random check"
+        );
+        Ok(emu.gb.inspect().cpu().a)
+    }
+
     // The range includes only the BattleRandom call for the escape check.
     // The game calculates the inclusive limit in register C.
     pub(super) fn escape_check(
@@ -74,28 +99,20 @@ impl Choices {
         deadline: u64,
         trace: &mut crate::artifacts::Trace,
     ) -> Result<Option<super::EscapeCheck>> {
-        let caller = emu.caller()?;
-        let start = emu.breakpoint("CheckRunSpeed.handleLoop")?;
-        let end = emu.breakpoint("CheckRunSpeed.cant_escape")?;
-        if caller.bank != start.bank || !(start.address..end.address).contains(&caller.address) {
+        if emu
+            .caller_in("CheckRunSpeed.handleLoop", "CheckRunSpeed.cant_escape")?
+            .is_none()
+        {
             return Ok(None);
         }
         let attempt = emu.byte("wNumFleeAttempts")?;
         let limit = emu.gb.inspect().cpu().c;
-        let value = self
-            .escape_rolls
-            .pop_front()
-            .or_else(|| self.rolls.pop_front());
-        Self::apply_roll(emu, trace, None, value)?;
-        let crash = emu.breakpoint("Crash")?;
-        ensure!(
-            emu.until(&[caller, crash], deadline)? == caller,
-            "game crash during escape check"
-        );
-        let roll = emu.gb.inspect().cpu().a;
+        let value = self.escape_rolls.pop_front();
+        let supplied = value.is_some() || !self.rolls.is_empty();
+        let roll = self.observe_roll(emu, trace, deadline, value)?;
         trace.log.push_str(&format!(
             "Escape attempt {attempt}: limit {limit}, roll {roll}, override {}\n",
-            value.is_some()
+            supplied
         ));
         Ok(Some(super::EscapeCheck {
             attempt,
@@ -121,6 +138,12 @@ impl Choices {
             self.after_faint.is_empty(),
             "the game did not ask to use the next member"
         );
+        ensure!(
+            self.accuracy.iter().all(VecDeque::is_empty),
+            "unused accuracy rolls: {:?}",
+            self.accuracy
+        );
+        ensure!(self.ties.is_empty(), "unused Speed tie rolls");
         ensure!(self.escape_rolls.is_empty(), "unused escape rolls");
         ensure!(self.contest.is_empty(), "unused contest choice");
         ensure!(self.offers.is_empty(), "the game did not offer a switch");
