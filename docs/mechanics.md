@@ -224,6 +224,23 @@ A switch then exposes the new member to the hazard.
 | [Mold Breaker](../tests/battles/hazards/mold_breaker.rs) | A forced switch can bypass Levitate. A voluntary switch retains its protection. | [Game change log](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/CHANGELOG.md#L103), [Mold Breaker](https://bulbapedia.bulbagarden.net/wiki/Mold_Breaker_(Ability)) |
 | [Rapid Spin](../tests/battles/hazards/rapid_spin.rs) | A hit clears the user's hazards and increases Speed. Sheer Force prevents both effects. | [Rapid Spin](https://bulbapedia.bulbagarden.net/wiki/Rapid_Spin_(move)#Generation_VIII) |
 
+## Screens and status protection
+
+The [screen tests](../tests/battles/screens.rs) use separate counters for Reflect, Light Screen, Safeguard, and Mist.
+The test for each counter checks the side that has the effect.
+A test for a move with a second effect also checks that the attack hits.
+
+| Test group | Expected result | Reference |
+| --- | --- | --- |
+| [Damage](../tests/battles/screens/damage.rs) | Reflect doubles Defense for physical attacks. Light Screen doubles the defense value for special attacks. The game then adds 2 to the base damage. | [Reflect](https://bulbapedia.bulbagarden.net/wiki/Reflect_(move)#Generation_II), [Light Screen](https://bulbapedia.bulbagarden.net/wiki/Light_Screen_(move)#Generation_II) |
+| [Move category](../tests/battles/screens/damage.rs) | The split option changes the applicable screen for Fire Punch, Swift, and Bite. Psystrike uses Defense, but Light Screen decreases its damage. | [Psystrike](https://bulbapedia.bulbagarden.net/wiki/Psystrike_(move)#Effect) |
+| [Brick Break](../tests/battles/screens/brick_break.rs) | A hit removes both damage screens from the target side. A miss, Protect, or immunity keeps the screens. Safeguard stays in effect. | [Brick Break](https://bulbapedia.bulbagarden.net/wiki/Brick_Break_(move)#Effect), [Scrappy](https://bulbapedia.bulbagarden.net/wiki/Scrappy_(Ability)) |
+| [Duration](../tests/battles/screens/duration.rs) | Screen Cleaner removes both damage screens from both sides. Haze keeps the screens. Each end message occurs on the last turn. | [Screen Cleaner](https://bulbapedia.bulbagarden.net/wiki/Screen_Cleaner_(Ability)), [Haze](https://bulbapedia.bulbagarden.net/wiki/Haze_(move)#Effect) |
+| [Safeguard](../tests/battles/screens/safeguard.rs) | Safeguard prevents a new status or confusion from the other side. Infiltrator bypasses Safeguard. | [Safeguard](https://bulbapedia.bulbagarden.net/wiki/Safeguard_(move)#Generation_V_onwards), [Infiltrator](https://bulbapedia.bulbagarden.net/wiki/Infiltrator_(Ability)#Effect) |
+| [Other causes](../tests/battles/screens/indirect.rs) | Safeguard prevents status from contact, Synchronize, and one or two layers of Toxic Spikes. | [Contact and Synchronize](https://github.com/smogon/pokemon-showdown/blob/master/data/moves.ts#L15568-L15585), [Toxic Spikes](https://github.com/smogon/pokemon-showdown/blob/master/data/moves.ts#L19723-L19755) |
+| [Timing](../tests/battles/screens/timing.rs) | The screen must start before the attack. Safeguard permits sleep from Rest and confusion from Outrage. Swagger can still increase Attack. | [Safeguard](https://bulbapedia.bulbagarden.net/wiki/Safeguard_(move)#Effect), [Swagger](https://bulbapedia.bulbagarden.net/wiki/Swagger_(move)#Effect) |
+| [Mist](../tests/battles/screens/mist.rs) | Guard Spec. gives the player Mist. Mist prevents stat decreases from the other side. Infiltrator bypasses Mist. | [Guard Spec.](https://bulbapedia.bulbagarden.net/wiki/Guard_Spec.#Effect), [Infiltrator](https://bulbapedia.bulbagarden.net/wiki/Infiltrator_(Ability)#Effect), [Results](regressions.md#infiltrator-against-mist) |
+
 ## Replacement effects
 
 Use the [switch tests](../tests/battles/switches.rs) to check each side.
@@ -437,6 +454,28 @@ It starts [hail](https://bulbapedia.bulbagarden.net/wiki/Hail_(weather_condition
 The tests use nearby maps for controls.
 Map weather has no time limit.
 A different weather move can replace it.
+
+## Weather in battle
+
+The [weather tests](../tests/battles/weather.rs) use a separate battle for each condition.
+Use `t.hits[0].damage()` for the HP that an attack removes.
+Use `t.before_residual` to check HP before the weather can change it.
+Use `t.after` to check HP after the weather effect.
+
+| Test group | Expected result | Reference |
+| --- | --- | --- |
+| [Duration](../tests/battles/weather/duration.rs) | A move or an ability starts five turns of weather. The applicable rock increases the duration to eight turns. The same weather cannot start again before it ends. | [Heat Rock](https://bulbapedia.bulbagarden.net/wiki/Heat_Rock), [Damp Rock](https://bulbapedia.bulbagarden.net/wiki/Damp_Rock), [Smooth Rock](https://bulbapedia.bulbagarden.net/wiki/Smooth_Rock), [Icy Rock](https://bulbapedia.bulbagarden.net/wiki/Icy_Rock) |
+| [Order](../tests/battles/weather/order.rs) | The slower ability sets the final weather on entry. For moves, the last move sets the weather. Trick Room reverses the order of these moves. | [Drizzle](https://bulbapedia.bulbagarden.net/wiki/Drizzle_(Ability)#Effect), [Sand Stream](https://bulbapedia.bulbagarden.net/wiki/Sand_Stream_(Ability)#Effect) |
+| [Changes](../tests/battles/weather/transition.rs) | If hail or sand removes the last HP from Koffing, Neutralizing Gas ends. The next weather cannot cause a second loss of HP. | [Polished Crystal change](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/CHANGELOG.md#L141) |
+| [Damage](../tests/battles/weather/damage.rs) | Hail and sand remove 1/16 of maximum HP. The minimum is 1 HP. Dig prevents damage. Skill Swap isolates the effect of an ability from type immunity. | [Hail](https://bulbapedia.bulbagarden.net/wiki/Hail_(weather_condition)), [Sand](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/FEATURES.md#L56), [Dig](https://bulbapedia.bulbagarden.net/wiki/Dig_(move)#Effect), [Safety Goggles](https://bulbapedia.bulbagarden.net/wiki/Safety_Goggles) |
+| [Power](../tests/battles/weather/power.rs) | Sun increases Fire damage by 50 percent and halves Water damage. Rain reverses these effects. Dragon Claw gives the same damage in both conditions. | [Weather](https://bulbapedia.bulbagarden.net/wiki/Weather#In_battle) |
+| [Defense](../tests/battles/weather/defense.rs) | Sand increases Special Defense by 50 percent for Rock types. Hail increases Defense by 50 percent for Ice types. Psystrike uses Defense. | [Sand](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/FEATURES.md#L68), [Hail](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/CHANGELOG.md#L676), [Defense bonus](https://bulbapedia.bulbagarden.net/wiki/Snow#Effects) |
+| [Attack bonuses](../tests/battles/weather/boosts.rs) | Sand Force gives a 30 percent bonus to Rock, Ground, and Steel moves. Solar Power increases Special Attack by 50 percent in sun. | [Sand Force](https://bulbapedia.bulbagarden.net/wiki/Sand_Force_(Ability)), [Solar Power](https://bulbapedia.bulbagarden.net/wiki/Solar_Power_(Ability)) |
+| [Cloud Nine](../tests/battles/weather/cloud_nine.rs) | Weather effects stop. The timer continues. When Golduck leaves, the weather effects can start again. Damp has no such effect. | [Cloud Nine](https://bulbapedia.bulbagarden.net/wiki/Cloud_Nine_(Ability)#Effect) |
+| [Mega Sol](../tests/battles/weather/mega_sol.rs) | The moves of Meganium use the rules for sunlight. The moves of the other side use the actual weather. | [Polished Crystal change](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/CHANGELOG.md#L104), [Mega Sol](https://bulbapedia.bulbagarden.net/wiki/Mega_Sol_(Ability)#Effect) |
+| [Solar Beam](../tests/battles/weather/solar_beam.rs) | Sun removes the charge turn and saves the Power Herb. Rain, sand, and hail decrease base power to 60. | [Solar Beam](https://bulbapedia.bulbagarden.net/wiki/Solar_Beam_(move)#Effect), [Results](regressions.md#solar-beam-in-adverse-weather) |
+| [Leaf Guard](../tests/battles/weather/leaf_guard.rs) | Sun prevents a new status from moves and held items. Rest fails. An existing burn stays. | [Leaf Guard](https://bulbapedia.bulbagarden.net/wiki/Leaf_Guard_(Ability)#Effect) |
+| [Freeze](../tests/battles/weather/freeze.rs) | Sunlight prevents a new freeze. The usual thaw check still applies to a frozen target. | [Freeze](https://bulbapedia.bulbagarden.net/wiki/Freeze_(status_condition)#Effect), [Results](regressions.md#freeze-in-sunlight) |
 
 ## Items and field conditions
 

@@ -1,6 +1,6 @@
 # Separate regression tests
 
-**270 checks failed on [reference game 8d20fd09](https://github.com/Rangi42/polishedcrystal/commit/8d20fd096ae09a194410e4d2201492b62acdd194).**
+**305 checks failed on [reference game 8d20fd09](https://github.com/Rangi42/polishedcrystal/commit/8d20fd096ae09a194410e4d2201492b62acdd194).**
 Each row in a failure table shows one failed check.
 The **Expected** column gives the rule that the test checks.
 The **Actual** column gives the result from the reference game.
@@ -62,6 +62,9 @@ Results from other builds have a separate label.
 | [Suction Cups and the Eject Button](#suction-cups-and-the-eject-button) | 2 | The ability of the attacker prevents the holder from leaving. |
 | [Red Card before recoil and recovery](#red-card-before-recoil-and-recovery) | 4 | The attacker loses or recovers HP before the forced switch. |
 | [Eject Pack after an Attack boost](#eject-pack-after-an-attack-boost) | 4 | The pack stays inactive when the lower stage is zero or positive. |
+| [Infiltrator against Mist](#infiltrator-against-mist) | 9 | Mist prevents stat decreases from moves with Infiltrator. |
+| [Solar Beam in adverse weather](#solar-beam-in-adverse-weather) | 12 | Solar Beam does full damage in rain, sand, and hail. |
+| [Freeze in sunlight](#freeze-in-sunlight) | 14 | Ice attacks can freeze a target in sun and replace burn or poison. |
 | [Leech Seed](#leech-seed) | 2 | The recipient gets less HP than the target loses. The game rule needs confirmation. |
 | [Held items after evolution](#held-items-after-evolution) | 24 | The active record or the backup keeps the item. Some items return after victory. |
 
@@ -1399,6 +1402,117 @@ The tests check the active party slot.
 The [item routine](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L3568-L3600) tests for a stage below 0.
 A separate build recorded a successful decrease and used that result for the Eject Pack.
 All 48 tests for the pack and the first replacement passed in that build.
+
+## Infiltrator against Mist
+
+The [tests](../tests/battles/screens/mist.rs) use the player item `GUARD_SPEC`.
+The game shows “Guard Stats” for this item.
+It gives Mew the effect of [Mist](https://bulbapedia.bulbagarden.net/wiki/Guard_Spec.#Effect).
+Crobat then uses the move with [Infiltrator](https://bulbapedia.bulbagarden.net/wiki/Infiltrator_(Ability)#Effect).
+All stat stages start at 0.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Growl. | Attack falls to −1. | Attack stays at 0. | [8d20fd09][game-8d20fd09] <!-- test screens::mist::infiltrator_bypasses_mist_with_growl --> <!-- observed 0, expected -1 --> |
+| Leer. | Defense falls to −1. | Defense stays at 0. | [8d20fd09][game-8d20fd09] <!-- test screens::mist::infiltrator_bypasses_mist_with_leer --> <!-- observed 0, expected -1 --> |
+| Screech. | Defense falls to −2. | Defense stays at 0. | [8d20fd09][game-8d20fd09] <!-- test screens::mist::infiltrator_bypasses_mist_with_screech --> <!-- observed 0, expected -2 --> |
+| Charm. | Attack falls to −2. | Attack stays at 0. | [8d20fd09][game-8d20fd09] <!-- test screens::mist::infiltrator_bypasses_mist_with_charm --> <!-- observed 0, expected -2 --> |
+| String Shot. | Speed falls to −2. | Speed stays at 0. | [8d20fd09][game-8d20fd09] <!-- test screens::mist::infiltrator_bypasses_mist_with_string_shot --> <!-- observed 0, expected -2 --> |
+| Flash. | Accuracy falls to −1. | Accuracy stays at 0. | [8d20fd09][game-8d20fd09] <!-- test screens::mist::infiltrator_bypasses_mist_with_flash --> <!-- observed 0, expected -1 --> |
+| Mud-Slap. | Accuracy falls to −1. | Accuracy stays at 0. | [8d20fd09][game-8d20fd09] <!-- test screens::mist::infiltrator_bypasses_mist_with_mud_slap --> <!-- observed 0, expected -1 --> |
+| Bulldoze. | Speed falls to −1. | Speed stays at 0. | [8d20fd09][game-8d20fd09] <!-- test screens::mist::infiltrator_bypasses_mist_with_bulldoze --> <!-- observed 0, expected -1 --> |
+| Shadow Ball. | Special Defense falls to −1. | Special Defense stays at 0. | [8d20fd09][game-8d20fd09] <!-- test screens::mist::infiltrator_bypasses_mist_with_shadow_ball --> <!-- observed 0, expected -1 --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| Crobat has Inner Focus. Mew has Mist. | Each move leaves the stat at 0. |
+| Crobat has Inner Focus. Mew has no Mist. | All nine moves lower the specified stat. |
+| Mew uses Close Combat with Mist. | Defense falls to −1. |
+| Use Safeguard and Guard Spec. in separate turns. | Each counter decreases separately. |
+
+The [stat routine](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/stats.asm#L81-L96) checks Mist without a check for Infiltrator.
+A separate build omitted the Mist check for Infiltrator.
+All 31 Mist tests passed in that build.
+
+## Solar Beam in adverse weather
+
+The [tests](../tests/battles/weather/solar_beam.rs) use Raichu and Mew at level 50.
+Raichu has 120 Special Attack.
+Mew has 120 Special Defense.
+The damage roll is 100 percent.
+The critical hit roll is 23.
+
+The [standard rule](https://bulbapedia.bulbagarden.net/wiki/Solar_Beam_(move)#Effect) gives a penalty in rain, a sandstorm, or hail.
+The [reference calculation](https://github.com/smogon/pokemon-showdown/blob/master/data/moves.ts#L17221-L17226) changes the power from 120 to 60.
+The expected damage is `floor(22 × 60 ÷ 50) + 2 = 28` HP.
+The tests use the HP change at impact to exclude damage from the weather.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Player in rain, without an item. | Mew loses 28 HP. | Mew loses 54 HP. | [8d20fd09][game-8d20fd09] <!-- test weather::solar_beam::player_solar_beam_in_rain --> <!-- observed 54, expected 28 --> |
+| Player in rain, with a Power Herb. | Mew loses 28 HP. | Mew loses 54 HP. | [8d20fd09][game-8d20fd09] <!-- test weather::solar_beam::player_solar_beam_with_herb_in_rain --> <!-- observed 54, expected 28 --> |
+| Player in a sandstorm, without an item. | Mew loses 28 HP. | Mew loses 54 HP. | [8d20fd09][game-8d20fd09] <!-- test weather::solar_beam::player_solar_beam_in_sand --> <!-- observed 54, expected 28 --> |
+| Player in a sandstorm, with a Power Herb. | Mew loses 28 HP. | Mew loses 54 HP. | [8d20fd09][game-8d20fd09] <!-- test weather::solar_beam::player_solar_beam_with_herb_in_sand --> <!-- observed 54, expected 28 --> |
+| Player in hail, without an item. | Mew loses 28 HP. | Mew loses 54 HP. | [8d20fd09][game-8d20fd09] <!-- test weather::solar_beam::player_solar_beam_in_hail --> <!-- observed 54, expected 28 --> |
+| Player in hail, with a Power Herb. | Mew loses 28 HP. | Mew loses 54 HP. | [8d20fd09][game-8d20fd09] <!-- test weather::solar_beam::player_solar_beam_with_herb_in_hail --> <!-- observed 54, expected 28 --> |
+| Opponent in rain, without an item. | Mew loses 28 HP. | Mew loses 54 HP. | [8d20fd09][game-8d20fd09] <!-- test weather::solar_beam::opponent_solar_beam_in_rain --> <!-- observed 54, expected 28 --> |
+| Opponent in rain, with a Power Herb. | Mew loses 28 HP. | Mew loses 54 HP. | [8d20fd09][game-8d20fd09] <!-- test weather::solar_beam::opponent_solar_beam_with_herb_in_rain --> <!-- observed 54, expected 28 --> |
+| Opponent in a sandstorm, without an item. | Mew loses 28 HP. | Mew loses 54 HP. | [8d20fd09][game-8d20fd09] <!-- test weather::solar_beam::opponent_solar_beam_in_sand --> <!-- observed 54, expected 28 --> |
+| Opponent in a sandstorm, with a Power Herb. | Mew loses 28 HP. | Mew loses 54 HP. | [8d20fd09][game-8d20fd09] <!-- test weather::solar_beam::opponent_solar_beam_with_herb_in_sand --> <!-- observed 54, expected 28 --> |
+| Opponent in hail, without an item. | Mew loses 28 HP. | Mew loses 54 HP. | [8d20fd09][game-8d20fd09] <!-- test weather::solar_beam::opponent_solar_beam_in_hail --> <!-- observed 54, expected 28 --> |
+| Opponent in hail, with a Power Herb. | Mew loses 28 HP. | Mew loses 54 HP. | [8d20fd09][game-8d20fd09] <!-- test weather::solar_beam::opponent_solar_beam_with_herb_in_hail --> <!-- observed 54, expected 28 --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| Clear weather without an item. | Raichu charges for one turn. Mew loses 54 HP on the next turn. |
+| Clear weather with a Power Herb. | Raichu uses the item. Mew loses 54 HP on the first turn of the move. |
+| Sun with or without a Power Herb. | Raichu attacks immediately. Mew loses 54 HP. Raichu keeps the item if present. |
+| Rain, sand, or hail. | Raichu charges without the item. A Power Herb permits an immediate attack and disappears. |
+
+The [charge check](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L573-L601) changes the turn of the attack.
+The [power calculation](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L3919-L3937) uses the full power.
+A separate build used half the base power in these three conditions.
+All 20 Solar Beam tests and all 34 weather damage controls passed in that build.
+
+## Freeze in sunlight
+
+The [tests](../tests/battles/weather/freeze.rs) use Sunny Day and a roll of 0 for the freeze effect.
+The target moves first.
+It cannot thaw before the test reads its status.
+[Sunlight](https://bulbapedia.bulbagarden.net/wiki/Freeze_(status_condition)#Effect) must prevent a new freeze.
+Cloud Nine is absent from all failed checks.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Player target. Golduck takes a hit from Ice Beam. | Golduck stays healthy. | Golduck freezes. | [8d20fd09][game-8d20fd09] <!-- test weather::freeze::player_sun_prevents_freeze_from_ice_beam --> <!-- observed Freeze, expected Healthy --> |
+| Player target. Golduck takes a hit from Ice Punch. | Golduck stays healthy. | Golduck freezes. | [8d20fd09][game-8d20fd09] <!-- test weather::freeze::player_sun_prevents_freeze_from_ice_punch --> <!-- observed Freeze, expected Healthy --> |
+| Player target. Golduck takes a hit from Blizzard. | Golduck stays healthy. | Golduck freezes. | [8d20fd09][game-8d20fd09] <!-- test weather::freeze::player_sun_prevents_freeze_from_blizzard --> <!-- observed Freeze, expected Healthy --> |
+| Player target. Ice Beam hits Dewgong, an Ice type. | Dewgong stays healthy. | Dewgong freezes. | [8d20fd09][game-8d20fd09] <!-- test weather::freeze::player_ice_type_resists_freeze_in_sun --> <!-- observed Freeze, expected Healthy --> |
+| Player target. Ice Beam hits Mew with Safeguard. | Mew stays healthy. | Mew freezes. | [8d20fd09][game-8d20fd09] <!-- test weather::freeze::player_safeguard_prevents_freeze_in_sun --> <!-- observed Freeze, expected Healthy --> |
+| Player target. Ice Beam hits Eevee with a burn. | Eevee keeps the burn. | Eevee freezes. | [8d20fd09][game-8d20fd09] <!-- test weather::freeze::player_ice_beam_keeps_the_burn_in_sun --> <!-- observed Freeze, expected Burn --> |
+| Player target. Ice Beam hits Eevee with poison. | Eevee keeps the poison. | Eevee freezes. | [8d20fd09][game-8d20fd09] <!-- test weather::freeze::player_ice_beam_keeps_poison_in_sun --> <!-- observed Freeze, expected Poison --> |
+| Opponent target. Golduck takes a hit from Ice Beam. | Golduck stays healthy. | Golduck freezes. | [8d20fd09][game-8d20fd09] <!-- test weather::freeze::opponent_sun_prevents_freeze_from_ice_beam --> <!-- observed Freeze, expected Healthy --> |
+| Opponent target. Golduck takes a hit from Ice Punch. | Golduck stays healthy. | Golduck freezes. | [8d20fd09][game-8d20fd09] <!-- test weather::freeze::opponent_sun_prevents_freeze_from_ice_punch --> <!-- observed Freeze, expected Healthy --> |
+| Opponent target. Golduck takes a hit from Blizzard. | Golduck stays healthy. | Golduck freezes. | [8d20fd09][game-8d20fd09] <!-- test weather::freeze::opponent_sun_prevents_freeze_from_blizzard --> <!-- observed Freeze, expected Healthy --> |
+| Opponent target. Ice Beam hits Dewgong, an Ice type. | Dewgong stays healthy. | Dewgong freezes. | [8d20fd09][game-8d20fd09] <!-- test weather::freeze::opponent_ice_type_resists_freeze_in_sun --> <!-- observed Freeze, expected Healthy --> |
+| Opponent target. Ice Beam hits Mew with Safeguard. | Mew stays healthy. | Mew freezes. | [8d20fd09][game-8d20fd09] <!-- test weather::freeze::opponent_safeguard_prevents_freeze_in_sun --> <!-- observed Freeze, expected Healthy --> |
+| Opponent target. Ice Beam hits Eevee with a burn. | Eevee keeps the burn. | Eevee freezes. | [8d20fd09][game-8d20fd09] <!-- test weather::freeze::opponent_ice_beam_keeps_the_burn_in_sun --> <!-- observed Freeze, expected Burn --> |
+| Opponent target. Ice Beam hits Eevee with poison. | Eevee keeps the poison. | Eevee freezes. | [8d20fd09][game-8d20fd09] <!-- test weather::freeze::opponent_ice_beam_keeps_poison_in_sun --> <!-- observed Freeze, expected Poison --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| Clear weather. Golduck has Damp. | All three attacks can freeze Golduck on a roll of 0. |
+| Sunlight. Golduck has Cloud Nine. | All three attacks can freeze Golduck on a roll of 0. |
+| Sunlight. Golduck has Damp. | All three attacks leave Golduck healthy on a roll of 10. |
+| Clear weather. Ice Beam hits Dewgong or Mew with Safeguard. | Both targets stay healthy. |
+| Clear weather. Ice Beam hits Eevee with a burn or poison. | Eevee keeps its status. |
+| Eevee is frozen before Sunny Day. | A roll of 0 thaws Eevee. A roll of 1 leaves Eevee frozen. |
+
+The [sunlight check](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L4954-L4964) returns with the zero flag set.
+The [caller](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L5229-L5235) accepts that result as permission to freeze the target.
+The game omits the usual type and status checks.
+A separate build cleared the zero flag on this return.
+All 44 tests in this group passed in that build.
 
 ## Leech Seed
 
