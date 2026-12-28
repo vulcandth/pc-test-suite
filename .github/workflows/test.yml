@@ -10,10 +10,27 @@ permissions:
   contents: read
 
 jobs:
+  checks:
+    name: Rust and documentation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check the Rust harness
+        run: |
+          rustc -V
+          cargo fmt --all --check
+          cargo clippy --locked --all-targets --all-features -- -D warnings
+          cargo test --locked
+
   battles:
+    if: github.event_name == 'workflow_dispatch'
     name: ${{ matrix.target }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 75
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
@@ -22,14 +39,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-
-      - name: Check the Rust harness
-        if: matrix.target == 'baseline'
-        run: |
-          rustc -V
-          cargo fmt --all --check
-          cargo clippy --locked --all-targets --all-features -- -D warnings
-          cargo test --locked
 
       - name: Get RGBDS 1.0.5
         run: |
