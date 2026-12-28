@@ -4,7 +4,7 @@ use item::{
     FLOWER_MAIL, FOCUS_SASH, METAL_COAT, ORAN_BERRY, ROCKY_HELMET, SILK_SCARF, SITRUS_BERRY,
 };
 
-fn strike(b: &mut Battle, side: Side, other: Move) -> Result<Turn> {
+pub(super) fn strike(b: &mut Battle, side: Side, other: Move) -> Result<Turn> {
     b.roll_in(24, 23).roll_in(16, 15);
     let t = play(b, side, THIEF, other)?;
     assert!(t.hits[0].damage() > 0);

@@ -1,6 +1,6 @@
 # Separate regression tests
 
-**611 checks failed on [reference game 8d20fd09](https://github.com/Rangi42/polishedcrystal/commit/8d20fd096ae09a194410e4d2201492b62acdd194).**
+**623 checks failed on [reference game 8d20fd09](https://github.com/Rangi42/polishedcrystal/commit/8d20fd096ae09a194410e4d2201492b62acdd194).**
 The [audit of the original failures](failure-audit.md) gives the Japanese wiki references and explains corrections to the tests.
 The [passing test audit](passing-audit.md) identifies differences that the original passing checks did not detect.
 The [cartridge test results](cartridge-audit.md) identify the games and the limits of the comparisons.
@@ -100,6 +100,10 @@ Results from other builds have a separate label.
 | [Gyro Ball power](#gyro-ball-power) | 2 | The game omits one point of power before it applies the limit of 150. |
 | [Affection and survival priority](#affection-and-survival-priority) | 3 | Affection takes effect before Sturdy, Focus Sash and Focus Band. |
 | [Binding after the target uses Baton Pass](#binding-after-the-target-uses-baton-pass) | 12 | The replacement cannot switch and loses 21 HP after Wrap, Fire Spin or Whirlpool. |
+| [Moxie after Future Sight](#moxie-after-future-sight) | 2 | The original attacker gains one Attack stage. The cartridge reports differ by game. |
+| [Life Orb damage at the maximum roll](#life-orb-damage-at-the-maximum-roll) | 4 | Both moves take 24 HP. The standard calculation gives 25 HP. |
+| [Magic Bounce and Spikes](#magic-bounce-and-spikes) | 4 | The ability message appears three times. Neither team gets a layer of Spikes. |
+| [A second Leech Seed message](#a-second-leech-seed-message) | 2 | The game reports evasion when the target already has a seed. |
 | [Leech Seed](#leech-seed) | 28 | The game uses half the calculated damage. Check the separate limits for low HP and Magic Guard. |
 | [Held items after evolution](#held-items-after-evolution) | 24 | The active record or the backup keeps the item. Some items return after victory. |
 
@@ -2669,6 +2673,106 @@ The [Polished Crystal switch routine](https://github.com/Rangi42/polishedcrystal
 The separate [source tests](#a-trap-after-the-opponent-leaves) check the opposite direction.
 An isolated build cleared both binding counters on a switch.
 It passed all 96 trap tests. The reference build passed 78.
+
+## Moxie after Future Sight
+
+**This is a comparison with Scarlet and Violet. The rule for Polished Crystal needs confirmation.**
+In the [tests](../tests/battles/end_turn/future_sight.rs), Gyarados stays on the field.
+Its Future Sight causes Snorlax to faint on turn 3. A reserve can enter the battle.
+[SV entry 393](https://docs.google.com/spreadsheets/d/13eJX1ldRl-K-IsGX7q_tMSlYXzeE4ZPtcCqlf_B7bkQ/edit#gid=0&range=A394:I394) reports no Moxie activation. The entry does not give the party positions.
+The tests apply that result to the original attacker.
+
+The [Sword and Shield results](https://www.smogon.com/forums/threads/sword-shield-battle-mechanics-research.3655528/page-57) distinguish the attacker from its replacement.
+The [みらいよち](https://wiki.pokemonwiki.com/wiki/みらいよち) article, revision 710139, lists Moxie as active for the original attacker on the field.
+Polished Crystal [changed Future Sight in 2019](https://github.com/Rangi42/polishedcrystal/commit/7232b17af22ece16e1a15e246cc802670321a08b).
+Its [ability check](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/abilities.asm#L587-L601) agrees with the Sword and Shield result.
+These two differences do not establish a fault in Polished Crystal.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Player Gyarados uses Future Sight. | Attack stays at stage 0. | Moxie raises Attack to stage +1. | [8d20fd09][game-8d20fd09] <!-- test end_turn::future_sight::player_sv_future_sight_knockout_does_not_activate_moxie --> <!-- observed 1, expected 0 --> |
+| Opponent Gyarados uses Future Sight. | Attack stays at stage 0. | Moxie raises Attack to stage +1. | [8d20fd09][game-8d20fd09] <!-- test end_turn::future_sight::opponent_sv_future_sight_knockout_does_not_activate_moxie --> <!-- observed 1, expected 0 --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| Gyarados uses Swift. Snorlax faints. | Moxie raises Attack to stage +1. |
+| Mew uses Future Sight. Gyarados enters before the hit. | The replacement stays at stage 0. |
+| Gyarados uses Future Sight. A second Gyarados enters before the hit. | The second Gyarados stays at stage 0. |
+
+## Life Orb damage at the maximum roll
+
+**This is a comparison of two damage calculations.**
+In [these tests](../tests/battles/damage/life_orb.rs), the two Mew are at level 50.
+The applicable attack and defense stats are both 120. Move power is 40.
+There is no type bonus and no critical hit.
+
+The [standard calculation](https://wiki.pokemonwiki.com/wiki/ダメージ), revision 731294, gives 19 HP before the roll.
+At 100%, multiply 19 by 5324/4096. Round the result to 25 HP.
+The [game calculation](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L4376-L4403) applies a factor of 13/10 before it adds 2.
+The difference is one HP in these cases. The recoil is a separate effect.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Player Mew uses Tackle at 100%. | 25 HP of damage. | 24 HP of damage. | [8d20fd09][game-8d20fd09] <!-- test damage::life_orb::player_life_orb_at_full_damage_with_tackle --> <!-- observed 24, expected 25 --> |
+| Player Mew uses Water Gun at 100%. | 25 HP of damage. | 24 HP of damage. | [8d20fd09][game-8d20fd09] <!-- test damage::life_orb::player_life_orb_at_full_damage_with_water_gun --> <!-- observed 24, expected 25 --> |
+| Opponent Mew uses Tackle at 100%. | 25 HP of damage. | 24 HP of damage. | [8d20fd09][game-8d20fd09] <!-- test damage::life_orb::opponent_life_orb_at_full_damage_with_tackle --> <!-- observed 24, expected 25 --> |
+| Opponent Mew uses Water Gun at 100%. | 25 HP of damage. | 24 HP of damage. | [8d20fd09][game-8d20fd09] <!-- test damage::life_orb::opponent_life_orb_at_full_damage_with_water_gun --> <!-- observed 24, expected 25 --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| Life Orb at 99% | The roll gives 18 HP before the final multiplier. Both moves take 23 HP. |
+| No item at 100% | Both moves take 19 HP. |
+| No item at 99% | Both moves take 18 HP. |
+
+## Magic Bounce and Spikes
+
+In the [tests](../tests/battles/protection/magic_bounce.rs), Espeon has Magic Bounce.
+Eevee uses Spikes with 3 PP. The side in the first column has Espeon.
+The [ability](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/move_effects/magic_bounce.asm) activates three times.
+The game then reports that the move has no PP.
+The same sequence occurs with [Growl](#magic-bounce).
+
+[SV entry 310](https://docs.google.com/spreadsheets/d/13eJX1ldRl-K-IsGX7q_tMSlYXzeE4ZPtcCqlf_B7bkQ/edit#gid=0&range=A311:I311) gives the rule for a hazard against Protect.
+[SV entry 115](https://docs.google.com/spreadsheets/d/13eJX1ldRl-K-IsGX7q_tMSlYXzeE4ZPtcCqlf_B7bkQ/edit#gid=0&range=A116:I116) gives the different result for a move that targets one Pokémon.
+[SV entry 207](https://docs.google.com/spreadsheets/d/13eJX1ldRl-K-IsGX7q_tMSlYXzeE4ZPtcCqlf_B7bkQ/edit#gid=0&range=A208:I208) covers the first turn of Fly.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Player Espeon uses Protect. | One layer on Eevee’s side only. | No layers on either side. | [8d20fd09][game-8d20fd09] <!-- test protection::magic_bounce::player_protect_still_reflects_spikes --> <!-- observed (0, 0), expected (0, 1) --> |
+| Player Espeon uses Splash. | One layer on Eevee’s side only. | No layers on either side. | [8d20fd09][game-8d20fd09] <!-- test protection::magic_bounce::player_splash_still_reflects_spikes --> <!-- observed (0, 0), expected (0, 1) --> |
+| Opponent Espeon uses Protect. | One layer on Eevee’s side only. | No layers on either side. | [8d20fd09][game-8d20fd09] <!-- test protection::magic_bounce::opponent_protect_still_reflects_spikes --> <!-- observed (0, 0), expected (0, 1) --> |
+| Opponent Espeon uses Splash. | One layer on Eevee’s side only. | No layers on either side. | [8d20fd09][game-8d20fd09] <!-- test protection::magic_bounce::opponent_splash_still_reflects_spikes --> <!-- observed (0, 0), expected (0, 1) --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| Espeon uses Fly before Spikes. | Magic Bounce does not activate. One layer goes on Espeon’s side. |
+| Espeon uses Protect before Growl. | No reflection occurs. Neither Attack stat changes. |
+| Espeon has Synchronize and uses Protect before Spikes. | One layer goes on Espeon’s side. |
+
+An isolated build executed the reflected move before it restored the original move.
+All 26 checks for the ability message, the hazard and Growl passed in that build.
+Another 26 checks for Magic Bounce, Growl, Spikes and Toxic Spikes also passed.
+
+## A second Leech Seed message
+
+In the [tests](../tests/battles/messages/leech_seed.rs), Machop has No Guard.
+The first Leech Seed succeeds. The second use has the same target.
+The [やどりぎのタネ](https://wiki.pokemonwiki.com/wiki/やどりぎのタネ) article, revision 737429, distinguishes a failed move from immunity.
+[SV entry 397](https://docs.google.com/spreadsheets/d/13eJX1ldRl-K-IsGX7q_tMSlYXzeE4ZPtcCqlf_B7bkQ/edit#gid=0&range=A398:I398) gives the two messages.
+The [game code](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/move_effects/leech_seed.asm#L1-L26) sends the existing seed and a miss to the same message.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Player Machop uses Leech Seed again. | `But it failed!` | `Foe Snorlax evaded the attack!` | [8d20fd09][game-8d20fd09] <!-- test messages::leech_seed::player_a_second_seed_has_the_failure_message --> <!-- observed missing message "But it failed!" in [ --> |
+| Opponent Machop uses Leech Seed again. | `But it failed!` | `Snorlax evaded the attack!` | [8d20fd09][game-8d20fd09] <!-- test messages::leech_seed::opponent_a_second_seed_has_the_failure_message --> <!-- observed missing message "But it failed!" in [ --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| First use on Snorlax | The seed takes effect. Neither failure message appears. |
+| First use on Oddish | The message identifies immunity. Oddish has no seed. |
+
+An isolated build selected the failure message for a target that already had a seed.
+All six message checks passed in that build.
 
 ## Leech Seed
 

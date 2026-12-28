@@ -166,7 +166,7 @@ For a long run, use `cargo battle --release`. The first build can take more time
 The software skips the title screen and disables the battle animations.
 The game executes the entry effects before the first decision.
 The test process keeps up to 32 recent battle openings in memory.
-It can use an opening again if both teams, the seed, the options, the Bag, and the entry choices are the same.
+The teams, seed, options, Bag items, and entry choices must match.
 The opening includes the machine state, messages, and display images.
 Each test uses a separate emulator. The test applies initial stat stages after the opening.
 A call to `BattleBuilder::rom` always starts the game again.

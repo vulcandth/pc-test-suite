@@ -7,6 +7,7 @@ mod explosion;
 mod harvest;
 mod lansat_and_starf;
 mod leppa;
+mod mold_breaker;
 mod pickup;
 mod pinch;
 mod recovery;

@@ -1,4 +1,5 @@
 mod black_sludge;
+mod future_sight;
 mod orbs;
 mod order;
 mod poison;

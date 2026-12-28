@@ -1,6 +1,7 @@
 mod armor_suit;
 mod capture;
 mod knock_off;
+mod life_orb;
 mod pickpocket;
 mod restoration;
 mod substitute;

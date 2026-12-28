@@ -1,3 +1,6 @@
+mod leech_seed;
+mod synchronize;
+
 use pc_test_suite::prelude::*;
 
 #[test]

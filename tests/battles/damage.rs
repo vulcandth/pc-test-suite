@@ -1,5 +1,6 @@
 mod chance;
 mod critical;
+mod life_orb;
 mod psystrike;
 mod rolls;
 mod same_type;

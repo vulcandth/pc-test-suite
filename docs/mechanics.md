@@ -4,6 +4,7 @@
 
 The [source index](sources.md) links each article to the applicable test group.
 The [cartridge test results](cartridge-audit.md) give the game, the test number, and the limits of each comparison.
+The [additional checks](cartridge-audit.md#checks-of-the-cartridge-results) cover Future Sight, Mold Breaker, Thief, Magic Bounce, Leech Seed, Synchronize, and Life Orb.
 
 Use the [Polished Crystal features](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/FEATURES.md#battle-mechanics) and the [game FAQ](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/FAQ.md) first.
 The [change log](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/CHANGELOG.md) gives changes to some rules.

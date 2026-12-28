@@ -51,9 +51,11 @@ A [capture](https://wiki.pokemonwiki.com/wiki/捕獲処理) factor changes a cal
   The [game](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L4376-L4403) applies the bonus before it adds two to the damage.
   The [standard formula](https://wiki.pokemonwiki.com/wiki/ダメージ) applies the bonus later.
   The results support the bonus only for the selected stats.
+  The [additional damage tests](regressions.md#life-orb-damage-at-the-maximum-roll) distinguish the two calculations.
 - The [Synchronize tests](../tests/battles/abilities/synchronize.rs) check the final status.
   The [other tests](../tests/battles/status/synchronize.rs) check the reflected status and the loss of Lum Berry.
   These final values alone do not prove the exact order of the two events.
+  The [additional message tests](../tests/battles/messages/synchronize.rs) check that order.
   See the [cartridge test](cartridge-audit.md#controls-and-passing-checks).
 - [Run Away](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/CHANGELOG.md#L527) permits a switch when the opponent has Arena Trap.
   [Mega Sol](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/CHANGELOG.md#L104) changes the moves that use sunlight.

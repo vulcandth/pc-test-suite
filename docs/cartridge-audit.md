@@ -57,14 +57,38 @@ The entries below support only the specified checks in each group.
 | [Toxic](../tests/battles/moves/toxic.rs) | [USUM entry 317](https://docs.google.com/spreadsheets/d/13eJX1ldRl-K-IsGX7q_tMSlYXzeE4ZPtcCqlf_B7bkQ/edit#gid=0&range=A318:I318) | The user’s type determines if the accuracy check is necessary. |
 | [Magnitude](../tests/battles/moves/magnitude.rs) | [USUM entry 220](https://docs.google.com/spreadsheets/d/13eJX1ldRl-K-IsGX7q_tMSlYXzeE4ZPtcCqlf_B7bkQ/edit#gid=0&range=A221:I221) | The level message precedes the accuracy check. The power tests check the level and damage only. |
 
-## Tests to make with the same conditions
+## Checks of the cartridge results
 
-The cartridge list also gives cases that need the same moves, abilities, and items in each test.
+The [reference game](https://github.com/Rangi42/polishedcrystal/commit/8d20fd096ae09a194410e4d2201492b62acdd194) passed 132 of the 144 checks in the table.
+Each count includes both sides. The last column gives the limits of each comparison.
+A difference from one game does not establish a fault.
 
-| Subject | Cartridge test | Conditions |
-| --- | --- | --- |
-| Future Sight | [SV entry 393](https://docs.google.com/spreadsheets/d/13eJX1ldRl-K-IsGX7q_tMSlYXzeE4ZPtcCqlf_B7bkQ/edit#gid=0&range=A394:I394), [SV entry 413](https://docs.google.com/spreadsheets/d/13eJX1ldRl-K-IsGX7q_tMSlYXzeE4ZPtcCqlf_B7bkQ/edit#gid=0&range=A414:I414) | Check Moxie, Red Card, and Life Orb separately when the delayed attack hits. |
-| Berry use with Mold Breaker | [SV entry 491](https://docs.google.com/spreadsheets/d/13eJX1ldRl-K-IsGX7q_tMSlYXzeE4ZPtcCqlf_B7bkQ/edit#gid=0&range=A492:I492) | Check the direction of the Defense change from Kee Berry on a target with Contrary. |
-| Item use after theft | [SV entry 176](https://docs.google.com/spreadsheets/d/13eJX1ldRl-K-IsGX7q_tMSlYXzeE4ZPtcCqlf_B7bkQ/edit#gid=0&range=A177:I177) | Check Life Orb damage to the new holder on the turn of theft. |
-| Magic Bounce | [SV entry 207](https://docs.google.com/spreadsheets/d/13eJX1ldRl-K-IsGX7q_tMSlYXzeE4ZPtcCqlf_B7bkQ/edit#gid=0&range=A208:I208), [SV entry 310](https://docs.google.com/spreadsheets/d/13eJX1ldRl-K-IsGX7q_tMSlYXzeE4ZPtcCqlf_B7bkQ/edit#gid=0&range=A311:I311) | Compare the effects of Fly and Protect. Use separate tests for Growl and entry hazards. |
-| Leech Seed | [SV entry 397](https://docs.google.com/spreadsheets/d/13eJX1ldRl-K-IsGX7q_tMSlYXzeE4ZPtcCqlf_B7bkQ/edit#gid=0&range=A398:I398) | Check separate messages for an existing seed and a Grass target. |
+| Tests | Passed | Different | Evidence and result |
+| --- | ---: | ---: | --- |
+| [Future Sight](../tests/battles/end_turn/future_sight.rs) | 54 | 2 | [USUM entry 316](https://docs.google.com/spreadsheets/d/13eJX1ldRl-K-IsGX7q_tMSlYXzeE4ZPtcCqlf_B7bkQ/edit#gid=0&range=A317:I317), [SV entry 393](https://docs.google.com/spreadsheets/d/13eJX1ldRl-K-IsGX7q_tMSlYXzeE4ZPtcCqlf_B7bkQ/edit#gid=0&range=A394:I394), [Champions entry 412](https://docs.google.com/spreadsheets/d/13eJX1ldRl-K-IsGX7q_tMSlYXzeE4ZPtcCqlf_B7bkQ/edit#gid=0&range=A413:I413), [SV entry 413](https://docs.google.com/spreadsheets/d/13eJX1ldRl-K-IsGX7q_tMSlYXzeE4ZPtcCqlf_B7bkQ/edit#gid=0&range=A414:I414). The damage uses the stats at impact. Red Card stays with the target. Life Orb costs HP if the original user is on the field. Shell Bell gives no recovery. See the [Moxie comparison](regressions.md#moxie-after-future-sight). |
+| [Mold Breaker and Contrary](../tests/battles/berries/mold_breaker.rs) | 20 | 0 | [SV entry 491](https://docs.google.com/spreadsheets/d/13eJX1ldRl-K-IsGX7q_tMSlYXzeE4ZPtcCqlf_B7bkQ/edit#gid=0&range=A492:I492). Shuckle takes the place of Serperior. Bulldoze decreases Speed. Kee Berry increases Defense. Icy Wind and Maranga Berry give a separate check of the same rule for special attacks. |
+| [Thief and Life Orb](../tests/battles/ownership/life_orb.rs) | 14 | 0 | [SV entry 176](https://docs.google.com/spreadsheets/d/13eJX1ldRl-K-IsGX7q_tMSlYXzeE4ZPtcCqlf_B7bkQ/edit#gid=0&range=A177:I177). A stolen Life Orb costs the new holder HP before the next action. The item does not increase the damage from that use of Thief. |
+| [Magic Bounce](../tests/battles/protection/magic_bounce.rs) | 22 | 4 | [SV entry 115](https://docs.google.com/spreadsheets/d/13eJX1ldRl-K-IsGX7q_tMSlYXzeE4ZPtcCqlf_B7bkQ/edit#gid=0&range=A116:I116), [SV entry 207](https://docs.google.com/spreadsheets/d/13eJX1ldRl-K-IsGX7q_tMSlYXzeE4ZPtcCqlf_B7bkQ/edit#gid=0&range=A208:I208), [SV entry 310](https://docs.google.com/spreadsheets/d/13eJX1ldRl-K-IsGX7q_tMSlYXzeE4ZPtcCqlf_B7bkQ/edit#gid=0&range=A311:I311). Fly prevents reflection. Protect stops Growl. Magic Bounce activates against Spikes with or without Protect. The [layer on the other side](regressions.md#magic-bounce-and-spikes) is missing. |
+| [Leech Seed messages](../tests/battles/messages/leech_seed.rs) | 4 | 2 | [SV entry 397](https://docs.google.com/spreadsheets/d/13eJX1ldRl-K-IsGX7q_tMSlYXzeE4ZPtcCqlf_B7bkQ/edit#gid=0&range=A398:I398). The first use and the Grass immunity agree. A [second use](regressions.md#a-second-leech-seed-message) gives the evasion message. |
+| [Synchronize messages](../tests/battles/messages/synchronize.rs) | 6 | 0 | [SV entry 79](https://docs.google.com/spreadsheets/d/13eJX1ldRl-K-IsGX7q_tMSlYXzeE4ZPtcCqlf_B7bkQ/edit#gid=0&range=A80:I80). The tests use Glare to isolate paralysis. The return of paralysis precedes Lum Berry. The attacker uses Cheri Berry first if it has one. These tests do not include Nuzzle or Poison Touch. |
+| [Life Orb damage](../tests/battles/damage/life_orb.rs) | 12 | 4 | The [standard calculation](https://wiki.pokemonwiki.com/wiki/ダメージ) gives a [different result at the maximum roll](regressions.md#life-orb-damage-at-the-maximum-roll). This check uses the formula in revision 731294. It does not use a cartridge entry. |
+
+### Who gets credit for Future Sight
+
+[SV entry 393](https://docs.google.com/spreadsheets/d/13eJX1ldRl-K-IsGX7q_tMSlYXzeE4ZPtcCqlf_B7bkQ/edit#gid=0&range=A394:I394) reports no Moxie activation in Scarlet and Violet.
+The entry does not say if the original attacker stayed on the field.
+The [Sword and Shield discussion](https://www.smogon.com/forums/threads/sword-shield-battle-mechanics-research.3655528/page-57) and [Japanese wiki](https://wiki.pokemonwiki.com/wiki/みらいよち) revision 710139 distinguish the two cases.
+The tests check each case separately.
+Polished Crystal gives the boost to the active attacker.
+It does not give the boost to a replacement, even if the replacement has the same species and ability.
+Only the two comparisons with the Scarlet and Violet result for an active attacker are separate tests.
+
+The game has specific changes for [the attacker on the bench](https://github.com/Rangi42/polishedcrystal/commit/3e28d294249a97a2ad0971a40163d4316bb87733), [Red Card and Eject Button](https://github.com/Rangi42/polishedcrystal/commit/8fe5eb238d752652cbd95bdf54981d3456e6e14e) and [Shell Bell](https://github.com/Rangi42/polishedcrystal/commit/98e864b51252ab96b18dbc7bfbd001beb35b63c3).
+The [test of a returning user](../tests/battles/end_turn/future_sight.rs) checks Life Orb after the original user leaves the field and returns.
+
+### Additional checks
+
+The [Mold Breaker article](https://wiki.pokemonwiki.com/wiki/かたやぶり) revision 735582 includes the effects of items after a hit.
+The [Life Orb article](https://wiki.pokemonwiki.com/wiki/いのちのたま) revision 673268 distinguishes theft from the damage bonus.
+The [Synchronize article](https://wiki.pokemonwiki.com/wiki/シンクロ) revision 718809 specifies the order of the two Berries.
+[Game commit 659066bd](https://github.com/Rangi42/polishedcrystal/commit/659066bd1dd2fbd3546c08552048a5aac74e4108) specifies what happens during Fly.
