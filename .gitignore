@@ -1,0 +1,13 @@
+/target/
+/.local/
+/artifacts/
+*.gb
+*.gbc
+*.sym
+*.map
+*.sav
+*.state
+*.sna
+*.ips
+*.bps
+*.o

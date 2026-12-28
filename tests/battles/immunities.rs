@@ -1,0 +1,99 @@
+use pc_test_suite::prelude::*;
+
+#[test]
+fn normal_ignores_ghost_damage() -> Result<()> {
+    let mut b = Battle::new(mon(GASTLY, [SHADOW_BALL]), mon(EEVEE, [SPLASH]))?;
+    b.turn(SHADOW_BALL, SPLASH)?;
+    assert_eq!(b.opponent().hp, b.opponent().max_hp);
+    Ok(())
+}
+
+#[test]
+fn ghost_ignores_fighting_fixed_damage() -> Result<()> {
+    let mut b = Battle::new(mon(MACHOP, [SEISMIC_TOSS]), mon(GASTLY, [SPLASH]))?;
+    b.turn(SEISMIC_TOSS, SPLASH)?;
+    assert_eq!(b.opponent().hp, b.opponent().max_hp);
+    Ok(())
+}
+
+#[test]
+fn flying_ignores_ground_damage() -> Result<()> {
+    let mut b = Battle::new(mon(ONIX, [EARTHQUAKE]), mon(PIDGEY, [SPLASH]))?;
+    b.turn(EARTHQUAKE, SPLASH)?;
+    assert_eq!(b.opponent().hp, b.opponent().max_hp);
+    Ok(())
+}
+
+#[test]
+fn ground_ignores_electric_damage() -> Result<()> {
+    let mut b = Battle::new(mon(PIKACHU, [THUNDERBOLT]), mon(ONIX, [SPLASH]))?;
+    b.turn(THUNDERBOLT, SPLASH)?;
+    assert_eq!(b.opponent().hp, b.opponent().max_hp);
+    Ok(())
+}
+
+#[test]
+fn dark_ignores_psychic_damage() -> Result<()> {
+    let mut b = Battle::new(mon(ABRA, [PSYCHIC_M]), mon(UMBREON, [SPLASH]))?;
+    b.turn(PSYCHIC_M, SPLASH)?;
+    assert_eq!(b.opponent().hp, b.opponent().max_hp);
+    Ok(())
+}
+
+#[test]
+fn fairy_ignores_dragon_damage() -> Result<()> {
+    let mut b = Battle::new(mon(DRATINI, [DRAGON_PULSE]), mon(CLEFAIRY, [SPLASH]))?;
+    b.turn(DRAGON_PULSE, SPLASH)?;
+    assert_eq!(b.opponent().hp, b.opponent().max_hp);
+    Ok(())
+}
+
+#[test]
+fn steel_ignores_poison_damage() -> Result<()> {
+    let mut b = Battle::new(mon(BULBASAUR, [SLUDGE_BOMB]), mon(SKARMORY, [SPLASH]))?;
+    b.turn(SLUDGE_BOMB, SPLASH)?;
+    assert_eq!(b.opponent().hp, b.opponent().max_hp);
+    Ok(())
+}
+
+#[test]
+fn steel_blocks_toxic() -> Result<()> {
+    let mut b = Battle::new(mon(BULBASAUR, [TOXIC]), mon(SKARMORY, [SPLASH]))?;
+    b.turn(TOXIC, SPLASH)?;
+    assert_eq!(b.opponent().status, Status::Healthy);
+    Ok(())
+}
+
+#[test]
+fn poison_blocks_toxic() -> Result<()> {
+    let mut b = Battle::new(mon(BULBASAUR, [TOXIC]), mon(ZUBAT, [SPLASH]))?;
+    b.turn(TOXIC, SPLASH)?;
+    assert_eq!(b.opponent().status, Status::Healthy);
+    Ok(())
+}
+
+#[test]
+fn grass_blocks_spore() -> Result<()> {
+    let mut b = Battle::new(mon(PARAS, [SPORE]), mon(ODDISH, [SPLASH]))?;
+    b.turn(SPORE, SPLASH)?;
+    assert_eq!(b.opponent().status, Status::Healthy);
+    Ok(())
+}
+
+#[test]
+fn fire_cannot_be_burned() -> Result<()> {
+    let user = mon(MACHOP, [WILL_O_WISP]).ability(ability::NO_GUARD);
+    let mut b = Battle::new(user, mon(CHARMANDER, [SPLASH]))?;
+    b.turn(WILL_O_WISP, SPLASH)?;
+    assert_eq!(b.opponent().status, Status::Healthy);
+    Ok(())
+}
+
+#[test]
+fn electric_cannot_be_paralyzed() -> Result<()> {
+    let user = mon(MACHOP, [THUNDER_WAVE]).ability(ability::NO_GUARD);
+    let mut b = Battle::new(user, mon(PIKACHU, [SPLASH]))?;
+    b.turn(THUNDER_WAVE, SPLASH)?;
+    assert_eq!(b.opponent().status, Status::Healthy);
+    Ok(())
+}

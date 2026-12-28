@@ -1,0 +1,280 @@
+//! Typed snapshots at the start of battle and after each completed turn.
+use crate::{Ability, Emulator, Item, Move, Species, Status, Type};
+use anyhow::{Context, Result, bail, ensure};
+use std::ops::Deref;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Side {
+    Player,
+    Opponent,
+}
+
+impl Side {
+    pub(crate) fn names(self) -> (&'static str, &'static str, &'static str) {
+        match self {
+            Self::Player => ("wBattleMon", "wPlayer", "wParty"),
+            Self::Opponent => ("wEnemyMon", "wEnemy", "wOTParty"),
+        }
+    }
+
+    pub(crate) fn slot(self, emu: &Emulator) -> Result<u8> {
+        let label = match self {
+            Self::Player => "wCurBattleMon",
+            Self::Opponent => "wCurOTMon",
+        };
+        let n = emu.byte(label)?;
+        ensure!(n < 6, "invalid active index {n} in {label}");
+        Ok(n + 1)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Stat {
+    Attack,
+    Defense,
+    Speed,
+    SpAttack,
+    SpDefense,
+    Accuracy,
+    Evasion,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Weather {
+    Clear,
+    Rain,
+    Sun,
+    Sandstorm,
+    Hail,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Outcome {
+    InProgress,
+    Won,
+    Lost,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Member {
+    pub species: Species,
+    pub form: u8,
+    pub level: u8,
+    pub item: Item,
+    pub hp: u16,
+    pub max_hp: u16,
+    pub attack: u16,
+    pub defense: u16,
+    pub speed: u16,
+    pub sp_attack: u16,
+    pub sp_defense: u16,
+    pub status: Status,
+    pub moves: [Move; 4],
+    pub remaining_pp: [u8; 4],
+}
+
+impl Member {
+    pub(crate) fn read(emu: &Emulator, prefix: &str) -> Result<Self> {
+        let byte = |name| emu.byte(&format!("{prefix}{name}"));
+        let word = |name| emu.word(&format!("{prefix}{name}"));
+        let form = byte("Form")?;
+        let species = u16::from(byte("Species")?) | (u16::from(form & 0x20) << 3);
+        let item = byte("Item")?;
+        let moves = emu.read::<4>(&format!("{prefix}Moves"))?;
+        Ok(Self {
+            species: Species::from_id(species)
+                .with_context(|| format!("unknown species {species} in {prefix}"))?,
+            form: form & 0x1f,
+            level: byte("Level")?,
+            item: Item::from_id(item)
+                .with_context(|| format!("unknown item {item} in {prefix}"))?,
+            hp: word("HP")?,
+            max_hp: word("MaxHP")?,
+            attack: word("Attack")?,
+            defense: word("Defense")?,
+            speed: word("Speed")?,
+            sp_attack: word("SpAtk")?,
+            sp_defense: word("SpDef")?,
+            status: Status::decode(byte("Status")?)?,
+            moves: moves.map(|id| Move::from_id(id).expect("all 256 move IDs are defined")),
+            remaining_pp: emu.read::<4>(&format!("{prefix}PP"))?.map(|pp| pp & 0x3f),
+        })
+    }
+
+    pub fn fainted(&self) -> bool {
+        self.hp == 0
+    }
+
+    /// Remaining PP. Panics with the moveset if the move is absent.
+    #[track_caller]
+    pub fn pp(&self, movement: Move) -> u8 {
+        let index = self
+            .moves
+            .iter()
+            .position(|&m| m == movement)
+            .unwrap_or_else(|| panic!("{movement:?} is absent from {:?}", self.moves));
+        self.remaining_pp[index]
+    }
+}
+
+/// Active battler, including volatile state and its side of the field.
+/// Access common member fields directly (e.g. battle.player().hp).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Active {
+    pub member: Member,
+    /// Party slots are 1-based everywhere in the public interface.
+    pub slot: u8,
+    pub ability: Ability,
+    pub types: [Type; 2],
+    pub spikes: u8,
+    pub toxic_spikes: u8,
+    pub reflect: u8,
+    pub light_screen: u8,
+    pub safeguard: u8,
+    pub mist: u8,
+    pub substitute_hp: u16,
+    pub toxic_count: u8,
+    pub confusion_turns: u8,
+    pub encore_turns: u8,
+    pub disable_turns: u8,
+    pub perish_count: u8,
+    pub wrap_turns: u8,
+    pub turns_taken: u8,
+    pub substatus: [u8; 4],
+    stages: [i8; 7],
+}
+
+impl Deref for Active {
+    type Target = Member;
+    fn deref(&self) -> &Member {
+        &self.member
+    }
+}
+
+impl Active {
+    /// Signed stages in -6..=6. Neutral is zero.
+    pub fn stage(&self, stat: Stat) -> i8 {
+        self.stages[stat as usize]
+    }
+    pub fn confused(&self) -> bool {
+        self.substatus[2] & 0x80 != 0
+    }
+    pub fn airborne(&self) -> bool {
+        self.substatus[2] & 0x40 != 0
+    }
+    pub fn underground(&self) -> bool {
+        self.substatus[2] & 0x20 != 0
+    }
+    pub fn charging(&self) -> bool {
+        self.substatus[2] & 0x10 != 0
+    }
+    pub fn recharging(&self) -> bool {
+        self.substatus[2] & 8 != 0
+    }
+    pub fn seeded(&self) -> bool {
+        self.substatus[3] & 0x80 != 0
+    }
+    pub fn behind_substitute(&self) -> bool {
+        self.substatus[3] & 0x10 != 0
+    }
+    pub fn focused(&self) -> bool {
+        self.substatus[3] & 4 != 0
+    }
+    pub fn transformed(&self) -> bool {
+        self.substatus[1] & 0x10 != 0
+    }
+    pub fn attracted(&self) -> bool {
+        self.substatus[0] & 0x80 != 0
+    }
+
+    fn read(emu: &Emulator, side: Side) -> Result<Self> {
+        let (mon, prefix, _) = side.names();
+        let byte = |name| emu.byte(&format!("{prefix}{name}"));
+        let ability = byte("Ability")?;
+        let types = emu.read::<2>(&format!("{mon}Type1"))?;
+        let hazards = byte("Hazards")?;
+        let screens = byte("Screens")?;
+        let guards = byte("Guards")?;
+        let stages = emu.read::<7>(&format!("{prefix}StatLevels"))?;
+        ensure!(
+            stages.iter().all(|v| (1..=13).contains(v)),
+            "invalid {side:?} stages {stages:?}"
+        );
+        Ok(Self {
+            member: Member::read(emu, mon)?,
+            slot: side.slot(emu)?,
+            ability: Ability::from_id(ability)
+                .with_context(|| format!("unknown {side:?} ability {ability}"))?,
+            types: [
+                Type::from_id(types[0]).context("unknown primary type")?,
+                Type::from_id(types[1]).context("unknown secondary type")?,
+            ],
+            spikes: (hazards >> 4) & 3,
+            toxic_spikes: hazards >> 6,
+            reflect: screens & 15,
+            light_screen: screens >> 4,
+            safeguard: guards & 15,
+            mist: guards >> 4,
+            substitute_hp: emu.word(&format!("{prefix}SubstituteHP"))?,
+            toxic_count: byte("ToxicCount")?,
+            confusion_turns: byte("ConfuseCount")?,
+            encore_turns: byte("EncoreCount")? & 15,
+            disable_turns: byte("DisableCount")? & 15,
+            perish_count: byte("PerishCount")?,
+            wrap_turns: byte("WrapCount")?,
+            turns_taken: byte("TurnsTaken")?,
+            substatus: emu.read(&format!("{prefix}SubStatus1"))?,
+            stages: stages.map(|v| v as i8 - 7),
+        })
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct State {
+    pub player: Active,
+    pub opponent: Active,
+    pub weather: Weather,
+    pub weather_turns: u8,
+    pub trick_room: u8,
+    pub outcome: Outcome,
+    /// The game's counter saturates at 255.
+    pub turns: u8,
+}
+
+impl State {
+    pub(crate) fn read(emu: &Emulator, outcome: Outcome) -> Result<Self> {
+        Ok(Self {
+            player: Active::read(emu, Side::Player)?,
+            opponent: Active::read(emu, Side::Opponent)?,
+            weather: match emu.byte("wBattleWeather")? {
+                0 => Weather::Clear,
+                1 => Weather::Rain,
+                2 => Weather::Sun,
+                3 => Weather::Sandstorm,
+                4 => Weather::Hail,
+                n => bail!("unknown weather {n}"),
+            },
+            weather_turns: emu.byte("wWeatherCount")?,
+            trick_room: emu.byte("wTrickRoom")?,
+            outcome,
+            turns: emu.byte("wTotalBattleTurns")?,
+        })
+    }
+
+    pub fn active(&self, side: Side) -> &Active {
+        match side {
+            Side::Player => &self.player,
+            Side::Opponent => &self.opponent,
+        }
+    }
+}
+
+pub(crate) fn party(emu: &Emulator, side: Side, slot: u8) -> Result<Member> {
+    let prefix = side.names().2;
+    let count = emu.byte(&format!("{prefix}Count"))?;
+    ensure!(
+        (1..=count).contains(&slot),
+        "{side:?} slot {slot} outside 1..={count}"
+    );
+    Member::read(emu, &format!("{prefix}Mon{slot}"))
+}

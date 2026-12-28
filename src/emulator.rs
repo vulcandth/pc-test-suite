@@ -1,0 +1,205 @@
+//! Bounded execution, bank-aware memory access and debugger calls into the game.
+use crate::Rom;
+use anyhow::{Context, Result, bail, ensure};
+use std::{fs::File, io::BufWriter, path::Path, sync::Arc};
+use vibe_emu_core::{
+    Cartridge, GameBoy, Model,
+    debug::{CpuSnapshot, Register},
+    gameboy::{BankMatch, Breakpoint, FrameSource, RunStop},
+};
+
+pub(crate) const FRAME: u64 = 70_224;
+// Stop before the CPU executes the synthetic return address. No code is injected.
+pub(crate) const RETURN: Breakpoint = Breakpoint {
+    address: 0xfffe,
+    bank: BankMatch::Any,
+};
+
+pub struct Emulator {
+    pub rom: Arc<Rom>,
+    pub gb: GameBoy,
+}
+
+impl Emulator {
+    pub fn new(rom: Arc<Rom>) -> Result<Self> {
+        let cart = Cartridge::try_from_bytes(rom.bytes.clone())?;
+        let gb = GameBoy::with_cartridge(Model::Cgb(Default::default()), cart, None)?;
+        Ok(Self { rom, gb })
+    }
+
+    pub fn read<const N: usize>(&self, name: &str) -> Result<[u8; N]> {
+        let (region, start) = self.rom.symbol(name)?.ram()?;
+        self.gb
+            .inspect()
+            .region(region)
+            .and_then(|mem| mem.get(start..start + N))
+            .and_then(|s| s.try_into().ok())
+            .with_context(|| format!("reading {N} bytes from {name}"))
+    }
+
+    pub fn byte(&self, name: &str) -> Result<u8> {
+        Ok(self.read::<1>(name)?[0])
+    }
+
+    /// Polished Crystal stores HP and battle stats high byte first.
+    pub fn word(&self, name: &str) -> Result<u16> {
+        Ok(u16::from_be_bytes(self.read(name)?))
+    }
+
+    pub fn write(&mut self, name: &str, bytes: &[u8]) -> Result<()> {
+        let (region, start) = self.rom.symbol(name)?.ram()?;
+        self.gb
+            .edit()
+            .write_region(region, start, bytes)
+            .with_context(|| format!("writing {name}"))
+    }
+
+    pub fn set(&mut self, name: &str, value: u8) -> Result<()> {
+        self.write(name, &[value])
+    }
+
+    pub fn location(&self) -> String {
+        let cpu = self.gb.inspect().cpu();
+        let bank = match self.gb.inspect().rom_mapping(cpu.pc) {
+            Some(BankMatch::Rom(n)) => n,
+            _ => return format!("PC={:04x} SP={:04x}", cpu.pc, cpu.sp),
+        };
+        format!(
+            "{bank:02x}:{:04x} near {} (SP={:04x}, dots={})",
+            cpu.pc,
+            self.rom.nearest(bank, cpu.pc),
+            cpu.sp,
+            cpu.dots
+        )
+    }
+
+    pub(crate) fn breakpoint(&self, label: &str) -> Result<Breakpoint> {
+        self.rom.symbol(label)?.breakpoint()
+    }
+
+    pub(crate) fn until(&mut self, points: &[Breakpoint], deadline: u64) -> Result<Breakpoint> {
+        loop {
+            let left = deadline.saturating_sub(self.gb.elapsed_dots());
+            ensure!(left > 0, "emulation timed out at {}", self.location());
+            let result = self.gb.run_until(left, points);
+            match result.stop {
+                RunStop::Breakpoint(hit) => return Ok(hit),
+                RunStop::Frame | RunStop::Budget | RunStop::Serial if result.dots > 0 => {}
+                stop => bail!("emulator stopped ({stop:?}) at {}", self.location()),
+            }
+        }
+    }
+
+    /// Run to a pre-execution ROM breakpoint, failing after a bounded dot budget.
+    pub fn run_to(&mut self, name: &str, frame_budget: u32) -> Result<()> {
+        let target = self.breakpoint(name)?;
+        let crash = self.breakpoint("Crash")?;
+        let deadline = self.gb.elapsed_dots() + FRAME * u64::from(frame_budget);
+        let hit = self
+            .until(&[target, crash], deadline)
+            .with_context(|| format!("waiting for {name}"))?;
+        ensure!(
+            hit == target,
+            "game crash (code {}) waiting for {name}",
+            self.gb.inspect().cpu().a
+        );
+        Ok(())
+    }
+
+    pub(crate) fn register(&mut self, reg: Register, value: u16) {
+        self.gb.edit().set_register(reg, value);
+    }
+
+    pub(crate) fn jump(&mut self, label: &str) -> Result<()> {
+        let target = self.breakpoint(label)?;
+        ensure!(
+            self.gb.inspect().rom_mapping(target.address) == Some(target.bank),
+            "cannot jump to {label} in an unmapped bank"
+        );
+        self.register(Register::PC, target.address);
+        Ok(())
+    }
+
+    pub(crate) fn ret(&mut self, a: u8, f: u8) -> Result<()> {
+        self.register(Register::AF, u16::from_be_bytes([a, f]));
+        self.jump("DoNothing") // the game's single RET instruction
+    }
+
+    /// The game's Bankswitch routine updates both the MBC register and its HRAM
+    /// mirror. It consumes the accumulator when calling a banked routine.
+    pub(crate) fn begin(&mut self, label: &str) -> Result<()> {
+        let target = self.rom.symbol(label)?;
+        target.breakpoint()?;
+        let sp = self.gb.inspect().cpu().sp;
+        ensure!(
+            (0xc004..=0xd000).contains(&sp),
+            "invalid call stack {sp:04x}"
+        );
+        self.gb.edit().write_u16(sp - 2, RETURN.address)?;
+        if self.gb.inspect().rom_mapping(target.address) == Some(BankMatch::Rom(target.bank)) {
+            self.register(Register::SP, sp - 2);
+            self.register(Register::PC, target.address);
+        } else {
+            ensure!(target.bank <= 0x7f, "invalid MBC3 ROM bank");
+            self.gb.edit().write_u16(sp - 4, target.address)?;
+            self.register(Register::SP, sp - 4);
+            self.register(Register::AF, target.bank << 8);
+            self.jump("Bankswitch")?;
+        }
+        Ok(())
+    }
+
+    /// Setup-only routine call. Leaves registers and bank as they are on return.
+    pub(crate) fn call(&mut self, label: &str) -> Result<CpuSnapshot> {
+        let sp = self.gb.inspect().cpu().sp;
+        self.begin(label)?;
+        let crash = self.breakpoint("Crash")?;
+        let hit = self
+            .until(&[RETURN, crash], self.gb.elapsed_dots() + 120 * FRAME)
+            .with_context(|| format!("calling {label}"))?;
+        let cpu = self.gb.inspect().cpu();
+        ensure!(hit == RETURN, "game crash (code {}) in {label}", cpu.a);
+        ensure!(sp == cpu.sp, "unbalanced stack in {label}");
+        Ok(cpu)
+    }
+
+    /// Save the last LCD frame as a native-size RGB PNG.
+    pub fn screenshot(&self, path: impl AsRef<Path>) -> Result<()> {
+        self.lcd().save(path)
+    }
+
+    pub(crate) fn lcd(&self) -> Lcd {
+        let frame = self.gb.frame(FrameSource::Lcd);
+        let (width, height) = frame.dimensions();
+        let mut pixels = Vec::new();
+        frame.copy_to(&mut pixels);
+        Lcd {
+            width,
+            height,
+            pixels,
+        }
+    }
+}
+
+pub(crate) struct Lcd {
+    width: usize,
+    height: usize,
+    pixels: Vec<u32>,
+}
+
+impl Lcd {
+    pub fn save(&self, path: impl AsRef<Path>) -> Result<()> {
+        let mut pixels = Vec::with_capacity(self.pixels.len() * 3);
+        for pixel in &self.pixels {
+            pixels.extend_from_slice(&pixel.to_be_bytes()[1..]);
+        }
+        let file = BufWriter::new(File::create(path)?);
+        let mut encoder = png::Encoder::new(file, self.width as u32, self.height as u32);
+        encoder.set_color(png::ColorType::Rgb);
+        encoder.set_depth(png::BitDepth::Eight);
+        let mut writer = encoder.write_header()?;
+        writer.write_image_data(&pixels)?;
+        writer.finish()?;
+        Ok(())
+    }
+}

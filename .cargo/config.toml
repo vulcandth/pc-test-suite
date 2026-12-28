@@ -1,0 +1,2 @@
+[alias]
+battle = "test --locked --features rom --test battles"

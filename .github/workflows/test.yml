@@ -1,0 +1,53 @@
+name: Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  battles:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check the Rust harness
+        run: |
+          rustc -V
+          cargo fmt --all --check
+          cargo clippy --locked --all-targets --all-features -- -D warnings
+          cargo test --locked
+
+      - name: Get RGBDS 1.0.5
+        run: |
+          mkdir -p .local/rgbds
+          curl --fail --location --retry 3 -o .local/rgbds.tar.xz \
+            https://github.com/gbdev/rgbds/releases/download/v1.0.5/rgbds-linux-x86_64.tar.xz
+          echo "442bcfc3c18e0ca8c1746640a4808cee3f4c5b234c2965d5f8d648aba1b9dba8  .local/rgbds.tar.xz" | sha256sum -c -
+          tar -xJf .local/rgbds.tar.xz -C .local/rgbds rgbasm rgbfix rgbgfx rgblink
+
+      - name: Build the pinned Polished Crystal checkout
+        run: |
+          JOBS=$(nproc) bash scripts/build-rom.sh
+          cargo run --locked --bin sync_ids -- .local/polishedcrystal --check
+
+      - name: Run battles in vibe-emu-core
+        run: cargo battle
+
+      - name: Save failure screenshots and traces
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: battle-failures
+          path: |
+            artifacts/*/*.png
+            artifacts/*/*.txt
+          if-no-files-found: ignore
+          retention-days: 7

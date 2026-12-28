@@ -1,0 +1,27 @@
+[package]
+name = "pc-test-suite"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+description = "Emulator-backed regression tests for Polished Crystal"
+repository = "https://github.com/vulcandth/pc-test-suite"
+publish = false
+
+[features]
+rom = []
+
+[[test]]
+name = "battles"
+path = "tests/battles/main.rs"
+required-features = ["rom"]
+
+[dependencies]
+anyhow = "1"
+png = "0.18"
+vibe-emu-core = { version = "0.1.0", default-features = false }
+
+[profile.test.package.vibe-emu-core]
+opt-level = 3
+
+[profile.dev.package.vibe-emu-core]
+opt-level = 3

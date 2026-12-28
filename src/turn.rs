@@ -1,0 +1,330 @@
+//! Supply the decisions normally made at the battle menus and in the trainer AI.
+//! The game itself resolves both moves and all between-turn processing.
+use crate::{
+    Emulator, Move, Outcome, Side, State,
+    emulator::{FRAME, RETURN},
+    state::party,
+};
+use anyhow::{Context, Result, bail, ensure};
+use std::collections::VecDeque;
+use vibe_emu_core::debug::Register;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Action {
+    Move(Move),
+    /// Voluntary switch to a 1-based party slot.
+    Switch(u8),
+    /// Let the engine finish a locked move, rampage or recharge turn.
+    Continue,
+}
+
+impl From<Move> for Action {
+    fn from(movement: Move) -> Self {
+        Self::Move(movement)
+    }
+}
+
+pub fn switch(slot: u8) -> Action {
+    Action::Switch(slot)
+}
+
+/// One resolved pair of decisions. The before/after snapshots are independent
+/// of later turns, so an assertion can refer to either without another read.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Turn {
+    pub number: u32,
+    pub first: Side,
+    pub before: State,
+    /// At the second action's entry, or the final state if the first action ended the battle.
+    pub after_first: State,
+    /// After both actions, before residual effects. A terminal move returns its final state here.
+    pub before_residual: State,
+    pub after: State,
+}
+
+#[derive(Default, Debug)]
+pub(crate) struct Choices {
+    pub rolls: VecDeque<u8>,
+    pub replacements: [VecDeque<u8>; 2],
+}
+
+fn check_switch(emu: &Emulator, side: Side, slot: u8) -> Result<()> {
+    ensure!(
+        slot != side.slot(emu)?,
+        "{side:?} slot {slot} is already active"
+    );
+    ensure!(
+        !party(emu, side, slot)?.fainted(),
+        "{side:?} slot {slot} has fainted"
+    );
+    Ok(())
+}
+
+fn replace(emu: &mut Emulator, side: Side, choices: &mut Choices) -> Result<()> {
+    let (_, prefix, team) = side.names();
+    let slot = if let Some(next) = choices.replacements[side as usize].pop_front() {
+        check_switch(emu, side, next)?;
+        next
+    } else {
+        let active = side.slot(emu)?;
+        let count = emu.byte(&format!("{team}Count"))?;
+        let mut next = None;
+        for n in 1..=count {
+            if n != active && !party(emu, side, n)?.fainted() {
+                next = Some(n);
+                break;
+            }
+        }
+        next.with_context(|| format!("no replacement on {side:?} team"))?
+    };
+    emu.set(&format!("{prefix}SwitchTarget"), slot)?;
+    emu.ret(slot, 0)
+}
+
+// All validation calls are in the same bank as BattleTurn. In particular,
+// CheckUsableMove receives the zero-based slot in A, not the ROM bank.
+fn validate(emu: &mut Emulator, state: &State, side: Side, action: Action) -> Result<Option<u8>> {
+    emu.set("hBattleTurn", side as u8)?;
+    let locked = emu.call("CheckLockedIn")?.a != 0;
+    if locked {
+        ensure!(
+            action == Action::Continue,
+            "{side:?} is locked into a move, use Continue"
+        );
+        return Ok(None);
+    }
+    match action {
+        Action::Continue => bail!("{side:?} is not locked into a move"),
+        Action::Switch(slot) => {
+            check_switch(emu, side, slot)?;
+            ensure!(
+                emu.call("UserCanSwitch")?.f & 0x80 != 0,
+                "{side:?} is trapped"
+            );
+            Ok(None)
+        }
+        Action::Move(Move::STRUGGLE) => {
+            ensure!(
+                emu.call("CheckUsableMoves")?.a != 0,
+                "{side:?} has usable moves, cannot use Struggle"
+            );
+            Ok(None)
+        }
+        Action::Move(movement) => {
+            let active = state.active(side);
+            let slot = active
+                .moves
+                .iter()
+                .position(|&m| m == movement && m != Move::NO_MOVE)
+                .with_context(|| {
+                    format!("{side:?} {:?} does not know {movement:?}", active.species)
+                })? as u8;
+            emu.register(Register::AF, u16::from(slot) << 8);
+            let reason = emu.call("CheckUsableMove")?.a;
+            if reason != 0 {
+                let description = match reason {
+                    1 => "no PP left",
+                    2 => "disabled",
+                    3 => "Choice item lock",
+                    4 => "Assault Vest",
+                    5 => "Encore",
+                    6 => "Gorilla Tactics",
+                    _ => "unknown restriction",
+                };
+                bail!("{side:?} cannot use {movement:?}: {description} ({reason})");
+            }
+            Ok(Some(slot))
+        }
+    }
+}
+
+const HOOKS: &[&str] = &[
+    "BattleTurn",
+    "Crash",
+    "WinTrainerBattle",
+    "LostBattle",
+    "AIChooseMove",
+    "AI_MaybeSwitch",
+    "AI_TryItem",
+    "BattleMenu.loop",
+    "DoMenuJoypadLoop",
+    "MoveSelectionScreen.place_textbox_start_over",
+    "GetPlayerSwitchTarget",
+    "GetEnemySwitchTarget",
+    "BattleTurn.do_move",
+    "HandleBetweenTurnEffects",
+    "BattleRandom",
+];
+
+pub(crate) fn execute(
+    emu: &mut Emulator,
+    before: State,
+    number: u32,
+    [player, opponent]: [Action; 2],
+    choices: &mut Choices,
+    frame_budget: u32,
+    trace: &mut crate::artifacts::Trace,
+) -> Result<Turn> {
+    ensure!(
+        before.outcome == Outcome::InProgress,
+        "battle already ended ({:?})",
+        before.outcome
+    );
+    let previous = emu.byte("hBattleTurn")?;
+    let player_move = validate(emu, &before, Side::Player, player)?;
+    let enemy_move = validate(emu, &before, Side::Opponent, opponent)?;
+    emu.set("hBattleTurn", previous)?;
+    emu.jump("BattleTurn")?;
+    let mut points = HOOKS
+        .iter()
+        .map(|label| emu.breakpoint(label))
+        .collect::<Result<Vec<_>>>()?;
+    points.push(RETURN);
+    let deadline = emu.gb.elapsed_dots() + FRAME * u64::from(frame_budget);
+    let mut first = None;
+    let mut after_first = None;
+    let mut before_residual = None;
+    let mut player_chosen = false;
+    let mut enemy_chosen = false;
+    let mut move_chosen = false;
+    let mut last = "BattleTurn";
+    emu.gb.step(); // move past the starting breakpoint
+    let outcome = loop {
+        let hit = emu
+            .until(&points, deadline)
+            .with_context(|| format!("after {last}"))?;
+        ensure!(
+            hit != RETURN,
+            "DoBattle returned unexpectedly at {}",
+            emu.location()
+        );
+        let label = HOOKS[points.iter().position(|p| *p == hit).unwrap()];
+        last = label;
+        match label {
+            "BattleTurn" => break Outcome::InProgress,
+            // Stop before reward dialogue or overworld scripts can modify state.
+            "WinTrainerBattle" => break Outcome::Won,
+            "LostBattle" => break Outcome::Lost,
+            "Crash" => bail!("game crash, code {}", emu.gb.inspect().cpu().a),
+            "AIChooseMove" => {
+                ensure!(
+                    !enemy_chosen && opponent != Action::Continue,
+                    "unexpected enemy selection"
+                );
+                enemy_chosen = true;
+                match opponent {
+                    Action::Move(m) => {
+                        emu.set("wCurEnemyMove", m.id())?;
+                        emu.set("wCurEnemyMoveNum", enemy_move.unwrap_or(0xff))?;
+                    }
+                    Action::Switch(n) => emu.set("wEnemySwitchTarget", n)?,
+                    Action::Continue => unreachable!(),
+                }
+                emu.ret(0, 0x80)?;
+            }
+            "AI_MaybeSwitch" | "AI_TryItem" => emu.ret(0, 0x80)?,
+            "BattleMenu.loop" => {
+                ensure!(
+                    !player_chosen && player != Action::Continue,
+                    "unexpected player selection"
+                );
+                player_chosen = true;
+                if let Action::Switch(n) = player {
+                    emu.set("wPlayerSwitchTarget", n)?;
+                    emu.set("wBattlePlayerAction", 1)?;
+                }
+                emu.jump("BattleMenu_Fight")?;
+            }
+            "DoMenuJoypadLoop" => {
+                // Feed the move menu a cursor position and A. Its ordinary
+                // selection code still handles legality and choice locking.
+                let slot = player_move.context("unexpected game menu during turn")?;
+                ensure!(!move_chosen, "game requested a second move selection");
+                move_chosen = true;
+                emu.set("wMenuCursorY", slot + 1)?;
+                emu.ret(1, 0)?;
+            }
+            "MoveSelectionScreen.place_textbox_start_over" => bail!("game rejected {player:?}"),
+            "GetPlayerSwitchTarget" => replace(emu, Side::Player, choices)?,
+            "GetEnemySwitchTarget" => replace(emu, Side::Opponent, choices)?,
+            "BattleTurn.do_move" => {
+                let side = if emu.byte("hBattleTurn")? == 0 {
+                    Side::Player
+                } else {
+                    Side::Opponent
+                };
+                if let Some(first_side) = first {
+                    ensure!(
+                        after_first.is_none() && side != first_side,
+                        "unexpected move order"
+                    );
+                    let state = State::read(emu, Outcome::InProgress)?;
+                    trace
+                        .log
+                        .push_str(&format!("After {first_side:?}: {state:?}\n"));
+                    trace.checkpoint(emu, "after-first.png");
+                    after_first = Some(state);
+                } else {
+                    first = Some(side);
+                }
+                emu.gb.step();
+            }
+            "HandleBetweenTurnEffects" => {
+                ensure!(
+                    before_residual.is_none(),
+                    "unexpected second residual phase"
+                );
+                let state = State::read(emu, Outcome::InProgress)?;
+                trace.log.push_str(&format!("Before residual: {state:?}\n"));
+                trace.checkpoint(emu, "before-residual.png");
+                before_residual = Some(state);
+                emu.gb.step();
+            }
+            "BattleRandom" => {
+                if let Some(value) = choices.rolls.pop_front() {
+                    emu.set("hRandomSub", value)?;
+                    emu.ret(value, if value == 0 { 0x80 } else { 0 })?;
+                } else {
+                    emu.gb.step();
+                }
+            }
+            _ => unreachable!(),
+        }
+    };
+    ensure!(
+        choices.rolls.is_empty(),
+        "{} unused BattleRandom overrides",
+        choices.rolls.len()
+    );
+    ensure!(
+        choices.replacements.iter().all(VecDeque::is_empty),
+        "unused replacement choice"
+    );
+    ensure!(
+        player_chosen == (player != Action::Continue)
+            && enemy_chosen == (opponent != Action::Continue),
+        "game did not request both expected decisions"
+    );
+    ensure!(
+        move_chosen == player_move.is_some(),
+        "player move was not selected"
+    );
+    let after = State::read(emu, outcome)?;
+    ensure!(
+        outcome != Outcome::InProgress || (after_first.is_some() && before_residual.is_some()),
+        "turn did not reach both actions and residual effects"
+    );
+    ensure!(
+        after.turns == before.turns.saturating_add(1),
+        "unexpected engine turn count {}",
+        after.turns
+    );
+    Ok(Turn {
+        before,
+        after_first: after_first.unwrap_or(after),
+        before_residual: before_residual.unwrap_or(after),
+        after,
+        number,
+        first: first.context("game skipped move order")?,
+    })
+}
