@@ -3,6 +3,7 @@ mod abilities;
 mod actions;
 mod damage;
 mod diagnostics;
+mod evolution;
 mod field;
 mod fixtures;
 mod immunities;

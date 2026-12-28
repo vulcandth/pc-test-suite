@@ -1,22 +1,35 @@
-//! Construct trainer parties before the game sends out either lead.
-use crate::{Emulator, Mon, Team};
+//! Make the two teams before the first member of each team enters the battle.
+use crate::{Emulator, Evolution, Mon, Team, TimeOfDay};
 use anyhow::{Context, Result, ensure};
 use vibe_emu_core::{
     debug::Register,
     gameboy::{Button, Buttons, Player},
 };
 
-pub(crate) fn initialize(emu: &mut Emulator, teams: &[Team; 2], seed: u32) -> Result<()> {
-    // Boot the actual CGB init path, including double speed, interrupts, palettes,
-    // DMA and the stack. Take over just before the title sequence.
+pub(crate) fn initialize(
+    emu: &mut Emulator,
+    teams: &[Team; 2],
+    seed: u32,
+    evolution: Option<Evolution>,
+    time: TimeOfDay,
+) -> Result<()> {
+    // The game initializes the hardware and the stack before the title sequence.
     emu.run_to("CrystalIntroSequence", 600)?;
     emu.set("wOptions1", 0x0f)?; // instant text, A/B autoscroll, battle scene off
     emu.set("wOptions2", 0)?; // Set battle style
     emu.set("wInitialOptions", 0x83)?; // natures, abilities, physical/special split
-    emu.set("wInitialOptions2", 0x06)?; // modern EVs, no XP or level-up prompts
+    // Bits 0 and 1 select the modern EV limit. Bit 2 stops experience gain.
+    // Bit 4 permits evolution during a trainer battle.
+    let options = match evolution {
+        None => 0x06,
+        Some(Evolution::AfterBattle) => 0x02,
+        Some(Evolution::DuringBattle) => 0x12,
+    };
+    emu.set("wInitialOptions2", options)?;
+    emu.set("wTimeOfDay", time as u8)?;
     emu.set("wMonStatusFlags", 1)?; // no overworld trainer script
     emu.write("wPlayerID", &[0x12, 0x34])?;
-    // "PC@" in this game's character map, including terminator.
+    // The character map uses @ as the terminator for the name PC.
     emu.write("wPlayerName", &[0x8f, 0x82, 0x53])?;
     emu.call("ClearBattleRAM")?;
     emu.set("wBattleMode", 2)?; // trainer battle
@@ -49,9 +62,16 @@ pub(crate) fn initialize(emu: &mut Emulator, teams: &[Team; 2], seed: u32) -> Re
     Ok(())
 }
 
+fn experience_at(emu: &mut Emulator, level: u8) -> Result<u32> {
+    emu.register(Register::DE, u16::from(level) << 8);
+    emu.call("CalcExpAtLevel")?;
+    let [_, hi, mid, lo] = emu.read("hProduct")?;
+    Ok(u32::from_be_bytes([0, hi, mid, lo]))
+}
+
 fn populate(emu: &mut Emulator, slot: &str, mon: &Mon) -> Result<()> {
     let species = mon.species.id() as u8;
-    // PC keeps the ninth species bit in bit 5 of the second personality byte.
+    // The game puts the ninth species bit in bit 5 of the second personality byte.
     let form = mon.form | if mon.species.id() > 255 { 0x20 } else { 0 };
     emu.set("wCurSpecies", species)?;
     emu.set("wCurPartySpecies", species)?;
@@ -111,16 +131,23 @@ fn populate(emu: &mut Emulator, slot: &str, mon: &Mon) -> Result<()> {
     emu.write(&format!("{slot}Moves"), &moves)?;
     emu.write(&format!("{slot}PP"), &pp)?;
 
-    // Use the ROM's routines for names, experience and stat calculation. This
-    // includes the current form's base stats and the selected nature and EVs.
+    // Use the game routines for names, experience, and stats.
+    // The game uses the form, nature, and effort values for the calculation.
     emu.call("GetPartyPokemonName")?;
     emu.write(
         &format!("{slot}Nickname"),
         &emu.read::<11>("wStringBuffer1")?,
     )?;
-    emu.register(Register::DE, u16::from(mon.level) << 8);
-    emu.call("CalcExpAtLevel")?;
-    emu.write(&format!("{slot}Exp"), &emu.read::<4>("hProduct")?[1..])?;
+    let minimum = experience_at(emu, mon.level)?;
+    let experience = if let Some(points) = mon.xp_to_next {
+        let next = experience_at(emu, mon.level + 1)?;
+        next.checked_sub(points)
+            .filter(|&xp| xp >= minimum)
+            .with_context(|| format!("{points} XP to next level is outside level {}", mon.level))?
+    } else {
+        minimum
+    };
+    emu.write(&format!("{slot}Exp"), &experience.to_be_bytes()[1..])?;
 
     let max = format!("{slot}MaxHP");
     emu.register(Register::BC, 0x0100); // apply EVs, no Hyper Training

@@ -1,5 +1,4 @@
-//! Supply the decisions normally made at the battle menus and in the trainer AI.
-//! The game itself resolves both moves and all between-turn processing.
+//! The test supplies both actions. The game calculates the results and the effects at the end of the turn.
 use crate::{
     Emulator, Move, Outcome, Side, State,
     emulator::{FRAME, RETURN},
@@ -12,9 +11,9 @@ use vibe_emu_core::debug::Register;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Action {
     Move(Move),
-    /// Voluntary switch to a 1-based party slot.
+    /// Change the active member. The first slot is 1.
     Switch(u8),
-    /// Let the engine finish a locked move, rampage or recharge turn.
+    /// Let the game continue a move or complete a recharge.
     Continue,
 }
 
@@ -28,16 +27,16 @@ pub fn switch(slot: u8) -> Action {
     Action::Switch(slot)
 }
 
-/// One resolved pair of decisions. The before/after snapshots are independent
-/// of later turns, so an assertion can refer to either without another read.
+/// This record contains the results of one turn. Subsequent turns do not change these snapshots.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Turn {
     pub number: u32,
     pub first: Side,
     pub before: State,
-    /// At the second action's entry, or the final state if the first action ended the battle.
+    /// This snapshot shows the state before the second action or at the end of the battle.
     pub after_first: State,
-    /// After both actions, before residual effects. A terminal move returns its final state here.
+    /// This snapshot shows the state before the effects at the end of the turn.
+    /// If a move ends the battle, this field contains the final state.
     pub before_residual: State,
     pub after: State,
 }
@@ -81,8 +80,8 @@ fn replace(emu: &mut Emulator, side: Side, choices: &mut Choices) -> Result<()> 
     emu.ret(slot, 0)
 }
 
-// All validation calls are in the same bank as BattleTurn. In particular,
-// CheckUsableMove receives the zero-based slot in A, not the ROM bank.
+// The validation routines are in the same bank as BattleTurn.
+// CheckUsableMove gets the slot index in register A. Its first slot is 0.
 fn validate(emu: &mut Emulator, state: &State, side: Side, action: Action) -> Result<Option<u8>> {
     emu.set("hBattleTurn", side as u8)?;
     let locked = emu.call("CheckLockedIn")?.a != 0;
@@ -153,6 +152,7 @@ const HOOKS: &[&str] = &[
     "GetEnemySwitchTarget",
     "BattleTurn.do_move",
     "HandleBetweenTurnEffects",
+    "TryToEvolve",
     "BattleRandom",
 ];
 
@@ -236,8 +236,8 @@ pub(crate) fn execute(
                 emu.jump("BattleMenu_Fight")?;
             }
             "DoMenuJoypadLoop" => {
-                // Feed the move menu a cursor position and A. Its ordinary
-                // selection code still handles legality and choice locking.
+                // Supply the cursor position and the A button to the move menu.
+                // The game checks the move and the Choice item.
                 let slot = player_move.context("unexpected game menu during turn")?;
                 ensure!(!move_chosen, "game requested a second move selection");
                 move_chosen = true;
@@ -278,6 +278,11 @@ pub(crate) fn execute(
                 trace.log.push_str(&format!("Before residual: {state:?}\n"));
                 trace.checkpoint(emu, "before-residual.png");
                 before_residual = Some(state);
+                emu.gb.step();
+            }
+            "TryToEvolve" => {
+                trace.log.push_str("Evolution during battle\n");
+                trace.checkpoint(emu, "evolution.png");
                 emu.gb.step();
             }
             "BattleRandom" => {
@@ -327,4 +332,48 @@ pub(crate) fn execute(
         number,
         first: first.context("game skipped move order")?,
     })
+}
+
+// A turn stops at WinTrainerBattle. Continue to the return from DoBattle.
+// StartBattle calls ExitBattle next. Stop before the game loads the map.
+pub(crate) fn finish(
+    emu: &mut Emulator,
+    frame_budget: u32,
+    trace: &mut crate::artifacts::Trace,
+) -> Result<()> {
+    let crash = emu.breakpoint("Crash")?;
+    let check = emu.breakpoint("EvolveAfterBattle")?;
+    let evolve = emu.breakpoint("TryToEvolve")?;
+    let mut checked = false;
+    for phase in ["WinTrainerBattle", "ExitBattle"] {
+        if phase == "ExitBattle" {
+            emu.begin(phase)?;
+        }
+        let deadline = emu.gb.elapsed_dots() + FRAME * u64::from(frame_budget);
+        loop {
+            let hit = emu
+                .until(&[RETURN, crash, check, evolve], deadline)
+                .with_context(|| format!("completing {phase}"))?;
+            if hit == RETURN {
+                break;
+            }
+            if hit == crash {
+                bail!("game crash in {phase}, code {}", emu.gb.inspect().cpu().a);
+            }
+            if hit == check {
+                checked = true;
+                trace.log.push_str("Post-battle evolution check\n");
+            } else {
+                trace.log.push_str("Evolution after battle\n");
+                trace.checkpoint(emu, "evolution.png");
+            }
+            emu.gb.step();
+        }
+    }
+    ensure!(checked, "game skipped the post-battle evolution check");
+    ensure!(
+        emu.byte("wBattleMode")? == 0,
+        "game did not exit battle mode"
+    );
+    Ok(())
 }

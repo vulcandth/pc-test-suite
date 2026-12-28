@@ -1,51 +1,131 @@
-# Working on pc-test-suite
+# Contribution procedure
 
-## Add one regression
+## Add a test
 
-1. Find the closest example in [tests/battles](tests/battles). Give the test a behavior name such as `dig_does_not_spend_pp_twice`.
-2. Set up the smallest parties that exercise it. Use `SPLASH` on the passive side if appropriate. Avoid incidental speed ties, abilities and held items.
-3. Use one `turn` call per game turn. Keep only assertions relevant to the behavior. Prefer a before/after difference to a literal HP value when damage depends on a species' base HP.
-4. Run `cargo battle partial_test_name`. Check that an intentionally wrong expectation fails for the right reason. Restore the expectation and run the full suite.
-5. If you suspect a game bug, inspect the frame, trace and corresponding game routine. Do not implement the expected behavior in Rust to make the test green.
+1. Select one rule to check. Refer to the [battle rules](docs/mechanics.md).
+2. Find a similar test in [tests/battles](tests/battles).
+3. Give the test a name that describes the expected result.
+4. Use the smallest team that permits the test.
+5. If one member needs no effect, give it `SPLASH`.
+6. Select different speeds unless the test needs equal speeds.
+7. Specify one pair of actions for each turn.
+8. Add an assertion for the expected result.
+9. Make a separate control test. Change the condition for that result.
+10. Start both tests. For example, use `cargo battle levitate`.
+11. Temporarily change the expected result to an incorrect value.
+12. Make sure that the assertion fails for the correct reason.
+13. Restore the correct value.
+14. Do the [checks before a commit](#checks-before-a-commit).
 
-## How the driver works
+For a control, keep the teams and moves the same if possible.
+For example, Koffing with Levitate takes no damage from Earthquake.
+Koffing with Stench takes damage from the same move.
+Refer to the [ability tests](tests/battles/abilities.rs).
 
-The test process shares immutable ROM bytes and symbols. Every battle gets its own CGB and cartridge. No boot ROM, battery file, RAM dump, modified game or pre-recorded save state is required.
+Use a limit test for a number.
+For example, the two Thunder Wave tests use adjacent random values.
+One value causes a hit. The other value causes a miss.
 
-| Module | Responsibility |
+## Examine a difference
+
+1. Read the failure trace.
+2. Examine the display images for the turn.
+3. Check the options, the teams, and the actions.
+4. Compare the result with the game documentation.
+5. If the game documentation has no rule, check an independent reference for the applicable generation.
+6. Examine the related game routine.
+7. If the game has a defect, keep the correct expected result in the test.
+8. Record the game revision, the test command, and the difference.
+
+A memory address or a flag can show what the game did.
+The expected result must come from a rule or from an independent control.
+A change to an assertion must have a reason other than a failed test.
+
+## Test software
+
+Each battle has a separate Game Boy Color emulator and cartridge.
+The emulators share the original game bytes and symbols.
+The tests do not need a boot ROM, a save state, or a change to the game source.
+
+| Module | Function |
 | --- | --- |
-| [rom](src/rom.rs) | Parse RGBDS bank and address pairs. Check the title, instruction anchors and move table before running. |
-| [emulator](src/emulator.rs) | Run to bank-qualified breakpoints, read physical RAM, call routines using the game stack and bank switcher, capture the LCD. |
-| [setup](src/setup.rs) | Boot through hardware initialization. At `CrystalIntroSequence` build both trainer parties, call `GetBaseData`, `CalcExpAtLevel` and `CalcPkmnStats`, then enter `DoBattle`. |
-| [turn](src/turn.rs) | Validate decisions with `CheckLockedIn`, `CheckUsableMove` and `UserCanSwitch`. Supply the AI and menu choices. Resume execution to the next `BattleTurn` or terminal decision. |
-| [state](src/state.rs) | Read the active structs, party slots and field. Decode big-endian HP, packed counters and the ninth species bit. |
-| [battle](src/battle.rs) | Public fixture builder, decisions, previous snapshots and failure handling. |
+| [rom](src/rom.rs) | The loader checks the game title, code, and move data against the symbol file. |
+| [emulator](src/emulator.rs) | The emulator stops at breakpoints in specified banks. It can read RAM, call game routines, and save display images. |
+| [setup](src/setup.rs) | The game initializes the hardware. At `CrystalIntroSequence`, the test software prepares both teams. |
+| [team](src/team.rs) | This module checks the data for each member before the battle. |
+| [turn](src/turn.rs) | The game checks each selection. The test software supplies the actions at the menu and trainer routines. |
+| [state](src/state.rs) | This module reads the party records, active members, and field data. |
+| [battle](src/battle.rs) | The `Battle` type gives access to the actions, snapshots, and results. |
+| [artifacts](src/artifacts.rs) | This module saves the display images and the trace after a failure. |
 
-All entry points are labels from the matching `.sym`. The hook at `BattleRandom` returns only explicitly scripted bytes. The driver leaves speed, damage, PP expenditure, status and residual effects to the game. A failed turn invalidates that battle. Use a fresh fixture after an error. Increase `Battle::builder(...).frame_budget(3600)` for an unusually long turn.
+The game uses `GetBaseData`, `CalcExpAtLevel`, and `CalcPkmnStats` for each member.
+The test software then starts `DoBattle`.
+The game uses `CheckLockedIn`, `CheckUsableMove`, and `UserCanSwitch` to check the actions.
 
-For non-battle checks use `Emulator::new(Rom::configured()?)?`, `run_to` and the symbol-based RAM helpers. The public `gb` field gives access to the underlying `vibe_emu_core::GameBoy`. Add new high-level helpers in separate modules so individual tests can stay short.
+The stop point for a turn is `BattleTurn`, `WinTrainerBattle`, or `LostBattle`.
+After a victory, `finish` continues until `DoBattle` returns.
+Then it calls `ExitBattle`. This routine includes item restoration and the evolution check.
 
-## Follow a change to Polished Crystal
+The default limit for a turn is 1800 emulator frames.
+For a longer turn, use `.frame_budget(3600)` before `.start()`.
+The limit does not depend on computer speed.
 
-For an ordinary change, rebuild the external checkout and point `PC_ROM` and, if necessary, `PC_SYM` at the outputs. Both must come from the same build. The runtime checks detect common mismatches but cannot prove that every symbol is current. The reference configuration is the standard game build.
+For a test of one game routine, use `Emulator::new(Rom::configured()?)?`.
+Use `run_to` to stop at a symbol after stack initialization.
+Then use `call` to start the routine.
+The [type tests](tests/battles/type_chart.rs) give an example.
 
-To refresh the baseline, update the commit in [scripts/build-rom.sh](scripts/build-rom.sh), the README and, if needed, the default filename and CI toolchain. The helper preserves an existing checkout, so explicitly build the selected revision in a fresh directory or use your own checkout. Review changes to [battle core](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/core.asm), RAM labels, structure layouts and option flags.
+## Change the game revision
 
-```sh
-cargo run --locked --bin sync_ids -- /path/to/polishedcrystal --check
-# To refresh names and numeric IDs after reviewing the upstream changes
-cargo run --locked --bin sync_ids -- /path/to/polishedcrystal
-git diff -- src/ids.rs
-```
+The symbol file must agree with the game file.
+The loader can find some incorrect combinations. It cannot check all symbols.
+The game constants can also change between revisions.
 
-The generator reads the sequential species, move, item, ability, nature and type declarations. It preserves reserved slots. Aliases such as `BRICK_BREAK` use the canonical slot (`ROCK_SMASH`). Keep game sources and built data out of commits.
+1. Make the game build in a separate directory.
+2. Set `PC_ROM` to the new game file.
+3. If necessary, set `PC_SYM` to the new symbol file.
+4. Check the game identifiers.
 
-## Before submitting
+   ```sh
+   cargo run --locked --bin sync_ids -- /path/to/polishedcrystal --check
+   ```
 
-```sh
-cargo fmt --all --check
-cargo clippy --locked --all-targets --all-features -- -D warnings
-cargo test --locked --features rom
-```
+5. If the identifiers changed, make a new list in a separate test checkout.
 
-Only the test target with the `rom` feature requires game files. Diagnostic self-tests deliberately cause and catch a failure under `target/diagnostics` to verify the saved PNG and trace.
+   ```sh
+   cargo run --locked --bin sync_ids -- /path/to/polishedcrystal
+   ```
+
+6. Examine the changes with `git diff -- src/ids.rs`.
+7. Check the memory layouts, the option bits, and the [battle routines](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/core.asm).
+8. Start the tests with the new game file.
+
+The generator reads the species, move, item, ability, nature, and type constants.
+It keeps the reserved slots.
+For an alias such as `BRICK_BREAK`, use the primary name `ROCK_SMASH`.
+
+For a permanent revision change, update the revision in [the script](scripts/build-rom.sh) and the documentation.
+If necessary, change the default file name and the [GitHub Actions workflow](.github/workflows/test.yml).
+
+## Documentation
+
+Use [ASD-STE100 Simplified Technical English](https://www.asd-ste100.org/STE_downloads.html) for the documentation.
+Use the same technical name for the same part of the test software.
+Keep game names, Rust identifiers, and commands exact.
+
+## Checks before a commit
+
+1. Apply the Rust format with `cargo fmt --all`.
+2. Check the format with `cargo fmt --all --check`.
+3. Check the code with Clippy.
+
+   ```sh
+   cargo clippy --locked --all-targets --all-features -- -D warnings
+   ```
+
+4. Do the tests with `cargo test --locked --features rom`.
+5. For a change to evolution, do the [item tests](docs/mechanics.md#evolution-items).
+6. Examine the files in the commit. Do not include game files, save files, or local test results.
+
+The diagnostic tests cause and catch failures in `target/diagnostics`.
+These tests check the image files and the trace.

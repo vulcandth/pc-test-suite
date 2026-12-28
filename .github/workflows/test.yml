@@ -11,14 +11,20 @@ permissions:
 
 jobs:
   battles:
+    name: ${{ matrix.target }}
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [baseline, evolution-pr-1785]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       - name: Check the Rust harness
+        if: matrix.target == 'baseline'
         run: |
           rustc -V
           cargo fmt --all --check
@@ -34,21 +40,35 @@ jobs:
           tar -xJf .local/rgbds.tar.xz -C .local/rgbds rgbasm rgbfix rgbgfx rgblink
 
       - name: Build the pinned Polished Crystal checkout
+        if: matrix.target == 'baseline'
         run: |
           JOBS=$(nproc) bash scripts/build-rom.sh
+          cargo run --locked --bin sync_ids -- .local/polishedcrystal --check
+
+      - name: Build the revision from PR 1785
+        if: matrix.target == 'evolution-pr-1785'
+        run: |
+          JOBS=$(nproc) bash scripts/build-rom.sh .local/polishedcrystal d9aaae81a675fd27cf9c5096203c7cd4451ff4cd
+          # The PR has a different list of ability IDs. Use its own constants.
+          cargo run --locked --bin sync_ids -- .local/polishedcrystal
           cargo run --locked --bin sync_ids -- .local/polishedcrystal --check
 
       - name: Verify one full turn before running the suite
         run: cargo battle actions::tackle_damages_the_target -- --exact
 
       - name: Run battles in vibe-emu-core
+        if: matrix.target == 'baseline'
         run: cargo battle
+
+      - name: Check evolution and item consumption on PR 1785
+        if: matrix.target == 'evolution-pr-1785'
+        run: cargo battle evolution:: -- --include-ignored
 
       - name: Save failure screenshots and traces
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: battle-failures
+          name: battle-failures-${{ matrix.target }}
           path: |
             artifacts/*/*.png
             artifacts/*/*.txt

@@ -1,7 +1,7 @@
 use crate::dex::{Ability, Item, Move, Nature, Species, item, moves, nature, species};
 use anyhow::{Result, ensure};
 
-/// The sleep counter uses the engine's raw remaining-turn value.
+/// The sleep counter gives the value from the game before the next turn.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum Status {
     #[default]
@@ -44,13 +44,14 @@ impl Status {
     }
 }
 
-/// A party member. Move sets are deliberate fixtures and may ignore learnsets.
+/// Each party member can have moves that the species cannot usually learn.
 #[derive(Debug, Clone)]
 #[must_use]
 pub struct Mon {
     pub(crate) species: Species,
     pub(crate) moves: Vec<Move>,
     pub(crate) level: u8,
+    pub(crate) xp_to_next: Option<u32>,
     pub(crate) item: Item,
     pub(crate) ability: Option<Ability>,
     pub(crate) nature: Nature,
@@ -64,12 +65,14 @@ pub struct Mon {
     pub(crate) pp: Vec<(Move, u8)>,
 }
 
-/// Defaults to level 50, full health and PP, Hardy, first ability, 15 DVs, 0 EVs.
+/// Make a member at level 50 with maximum HP and PP.
+/// The defaults are Hardy, the first ability, 15 DVs, and 0 EVs.
 pub fn mon(species: Species, moves: impl Into<Vec<Move>>) -> Mon {
     Mon {
         species,
         moves: moves.into(),
         level: 50,
+        xp_to_next: None,
         item: item::NO_ITEM,
         ability: None,
         nature: nature::HARDY,
@@ -100,29 +103,36 @@ impl Mon {
         item: Item,
         nature: Nature,
         status: Status,
-        /// The low five form bits. Use 1 for the ordinary form.
+        /// Use 1 for the usual form. The game uses the low five bits.
         form: u8,
         female: bool,
-        /// In game order (HP, Attack, Defense, Speed, Sp. Atk, Sp. Def).
+        /// Specify HP, Attack, Defense, Speed, Special Attack, and Special Defense in this order.
         dvs: [u8; 6],
-        /// In the same order as DVs. The suite uses modern EVs.
+        /// Use the same order as the DVs. The maximum total is 510.
         evs: [u8; 6],
         happiness: u8,
     }
 
-    /// Must be a possible ability for the selected species and form in this ROM.
+    /// Set the number of experience points necessary for the next level.
+    /// Use `xp_to_next(1)` to test a level increase after one knockout.
+    pub fn xp_to_next(mut self, points: u32) -> Self {
+        self.xp_to_next = Some(points);
+        self
+    }
+
+    /// Use an ability that the species and form can have in this game.
     pub fn ability(mut self, ability: Ability) -> Self {
         self.ability = Some(ability);
         self
     }
 
-    /// Current HP, checked against the game's calculated maximum.
+    /// Set the initial HP. The game calculates the maximum HP.
     pub fn hp(mut self, hp: u16) -> Self {
         self.hp = Some(hp);
         self
     }
 
-    /// Override the starting PP of one move. Zero is allowed.
+    /// Set the initial PP for one move. You can use zero.
     pub fn pp(mut self, movement: Move, amount: u8) -> Self {
         self.pp.push((movement, amount));
         self
@@ -131,6 +141,10 @@ impl Mon {
     fn validate(&self) -> Result<()> {
         ensure!(self.species != species::EGG, "an egg cannot battle");
         ensure!((1..=100).contains(&self.level), "level must be 1..=100");
+        if let Some(points) = self.xp_to_next {
+            ensure!(self.level < 100, "level 100 has no next level");
+            ensure!(points > 0, "xp_to_next must be positive");
+        }
         ensure!((1..=31).contains(&self.form), "form must be 1..=31");
         ensure!(self.hp != Some(0), "starting HP must be positive");
         ensure!(
@@ -172,7 +186,7 @@ impl Mon {
     }
 }
 
-/// A single mon, a fixed array or a vector may be passed wherever a team is needed.
+/// Use one member, an array, or a vector to specify a team.
 #[derive(Debug, Clone)]
 pub struct Team(pub(crate) Vec<Mon>);
 
@@ -235,6 +249,22 @@ mod tests {
     #[test]
     fn rejects_pp_for_a_missing_move() {
         assert!(mon(EEVEE, [TACKLE]).pp(GROWL, 2).validate().is_err());
+    }
+
+    #[test]
+    fn rejects_zero_distance_to_next_level() {
+        assert!(mon(EEVEE, [TACKLE]).xp_to_next(0).validate().is_err());
+    }
+
+    #[test]
+    fn level_cap_has_no_next_level() {
+        assert!(
+            mon(EEVEE, [TACKLE])
+                .level(100)
+                .xp_to_next(1)
+                .validate()
+                .is_err()
+        );
     }
 
     #[test]

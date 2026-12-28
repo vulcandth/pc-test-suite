@@ -1,4 +1,4 @@
-//! Best-effort diagnostics. Never panic a second time while unwinding a test.
+//! Save the failure data. Do not cause a second panic.
 use crate::{Emulator, emulator::Lcd};
 use anyhow::Result;
 use std::{
@@ -22,7 +22,7 @@ fn safe_name(name: &str) -> String {
 
 pub(crate) struct Trace {
     pub log: String,
-    // Retain only the most recent turn. Successful tests never encode PNGs.
+    // Keep only the last turn. The test software makes PNG files only after a failure.
     frames: Vec<(&'static str, Lcd)>,
 }
 

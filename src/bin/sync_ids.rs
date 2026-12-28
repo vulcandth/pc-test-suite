@@ -1,5 +1,4 @@
-//! Refresh or check the numeric interface to a particular game checkout.
-//! This reads only the initial, sequential constant lists, never assembler code.
+//! Update or check the game identifiers. This program reads the initial list of constants in each file.
 use anyhow::{Context, Result, bail, ensure};
 use std::{env, fmt::Write, fs, path::Path};
 

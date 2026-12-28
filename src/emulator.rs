@@ -1,4 +1,4 @@
-//! Bounded execution, bank-aware memory access and debugger calls into the game.
+//! The emulator can stop at a breakpoint, read memory, and call a game routine.
 use crate::Rom;
 use anyhow::{Context, Result, bail, ensure};
 use std::{fs::File, io::BufWriter, path::Path, sync::Arc};
@@ -9,7 +9,7 @@ use vibe_emu_core::{
 };
 
 pub(crate) const FRAME: u64 = 70_224;
-// Stop before the CPU executes the synthetic return address. No code is injected.
+// Stop before the CPU executes an instruction at the return address.
 pub(crate) const RETURN: Breakpoint = Breakpoint {
     address: 0xfffe,
     bank: BankMatch::Any,
@@ -41,7 +41,7 @@ impl Emulator {
         Ok(self.read::<1>(name)?[0])
     }
 
-    /// Polished Crystal stores HP and battle stats high byte first.
+    /// Read a two-byte value. The game puts the high byte first.
     pub fn word(&self, name: &str) -> Result<u16> {
         Ok(u16::from_be_bytes(self.read(name)?))
     }
@@ -90,7 +90,7 @@ impl Emulator {
         }
     }
 
-    /// Run to a pre-execution ROM breakpoint, failing after a bounded dot budget.
+    /// Stop before the instruction at the breakpoint. The frame limit prevents an indefinite wait.
     pub fn run_to(&mut self, name: &str, frame_budget: u32) -> Result<()> {
         let target = self.breakpoint(name)?;
         let crash = self.breakpoint("Crash")?;
@@ -125,8 +125,8 @@ impl Emulator {
         self.jump("DoNothing") // the game's single RET instruction
     }
 
-    /// The game's Bankswitch routine updates both the MBC register and its HRAM
-    /// mirror. It consumes the accumulator when calling a banked routine.
+    /// The `Bankswitch` routine updates the bank register and its copy in high RAM.
+    /// This routine changes the accumulator.
     pub(crate) fn begin(&mut self, label: &str) -> Result<()> {
         let target = self.rom.symbol(label)?;
         target.breakpoint()?;
@@ -149,9 +149,9 @@ impl Emulator {
         Ok(())
     }
 
-    /// Invoke a ROM routine after the game has initialized the stack. Stops
-    /// on return, leaving the CPU registers and bank as set by the routine.
-    /// A call across banks consumes A to run the game's bank switch.
+    /// Call a ROM routine after stack initialization.
+    /// The CPU keeps the register values and bank that the routine sets.
+    /// A bank change uses register A.
     pub fn call(&mut self, label: &str) -> Result<CpuSnapshot> {
         let sp = self.gb.inspect().cpu().sp;
         self.begin(label)?;
@@ -165,7 +165,7 @@ impl Emulator {
         Ok(cpu)
     }
 
-    /// Save the last LCD frame as a native-size RGB PNG.
+    /// Save the last display image as a PNG file at its original size.
     pub fn screenshot(&self, path: impl AsRef<Path>) -> Result<()> {
         self.lcd().save(path)
     }

@@ -214,3 +214,131 @@ fn lagging_tail_makes_the_faster_user_act_last() -> Result<()> {
     assert_eq!(t.first, Opponent);
     Ok(())
 }
+
+#[test]
+fn injured_holder_stays_hurt_without_leftovers() -> Result<()> {
+    let mut b = Battle::new(mon(EEVEE, [SPLASH]).hp(50), mon(MAGIKARP, [SPLASH]))?;
+    b.turn(SPLASH, SPLASH)?;
+    assert_eq!(b.player().hp, 50);
+    Ok(())
+}
+
+#[test]
+fn flame_orb_cannot_burn_fire_types() -> Result<()> {
+    let mut b = Battle::new(
+        mon(CHARMANDER, [SPLASH]).item(item::FLAME_ORB),
+        mon(MAGIKARP, [SPLASH]),
+    )?;
+    b.turn(SPLASH, SPLASH)?;
+    assert_eq!(b.player().status, Status::Healthy);
+    Ok(())
+}
+
+#[test]
+fn toxic_orb_cannot_poison_poison_types() -> Result<()> {
+    let mut b = Battle::new(
+        mon(ZUBAT, [SPLASH]).item(item::TOXIC_ORB),
+        mon(MAGIKARP, [SPLASH]),
+    )?;
+    b.turn(SPLASH, SPLASH)?;
+    assert_eq!(b.player().status, Status::Healthy);
+    Ok(())
+}
+
+#[test]
+fn burn_persists_without_lum_berry() -> Result<()> {
+    let mut b = Battle::new(
+        mon(EEVEE, [SPLASH]).status(Status::Burn),
+        mon(MAGIKARP, [SPLASH]),
+    )?;
+    b.turn(SPLASH, SPLASH)?;
+    assert_eq!(b.player().status, Status::Burn);
+    Ok(())
+}
+
+#[test]
+fn lum_berry_stays_unused_on_a_healthy_holder() -> Result<()> {
+    let mut b = Battle::new(
+        mon(EEVEE, [SPLASH]).item(item::LUM_BERRY),
+        mon(MAGIKARP, [SPLASH]),
+    )?;
+    b.turn(SPLASH, SPLASH)?;
+    assert_eq!(b.player().item, item::LUM_BERRY);
+    Ok(())
+}
+
+#[test]
+fn leppa_berry_waits_for_zero_pp() -> Result<()> {
+    let mut b = Battle::new(
+        mon(EEVEE, [SPLASH]).pp(SPLASH, 2).item(item::LEPPA_BERRY),
+        mon(MAGIKARP, [SPLASH]),
+    )?;
+    b.turn(SPLASH, SPLASH)?;
+    assert_eq!(b.player().pp(SPLASH), 1);
+    Ok(())
+}
+
+#[test]
+fn sitrus_berry_restores_a_quarter_of_max_hp() -> Result<()> {
+    let mut b = Battle::new(
+        mon(EEVEE, [SPLASH]).hp(20).item(item::SITRUS_BERRY),
+        mon(MAGIKARP, [SPLASH]),
+    )?;
+    b.turn(SPLASH, SPLASH)?;
+    assert_eq!(b.player().hp, 20 + b.player().max_hp / 4);
+    Ok(())
+}
+
+#[test]
+fn sitrus_berry_does_not_activate_above_half_hp() -> Result<()> {
+    let mut b = Battle::new(
+        mon(EEVEE, [SPLASH]).hp(90).item(item::SITRUS_BERRY),
+        mon(MAGIKARP, [SPLASH]),
+    )?;
+    b.turn(SPLASH, SPLASH)?;
+    assert_eq!(b.player().hp, 90);
+    Ok(())
+}
+
+#[test]
+fn earthquake_hits_without_air_balloon() -> Result<()> {
+    let mut b = Battle::new(mon(EEVEE, [SPLASH]), mon(ONIX, [EARTHQUAKE]))?;
+    b.turn(SPLASH, EARTHQUAKE)?;
+    assert!(b.player().hp < b.player().max_hp);
+    Ok(())
+}
+
+#[test]
+fn status_move_does_not_pop_air_balloon() -> Result<()> {
+    let mut b = Battle::new(
+        mon(EEVEE, [SPLASH]).item(item::AIR_BALLOON),
+        mon(MAGIKARP, [GROWL]),
+    )?;
+    b.turn(SPLASH, GROWL)?;
+    assert_eq!(b.player().item, item::AIR_BALLOON);
+    Ok(())
+}
+
+#[test]
+fn growl_lowers_attack_without_clear_amulet() -> Result<()> {
+    let mut b = Battle::new(mon(EEVEE, [SPLASH]), mon(PIKACHU, [GROWL]))?;
+    b.turn(SPLASH, GROWL)?;
+    assert_eq!(b.player().stage(Attack), -1);
+    Ok(())
+}
+
+#[test]
+fn eevee_moves_second_without_choice_scarf() -> Result<()> {
+    let mut b = Battle::new(mon(EEVEE, [SPLASH]), mon(MAGIKARP, [SPLASH]))?;
+    let t = b.turn(SPLASH, SPLASH)?;
+    assert_eq!(t.first, Opponent);
+    Ok(())
+}
+
+#[test]
+fn magikarp_moves_first_without_lagging_tail() -> Result<()> {
+    let mut b = Battle::new(mon(MAGIKARP, [SPLASH]), mon(EEVEE, [SPLASH]))?;
+    let t = b.turn(SPLASH, SPLASH)?;
+    assert_eq!(t.first, Player);
+    Ok(())
+}

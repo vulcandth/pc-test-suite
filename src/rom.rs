@@ -1,4 +1,4 @@
-//! Load a local Polished Crystal build together with its RGBDS symbol table.
+//! This module reads the game file and the RGBDS symbol file.
 use anyhow::{Context, Result, bail, ensure};
 use std::{
     collections::HashMap,
@@ -55,8 +55,7 @@ fn parse_symbols(input: &str) -> Result<HashMap<String, Symbol>> {
         let value = words.next().unwrap();
         let name = words.next().with_context(invalid)?;
         let Some((b, a)) = value.split_once(':') else {
-            // RGBDS also emits exported constants (value name). They do
-            // not refer to memory and must never become breakpoints.
+            // An exported constant has a value and a name. It has no memory address.
             u32::from_str_radix(value, 16).with_context(invalid)?;
             continue;
         };
@@ -76,7 +75,7 @@ fn parse_symbols(input: &str) -> Result<HashMap<String, Symbol>> {
     Ok(symbols)
 }
 
-/// Immutable input shared by independent emulators. No save file is opened.
+/// Each emulator reads the same game data. The test software does not open a save file.
 pub struct Rom {
     pub(crate) bytes: Vec<u8>,
     symbols: HashMap<String, Symbol>,
@@ -120,7 +119,7 @@ impl Rom {
         Ok(rom)
     }
 
-    /// PC_ROM and PC_SYM are read once per test process.
+    /// The test process reads `PC_ROM` and `PC_SYM` once.
     pub fn configured() -> Result<Arc<Self>> {
         static INPUT: OnceLock<Result<Arc<Rom>, String>> = OnceLock::new();
         INPUT
@@ -159,8 +158,7 @@ impl Rom {
     }
 
     fn validate(&self) -> Result<()> {
-        // Check code and data anchors including a ROM-to-WRAM cross reference.
-        // A label existing in two builds does not imply it points to the same bytes.
+        // Check the code and data at known symbols. The address of a symbol can change.
         let [lo, hi] = self.symbol("wTotalBattleTurns")?.address.to_le_bytes();
         ensure!(
             self.data("BattleTurn", 4)? == [0x21, lo, hi, 0x34],
@@ -194,8 +192,7 @@ mod tests {
     use super::*;
     use crate::Emulator;
 
-    // Small hand-written CPU probes exercise the actual mapper and debugger
-    // even on machines where the game has not been built.
+    // These CPU tests use the mapper and debugger without the game files.
     fn probe() -> Result<Emulator> {
         let mut bytes = vec![0; 4 * 0x4000];
         bytes[0x143] = 0x80;

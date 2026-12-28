@@ -8,41 +8,76 @@ use std::{
     sync::Arc,
 };
 
-/// Reusable fixture. Each start creates a fresh cartridge and an independent CGB.
+/// Select the game option for evolution after a level increase.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Evolution {
+    /// The game checks for evolution after a victory.
+    AfterBattle,
+    /// The game can also check for evolution before the next opponent enters the battle.
+    DuringBattle,
+}
+
+/// The game uses this value for time limits on evolution.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(u8)]
+pub enum TimeOfDay {
+    Morning = 0,
+    Day = 1,
+    Night = 2,
+    Evening = 3,
+}
+
+/// Each call to `start` makes a new emulator and cartridge.
 #[derive(Clone)]
 #[must_use]
 pub struct BattleBuilder {
     teams: [Team; 2],
     seed: u32,
     frame_budget: u32,
+    evolution: Option<Evolution>,
+    time: TimeOfDay,
     rom: Option<Arc<Rom>>,
     artifacts: PathBuf,
 }
 
 impl BattleBuilder {
-    /// Set the four bytes of wRNGState before DoBattle. The game also samples DIV.
+    /// Enable experience points. Select when the game can check for evolution.
+    pub fn evolution(mut self, timing: Evolution) -> Self {
+        self.evolution = Some(timing);
+        self
+    }
+
+    /// Set the time of day before the battle.
+    pub fn time_of_day(mut self, time: TimeOfDay) -> Self {
+        self.time = time;
+        self
+    }
+
+    /// Set the four bytes of `wRNGState` before `DoBattle`. The game also reads `DIV`.
     pub fn seed(mut self, seed: u32) -> Self {
         self.seed = seed;
         self
     }
 
-    /// Per-turn timeout in emulated frames, independent of wall clock speed.
+    /// Set the maximum number of emulator frames for one turn.
     pub fn frame_budget(mut self, frames: u32) -> Self {
         self.frame_budget = frames;
         self
     }
 
-    /// Use a particular build instead of the process-wide PC_ROM setting.
+    /// Select a game build for this battle. This selection has priority over `PC_ROM`.
     pub fn rom(mut self, rom: Arc<Rom>) -> Self {
         self.rom = Some(rom);
         self
     }
 
+    /// Select the directory for the failure files.
     pub fn artifacts(mut self, root: impl Into<PathBuf>) -> Self {
         self.artifacts = root.into();
         self
     }
 
+    /// Start the emulator. Stop before the first turn.
     pub fn start(self) -> Result<Battle> {
         self.teams[0].validate().context("invalid player team")?;
         self.teams[1].validate().context("invalid opponent team")?;
@@ -57,7 +92,11 @@ impl BattleBuilder {
             "Seed: {:#010x}\nPlayer: {:?}\nOpponent: {:?}\n",
             self.seed, self.teams[0], self.teams[1]
         ));
-        let state = setup::initialize(&mut emu, &self.teams, self.seed)
+        trace.log.push_str(&format!(
+            "Evolution: {:?}\nTime: {:?}\n",
+            self.evolution, self.time
+        ));
+        let state = setup::initialize(&mut emu, &self.teams, self.seed, self.evolution, self.time)
             .and_then(|()| State::read(&emu, crate::Outcome::InProgress))
             .map_err(|err| {
                 let note = artifacts::capture(&emu, &self.artifacts, &trace, &format!("{err:#}"));
@@ -73,12 +112,13 @@ impl BattleBuilder {
             choices: Default::default(),
             number: 0,
             failed: false,
+            finished: false,
         })
     }
 }
 
-/// Keep this handle alive while asserting. An ordinary Rust assertion panic
-/// captures the CGB frame and a replay trace during unwinding.
+/// Keep the battle in scope for each assertion.
+/// If an assertion fails, the test software saves the display image and the trace.
 pub struct Battle {
     emu: Emulator,
     state: State,
@@ -88,24 +128,30 @@ pub struct Battle {
     choices: turn::Choices,
     number: u32,
     failed: bool,
+    finished: bool,
 }
 
 impl Battle {
+    /// Prepare the two teams. Use `start` after you select the options.
     pub fn builder(player: impl Into<Team>, opponent: impl Into<Team>) -> BattleBuilder {
         BattleBuilder {
             teams: [player.into(), opponent.into()],
             seed: 0x5043_5453,
             frame_budget: 1800,
+            evolution: None,
+            time: TimeOfDay::Morning,
             rom: None,
             artifacts: env::var_os("PC_ARTIFACTS")
                 .map_or_else(|| PathBuf::from("artifacts"), PathBuf::from),
         }
     }
 
+    /// Start a battle with the default options. The game gives no experience points.
     pub fn new(player: impl Into<Team>, opponent: impl Into<Team>) -> Result<Self> {
         Self::builder(player, opponent).start()
     }
 
+    /// Get the last battle snapshot. The snapshot does not change when you call `finish`.
     pub fn state(&self) -> &State {
         &self.state
     }
@@ -116,27 +162,36 @@ impl Battle {
         &self.state.opponent
     }
 
-    /// Read a 1-based party slot, including benched Pokémon.
+    /// Read the party record for an active member or a member on the bench.
+    /// The first slot is 1.
     pub fn party(&self, side: Side, slot: u8) -> Result<Member> {
         state::party(&self.emu, side, slot)
     }
 
-    /// Override the next N calls to BattleRandom on this turn only. The normal
-    /// game RNG handles subsequent calls. Unconsumed values fail the turn.
+    /// Get the experience points of a party member. The first slot is 1.
+    pub fn experience(&self, side: Side, slot: u8) -> Result<u32> {
+        self.party(side, slot)?;
+        let prefix = side.names().2;
+        let [hi, mid, lo] = self.emu.read(&format!("{prefix}Mon{slot}Exp"))?;
+        Ok(u32::from_be_bytes([0, hi, mid, lo]))
+    }
+
+    /// Supply the next return bytes for `BattleRandom` for one turn.
+    /// The game supplies subsequent values. Unused bytes cause an error.
     pub fn rolls(&mut self, bytes: impl IntoIterator<Item = u8>) -> &mut Self {
         self.choices.rolls.extend(bytes);
         self
     }
 
-    /// Queue a replacement for a faint or pivot on the upcoming turn. Without
-    /// an explicit choice the first healthy bench member is sent in.
+    /// Select a replacement for the next turn.
+    /// The default replacement is the first available member on the bench.
     pub fn send_in(&mut self, side: Side, slot: u8) -> &mut Self {
         self.choices.replacements[side as usize].push_back(slot);
         self
     }
 
-    /// Resolve exactly one turn. Player action first in the arguments, actual
-    /// order decided by the engine. On error this battle cannot be resumed.
+    /// Do one turn. Specify the player action first. The game sets the action order.
+    /// If a turn fails, start a new battle.
     pub fn turn(&mut self, player: impl Into<Action>, opponent: impl Into<Action>) -> Result<Turn> {
         ensure!(!self.failed, "cannot continue a failed battle");
         self.number += 1;
@@ -171,7 +226,34 @@ impl Battle {
         }
     }
 
-    /// Read-only access for assertions on additional RGBDS symbols.
+    /// Complete the victory sequence and the evolution checks after a win.
+    /// Use `party` to examine the result. The last turn keeps its original snapshots.
+    pub fn finish(&mut self) -> Result<()> {
+        ensure!(!self.failed, "cannot continue a failed battle");
+        ensure!(!self.finished, "battle exit already complete");
+        ensure!(
+            self.state.outcome == crate::Outcome::Won,
+            "finish requires a trainer victory"
+        );
+        self.trace.log.push_str("Finish: trainer victory\n");
+        self.trace.checkpoint(&self.emu, "victory.png");
+        let result = turn::finish(&mut self.emu, self.frame_budget, &mut self.trace);
+        if let Err(err) = result {
+            self.failed = true;
+            let note = artifacts::capture(&self.emu, &self.root, &self.trace, &format!("{err:#}"));
+            return Err(err.context(format!("battle exit: {note}")));
+        }
+        self.finished = true;
+        for n in 1..=self.emu.byte("wPartyCount")? {
+            let member = self.party(Side::Player, n)?;
+            self.trace
+                .log
+                .push_str(&format!("Final player slot {n}: {member:?}\n"));
+        }
+        Ok(())
+    }
+
+    /// Use other RGBDS symbols in assertions.
     pub fn emulator(&self) -> &Emulator {
         &self.emu
     }

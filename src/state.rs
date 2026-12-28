@@ -1,4 +1,4 @@
-//! Typed snapshots at the start of battle and after each completed turn.
+//! The test software records a snapshot before the first turn and after each turn.
 use crate::{Ability, Emulator, Item, Move, Species, Status, Type};
 use anyhow::{Context, Result, bail, ensure};
 use std::ops::Deref;
@@ -105,7 +105,10 @@ impl Member {
         self.hp == 0
     }
 
-    /// Remaining PP. Panics with the moveset if the move is absent.
+    /// Get the available power points for a move.
+    ///
+    /// # Panics
+    /// If the member does not have the move, this method causes a panic.
     #[track_caller]
     pub fn pp(&self, movement: Move) -> u8 {
         let index = self
@@ -117,12 +120,12 @@ impl Member {
     }
 }
 
-/// Active battler, including volatile state and its side of the field.
-/// Access common member fields directly (e.g. battle.player().hp).
+/// This record contains the active member and the field data for that side.
+/// Use `battle.player().hp` to read the hit points directly.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Active {
     pub member: Member,
-    /// Party slots are 1-based everywhere in the public interface.
+    /// The first party slot is 1.
     pub slot: u8,
     pub ability: Ability,
     pub types: [Type; 2],
@@ -152,7 +155,7 @@ impl Deref for Active {
 }
 
 impl Active {
-    /// Signed stages in -6..=6. Neutral is zero.
+    /// The range is −6 to +6. A value of 0 is neutral.
     pub fn stage(&self, stat: Stat) -> i8 {
         self.stages[stat as usize]
     }
@@ -221,7 +224,7 @@ impl Active {
             encore_turns: byte("EncoreCount")? & 15,
             disable_turns: byte("DisableCount")? & 15,
             perish_count: byte("PerishCount")?,
-            // The next bit tracks Binding Band at the time the move hit.
+            // Bit 3 gives the status of Binding Band when the move hit.
             wrap_turns: byte("WrapCount")? & 7,
             turns_taken: byte("TurnsTaken")?,
             substatus: emu.read(&format!("{prefix}SubStatus1"))?,
@@ -238,7 +241,7 @@ pub struct State {
     pub weather_turns: u8,
     pub trick_room: u8,
     pub outcome: Outcome,
-    /// The game's counter saturates at 255.
+    /// The game counter stops at 255.
     pub turns: u8,
 }
 

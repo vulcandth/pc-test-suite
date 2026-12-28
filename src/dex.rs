@@ -1,4 +1,4 @@
-//! Names match the game constants, even where the in-game display name differs.
+//! The names agree with the game constants. The display names can be different.
 
 macro_rules! ids {
     ($module:ident, $kind:ident, $int:ty; $($name:ident = $id:literal,)+) => {
