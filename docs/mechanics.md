@@ -19,6 +19,11 @@ The test software reads the actual text after the game inserts the names and num
 
 | Tests | Rule and control | Reference |
 | --- | --- | --- |
+| [Turn order](../tests/battles/order.rs) | Priority takes precedence over Speed. Trick Room reverses the order at equal priority. Either side can win a Speed tie. | [Priority](https://bulbapedia.bulbagarden.net/wiki/Priority), [Trick Room](https://pokemondb.net/move/trick-room) |
+| [Accuracy](../tests/battles/accuracy.rs) | A decrease of one stage changes 100% accuracy to 75%. A miss costs one PP. | [Accuracy](https://bulbapedia.bulbagarden.net/wiki/Stat#Accuracy), [PP](https://bulbapedia.bulbagarden.net/wiki/PP) |
+| [Critical hits](../tests/battles/damage/critical.rs) | A critical hit adds 50% damage. It ignores a decrease in Attack, an increase in Defense, and protective screens. It keeps favorable changes. | [Game features](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/FEATURES.md#battle-mechanics), [Critical hit](https://bulbapedia.bulbagarden.net/wiki/Critical_hit) |
+| [Recall](../tests/battles/switches/recall.rs) | A switch removes stat changes and confusion. It resets the count for bad poison. It preserves sleep and the current PP. | [Recall](https://bulbapedia.bulbagarden.net/wiki/Recall), [Poison](https://bulbapedia.bulbagarden.net/wiki/Poison_(status_condition)), [Sleep](https://bulbapedia.bulbagarden.net/wiki/Sleep_(status_condition)) |
+| [Replacement](../tests/battles/switches/replacement.rs) | The next member cannot use the move of a member that fainted. Spikes can cause another knockout. | [Faint](https://bulbapedia.bulbagarden.net/wiki/Fainting), [Spikes](https://pokemondb.net/move/spikes) |
 | [Actions](../tests/battles/actions.rs) | A faster member acts first at equal priority. Quick Attack can change that order. | [Quick Attack](https://pokemondb.net/move/quick-attack), [Trick Room](https://pokemondb.net/move/trick-room) |
 | [Dragon Rage](../tests/battles/moves/dragon_rage.rs), [Seismic Toss](../tests/battles/moves/seismic_toss.rs), [Night Shade](../tests/battles/moves/night_shade.rs) | Dragon Rage removes 40 HP. Seismic Toss and Night Shade use the level of the attacker. | [Dragon Rage](https://pokemondb.net/move/dragon-rage), [Seismic Toss](https://pokemondb.net/move/seismic-toss), [Night Shade](https://pokemondb.net/move/night-shade) |
 | [False Swipe](../tests/battles/moves/false_swipe.rs), [Super Fang](../tests/battles/moves/super_fang.rs) | False Swipe leaves at least 1 HP. Super Fang uses the current HP. | [False Swipe](https://pokemondb.net/move/false-swipe), [Super Fang](https://pokemondb.net/move/super-fang) |
@@ -95,6 +100,9 @@ The [immunity tests](../tests/battles/immunities.rs) also check damage and statu
 
 | Tests | Rule and control | Reference |
 | --- | --- | --- |
+| [Action limits](../tests/battles/status.rs) | Confusion can cause damage to the user instead of a move. Sleep can prevent a move. A burn decreases physical damage. | [Confusion](https://bulbapedia.bulbagarden.net/wiki/Confusion_(status_condition)), [Sleep](https://bulbapedia.bulbagarden.net/wiki/Sleep_(status_condition)), [Burn](https://bulbapedia.bulbagarden.net/wiki/Burn_(status_condition)) |
+| [Speed](../tests/battles/order.rs) | Paralysis decreases Speed by half. A burn does not change Speed. | [Paralysis](https://bulbapedia.bulbagarden.net/wiki/Paralysis_(status_condition)) |
+| [End of a turn](../tests/battles/end_turn.rs) | Leftovers restores HP before damage from a burn. Poison damage precedes burn damage. A final knockout stops subsequent effects. | [Game sequence](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/endturn.asm#L4-L32) |
 | [Status](../tests/battles/status.rs) | Poison removes 1/8 of maximum HP each turn. A burn removes 1/16. The damage from bad poison increases. | [Poison](https://bulbapedia.bulbagarden.net/wiki/Poison_(status_condition)), [Burn](https://bulbapedia.bulbagarden.net/wiki/Burn_(status_condition)) |
 | [Random values](../tests/battles/rng.rs) | Thunder Wave has 90% accuracy. Paralysis prevents an action in 25% of attempts. | [Thunder Wave](https://pokemondb.net/move/thunder-wave) |
 | [Abilities](../tests/battles/abilities.rs) | Each pair changes one ability. For example, water damage becomes a gain in HP with Water Absorb. | [Water Absorb](https://pokemondb.net/ability/water-absorb), [Volt Absorb](https://pokemondb.net/ability/volt-absorb), [Flash Fire](https://pokemondb.net/ability/flash-fire) |
@@ -155,6 +163,52 @@ In [generations III through V](https://bulbapedia.bulbagarden.net/wiki/Mail), Kn
 The [item loss routine](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L1413-L1432) in Polished Crystal gives Mail special protection.
 The tests use this game rule for Knock Off.
 The control checks that Knock Off removes a Metal Coat.
+
+## Bag items
+
+The [Bag index](bag.md) includes the 85 items with a Use command in the battle menu.
+The last column of the [item table](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/data/items/attributes.asm) specifies this command.
+The [held item tests](items.md) check a different use of some of these items.
+For example, the player can select an Oran Berry in the Bag before the holder would use it.
+
+The [inventory tests](../tests/battles/inventory.rs) check the pocket quantities and the active member.
+Each item test uses the game effect routine.
+After a refusal, the quantity must stay the same.
+The player must have another choice in the same turn.
+
+| Tests | Rule and control | Reference |
+| --- | --- | --- |
+| [Potion](../tests/battles/bag/potion.rs), [Super Potion](../tests/battles/bag/super_potion.rs), [Hyper Potion](../tests/battles/bag/hyper_potion.rs) | These items restore 20, 60, and 120 HP. A member at full HP cannot use them. | [Potion](https://pokemondb.net/item/potion), [Super Potion](https://pokemondb.net/item/super-potion), [Hyper Potion](https://pokemondb.net/item/hyper-potion) |
+| [Max Potion](../tests/battles/bag/max_potion.rs) and [Full Restore](../tests/battles/bag/full_restore.rs) | Both restore all HP. Only Full Restore also cures a burn. | [Max Potion](https://pokemondb.net/item/max-potion), [Full Restore](https://pokemondb.net/item/full-restore) |
+| [Antidote](../tests/battles/bag/antidote.rs) and [Full Heal](../tests/battles/bag/full_heal.rs) | An Antidote cures both types of poison. Full Heal also cures other status conditions. | [Antidote](https://pokemondb.net/item/antidote), [Full Heal](https://pokemondb.net/item/full-heal) |
+| [Revive](../tests/battles/bag/revive.rs) and [Max Revive](../tests/battles/bag/max_revive.rs) | Revive restores half of maximum HP after a knockout. Max Revive restores all HP. Both require a member that fainted. | [Revive](https://pokemondb.net/item/revive), [Max Revive](https://pokemondb.net/item/max-revive) |
+| [Energy Root](../tests/battles/bag/energy_root.rs) and [Heal Powder](../tests/battles/bag/heal_powder.rs) | Bitter medicine decreases friendship. A Potion and Full Heal keep the original value. | [Energy Root](https://pokemondb.net/item/energy-root), [Heal Powder](https://pokemondb.net/item/heal-powder) |
+| [Ether](../tests/battles/bag/ether.rs) and [Elixir](../tests/battles/bag/elixir.rs) | An Ether restores 10 PP to one move. An Elixir restores 10 PP to each move. Neither can exceed maximum PP. | [Ether](https://pokemondb.net/item/ether), [Elixir](https://pokemondb.net/item/elixir) |
+| [X Attack](../tests/battles/bag/x_attack.rs) and [X Accuracy](../tests/battles/bag/x_accuracy.rs) | Each item increases one stat by two stages. Other stats stay the same. | [X Attack](https://pokemondb.net/item/x-attack), [X Accuracy](https://pokemondb.net/item/x-accuracy) |
+| [Liechi Berry](../tests/battles/bag/liechi_berry.rs) and 12 other Berries | The Bag permits the selection. The game refuses the item. An Oran Berry works on the same target. | [Effect list](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/data/items/effects.asm#L83-L95) |
+
+### Capture rates
+
+The [capture tests](../tests/battles/capture.rs) check the outcome and the party record.
+The [rate tests](../tests/battles/support/capture.rs) read `wFinalCatchRate` before the game checks for a critical capture.
+This value is an input to the shake checks.
+It is not a percentage.
+At full HP, a healthy [Eevee](https://www.polisheddex.app/pokemon/eevee) has a base catch rate of 45 and a usual modified rate of 15.
+
+Use the [game change log](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/CHANGELOG.md#L770-L771) for the Timer Ball and Nest Ball formulas.
+[PolishedDex](https://www.polisheddex.app/tools/catchrate) gives the general effects of HP and status.
+See the [regression report](regressions.md#dusk-ball) for the five balls with different results.
+
+| Tests | Rule and control | Reference |
+| --- | --- | --- |
+| [Quick Ball](../tests/battles/bag/quick_ball.rs) | The first turn gives five times the usual rate. The next turn gives no increase. | [Quick Ball](https://www.polisheddex.app/items/quickball) |
+| [Fast Ball](../tests/battles/bag/fast_ball.rs) | A base Speed of 100 or more gives four times the usual rate. | [Fast Ball](https://www.polisheddex.app/items/fastball), [Mew](https://www.polisheddex.app/pokemon/mew) |
+| [Moon Ball](../tests/battles/bag/moon_ball.rs) | Clefairy and Eevee can evolve with a Moon Stone. Squirtle cannot. | [Moon Ball](https://www.polisheddex.app/items/moonball), [Eevee](https://www.polisheddex.app/pokemon/eevee) |
+| [Dive Ball](../tests/battles/bag/dive_ball.rs) and [Net Ball](../tests/battles/bag/net_ball.rs) | Surf and a rod give the Dive Ball bonus. The Net Ball bonus requires a Water or Bug type. | [Dive Ball](https://www.polisheddex.app/items/diveball), [Net Ball](https://www.polisheddex.app/items/netball) |
+| [Repeat Ball](../tests/battles/bag/repeat_ball.rs) | A previous capture increases the rate. The first capture gets no increase. | [Repeat Ball](https://www.polisheddex.app/items/repeatball) |
+| [Dream Ball](../tests/battles/bag/dream_ball.rs) | Sleep gives an extra multiplier of four. Freeze gives only the usual status increase. | [Dream Ball](https://www.polisheddex.app/items/dreamball) |
+| [Heavy Ball](../tests/battles/bag/heavy_ball.rs) | The rate increases for Snorlax and decreases for Eevee. A failed throw must preserve the original rate. | [Heavy Ball](https://www.polisheddex.app/items/heavyball), [game change log](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/CHANGELOG.md#L142) |
+| [Friend Ball](../tests/battles/bag/friend_ball.rs) and [Heal Ball](../tests/battles/bag/heal_ball.rs) | Friend Ball sets friendship to 150. Heal Ball restores HP and PP and cures status. | [Friend Ball](https://bulbapedia.bulbagarden.net/wiki/Friend_Ball), [Heal Ball](https://bulbapedia.bulbagarden.net/wiki/Heal_Ball) |
 
 ## Evolution items
 

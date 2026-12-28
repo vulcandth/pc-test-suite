@@ -1,15 +1,21 @@
 //! cargo battle [filter]
 mod abilities;
+mod accuracy;
 mod actions;
+mod bag;
+mod capture;
 mod damage;
 mod diagnostics;
+mod end_turn;
 mod evolution;
 mod fixtures;
 mod freeze;
 mod immunities;
+mod inventory;
 mod items;
 mod messages;
 mod moves;
+mod order;
 mod rng;
 mod status;
 mod support;

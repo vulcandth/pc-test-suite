@@ -9,22 +9,46 @@ use vibe_emu_core::{
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Encounter {
     Trainer,
-    Wild,
+    Wild(WildLocation),
+}
+
+/// Select the conditions of a wild encounter.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum WildLocation {
+    Land,
+    Cave,
+    Fishing,
+    Surf,
+}
+
+pub(crate) struct Settings<'a> {
+    pub seed: u32,
+    pub evolution: Option<Evolution>,
+    pub time: TimeOfDay,
+    pub encounter: Encounter,
+    pub bag: &'a [(crate::Item, u8)],
+    pub caught_before: bool,
 }
 
 pub(crate) fn initialize(
     emu: &mut Emulator,
     teams: &[Team; 2],
-    seed: u32,
-    evolution: Option<Evolution>,
-    time: TimeOfDay,
-    encounter: Encounter,
+    settings: Settings<'_>,
     trace: &mut crate::artifacts::Trace,
 ) -> Result<()> {
+    let Settings {
+        seed,
+        evolution,
+        time,
+        encounter,
+        bag,
+        caught_before,
+    } = settings;
     // The game initializes the hardware and the stack before the title sequence.
     emu.run_to("CrystalIntroSequence", 600)?;
     emu.set("wOptions1", 0x0f)?; // instant text, A/B autoscroll, battle scene off
     emu.set("wOptions2", 0)?; // Set battle style
+    emu.set("wOptions3", 4)?; // no nickname prompt after a capture
     emu.set("wInitialOptions", 0x83)?; // natures, abilities, physical/special split
     // Bits 0 and 1 select the modern EV limit. Bit 2 stops experience gain.
     // Bit 4 permits evolution during a trainer battle.
@@ -40,6 +64,7 @@ pub(crate) fn initialize(
     // The character map uses @ as the terminator for the name PC.
     emu.write("wPlayerName", &[0x8f, 0x82, 0x53])?;
     emu.call("ClearBattleRAM")?;
+    crate::bag::prepare(emu, bag)?;
     emu.set("wBattleType", 0)?;
     if encounter == Encounter::Trainer {
         emu.set("wBattleMode", 2)?;
@@ -72,7 +97,21 @@ pub(crate) fn initialize(
     emu.set("hBGMapMode", 1)?;
     emu.gb
         .set_buttons(Player::One, Buttons::default().with(Button::A, true));
-    if encounter == Encounter::Wild {
+    if let Encounter::Wild(location) = encounter {
+        // The route and cave values come from constants/map_data_constants.asm.
+        emu.set("wEnvironment", 1)?;
+        match location {
+            WildLocation::Land => (),
+            WildLocation::Cave => emu.set("wEnvironment", 5)?,
+            WildLocation::Fishing => emu.set("wBattleType", 3)?,
+            WildLocation::Surf => emu.set("wPlayerState", 4)?,
+        }
+        if caught_before {
+            let species = emu.byte("wOTPartyMon1Species")?;
+            let form = emu.byte("wOTPartyMon1Form")? & 0x3f;
+            emu.register(Register::BC, u16::from_be_bytes([form, species]));
+            emu.call("SetSeenAndCaughtMon")?;
+        }
         wild_opponent(emu)?;
         emu.call("LoadTileMapToTempTileMap")?;
     }

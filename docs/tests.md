@@ -119,7 +119,66 @@ If the item prevents a move, select a valid action for both battles.
 For example, use `DRAGON_RAGE` for a target with Assault Vest.
 The item prevents the use of `SPLASH`.
 
-## Turn sequence
+## Items from the Bag
+
+Use `bag` to add the items and quantities before the battle.
+Each quantity must be from 1 to 99.
+The game puts each item in its pocket.
+Use `use_item` to select an item from the Bag.
+The default target is the active member.
+
+```rust
+let mut b = Battle::builder(
+    [mon(MEW, [SPLASH]), mon(EEVEE, [TACKLE]).hp(10)],
+    mon(SNORLAX, [SPLASH]),
+)
+.bag([(item::POTION, 2)])
+.start()?;
+b.turn(use_item(item::POTION).on(2), SPLASH)?;
+assert_eq!(b.party(Player, 2)?.hp, 30);
+assert_eq!(b.quantity(item::POTION)?, 1);
+```
+
+Use `b.choose_move(TACKLE)` before an Ether if the target knows Tackle.
+The game must request each move selection.
+Use `b.check_action` to check the item, the quantity, and the party slot.
+The game checks the effect on the target when you try the item.
+
+For a refusal, give the item selection before the usual action.
+The game must keep the item and permit another selection in the same turn.
+
+```rust
+let mut b = Battle::builder(mon(MEW, [SPLASH]), mon(SNORLAX, [SPLASH]))
+    .bag([(item::POTION, 1)])
+    .start()?;
+b.expect_refusal(use_item(item::POTION)).turn(SPLASH, SPLASH)?;
+assert_eq!(b.quantity(item::POTION)?, 1);
+```
+
+Refer to the [Bag item index](bag.md) and the [inventory tests](../tests/battles/inventory.rs).
+
+### Capture of a wild member
+
+Use `wild_at` to select the conditions for a wild battle.
+The choices are `WildLocation::Land`, `WildLocation::Cave`, `WildLocation::Fishing`, and `WildLocation::Surf`.
+Use `caught_before` to give the player a Pokédex entry for the wild opponent.
+The game does not ask for a nickname.
+
+```rust
+let mut b = Battle::builder(mon(MEW, [SPLASH]), mon(EEVEE, [SPLASH]))
+    .wild()
+    .bag([(item::POKE_BALL, 1)])
+    .start()?;
+let t = b.shake_rolls([0; 4]).turn(use_item(item::POKE_BALL), SPLASH)?;
+assert_eq!(t.catch_rate, Some(15));
+assert_eq!(t.after.outcome, Outcome::Caught);
+assert_eq!(b.party(Player, 2)?.species, EEVEE);
+```
+
+Use `shake_rolls([255])` for a failure on the first shake.
+Use no shake rolls for a guaranteed capture.
+The game uses separate random values for critical captures and for battle moves.
+An unused value causes an error.## Turn sequence
 
 Each `turn` call specifies one action for each side.
 The game calculates the speed, priority, damage, PP, and effects at the end of the turn.
@@ -149,6 +208,7 @@ The snapshots stay the same after subsequent turns.
 | --- | --- |
 | `t.number` | The turn number. The first turn is 1. |
 | `t.first` | The side that acts first. |
+| `t.catch_rate` | The modified rate before the capture checks. If the game skips these checks, the value is `None`. |
 | `t.before` | The state before either action. |
 | `t.after_first` | The state before the second action. |
 | `t.before_residual` | The state before effects such as poison and Leftovers. |
@@ -322,7 +382,8 @@ Refer to the [Thunder Wave tests](../tests/battles/moves/thunder_wave.rs) for th
 ## Limits
 
 The test software supplies the menu selections and the opponent actions.
-It does not test the trainer decision logic, the Bag menu, or map events.
+The tests select the item and the party slot without manual cursor movement.
+They do not check the trainer decision logic, the pocket display, or map events.
 The game uses the Set battle style, abilities, natures, and separate physical and special moves.
 The test software sets automatic text advance and stops battle scene animations.
 An error stops the battle. Start a new battle after an error.

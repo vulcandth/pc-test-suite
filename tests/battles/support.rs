@@ -1,11 +1,13 @@
 pub(crate) mod attacks;
+pub(crate) mod bag;
+pub(crate) mod capture;
 pub(crate) mod items;
 pub(crate) mod moves;
 
 use pc_test_suite::prelude::*;
 use std::cmp::Ordering;
 
-/// Only one item or one ability changes between the two battles.
+/// Only one item, ability, or status changes between the two battles.
 pub(super) trait DamageCondition: Copy + std::fmt::Debug {
     fn apply(self, member: Mon) -> Mon;
 }
@@ -19,6 +21,12 @@ impl DamageCondition for Ability {
 impl DamageCondition for pc_test_suite::Item {
     fn apply(self, member: Mon) -> Mon {
         member.item(self)
+    }
+}
+
+impl DamageCondition for Status {
+    fn apply(self, member: Mon) -> Mon {
+        member.status(self)
     }
 }
 

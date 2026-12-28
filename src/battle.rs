@@ -32,11 +32,13 @@ pub enum TimeOfDay {
 #[must_use]
 pub struct BattleBuilder {
     teams: [Team; 2],
+    bag: Vec<(crate::Item, u8)>,
     seed: u32,
     frame_budget: u32,
     evolution: Option<Evolution>,
     time: TimeOfDay,
     encounter: setup::Encounter,
+    caught_before: bool,
     rom: Option<Arc<Rom>>,
     artifacts: PathBuf,
 }
@@ -49,8 +51,25 @@ impl BattleBuilder {
     }
 
     /// Start a wild battle. The opponent team must have one member.
-    pub fn wild(mut self) -> Self {
-        self.encounter = setup::Encounter::Wild;
+    pub fn wild(self) -> Self {
+        self.wild_at(crate::WildLocation::Land)
+    }
+
+    /// Select a wild battle and its location.
+    pub fn wild_at(mut self, location: crate::WildLocation) -> Self {
+        self.encounter = setup::Encounter::Wild(location);
+        self
+    }
+
+    /// Add the wild opponent to the list of species that the player caught before this battle.
+    pub fn caught_before(mut self) -> Self {
+        self.caught_before = true;
+        self
+    }
+
+    /// Add items to the Bag. Each pair gives the item and a quantity from 1 to 99.
+    pub fn bag(mut self, items: impl IntoIterator<Item = (crate::Item, u8)>) -> Self {
+        self.bag.extend(items);
         self
     }
 
@@ -88,12 +107,16 @@ impl BattleBuilder {
     pub fn start(self) -> Result<Battle> {
         self.teams[0].validate().context("invalid player team")?;
         self.teams[1].validate().context("invalid opponent team")?;
-        if self.encounter == setup::Encounter::Wild {
+        if matches!(self.encounter, setup::Encounter::Wild(_)) {
             ensure!(
                 self.teams[1].0.len() == 1,
                 "a wild battle requires one opponent"
             );
         }
+        ensure!(
+            !self.caught_before || matches!(self.encounter, setup::Encounter::Wild(_)),
+            "caught_before requires a wild battle"
+        );
         ensure!(self.seed != 0, "use a nonzero game RNG seed");
         ensure!(self.frame_budget > 0, "frame budget must be positive");
         let rom = match self.rom {
@@ -109,13 +132,21 @@ impl BattleBuilder {
             "Encounter: {:?}\nEvolution: {:?}\nTime: {:?}\n",
             self.encounter, self.evolution, self.time
         ));
+        trace.log.push_str(&format!(
+            "Bag: {:?}\nCaught before: {}\n",
+            self.bag, self.caught_before
+        ));
         let state = setup::initialize(
             &mut emu,
             &self.teams,
-            self.seed,
-            self.evolution,
-            self.time,
-            self.encounter,
+            setup::Settings {
+                seed: self.seed,
+                evolution: self.evolution,
+                time: self.time,
+                encounter: self.encounter,
+                bag: &self.bag,
+                caught_before: self.caught_before,
+            },
             &mut trace,
         )
         .and_then(|()| State::read(&emu, crate::Outcome::InProgress))
@@ -157,11 +188,13 @@ impl Battle {
     pub fn builder(player: impl Into<Team>, opponent: impl Into<Team>) -> BattleBuilder {
         BattleBuilder {
             teams: [player.into(), opponent.into()],
+            bag: Vec::new(),
             seed: 0x5043_5453,
             frame_budget: 1800,
             evolution: None,
             time: TimeOfDay::Morning,
             encounter: setup::Encounter::Trainer,
+            caught_before: false,
             rom: None,
             artifacts: env::var_os("PC_ARTIFACTS")
                 .map_or_else(|| PathBuf::from("artifacts"), PathBuf::from),
@@ -224,6 +257,11 @@ impl Battle {
         Ok(())
     }
 
+    /// Count the specified item in all pockets of the Bag.
+    pub fn quantity(&self, item: crate::Item) -> Result<u16> {
+        crate::bag::quantity(&self.emu, item)
+    }
+
     /// Read the party record for an active member or a member on the bench.
     /// The first slot is 1.
     pub fn party(&self, side: Side, slot: u8) -> Result<Member> {
@@ -269,6 +307,19 @@ impl Battle {
     /// The game can make other random choices first. This value has priority over `rolls`.
     pub fn roll_in(&mut self, limit: u8, value: u8) -> &mut Self {
         self.choices.ranges.push_back((limit, value));
+        self
+    }
+
+    /// Try an item before the turn. The game must refuse it and keep the quantity.
+    pub fn expect_refusal(&mut self, selection: crate::ItemUse) -> &mut Self {
+        self.choices.refusals.push_back(selection);
+        self
+    }
+
+    /// Set the random bytes for the shake checks after a ball throw.
+    /// The game skips these checks for a guaranteed capture.
+    pub fn shake_rolls(&mut self, bytes: impl IntoIterator<Item = u8>) -> &mut Self {
+        self.choices.shakes.extend(bytes);
         self
     }
 

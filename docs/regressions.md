@@ -1,6 +1,6 @@
 # Separate regression tests
 
-**57 checks failed on [reference game 8d20fd09](https://github.com/Rangi42/polishedcrystal/commit/8d20fd096ae09a194410e4d2201492b62acdd194).**
+**69 checks failed on [reference game 8d20fd09](https://github.com/Rangi42/polishedcrystal/commit/8d20fd096ae09a194410e4d2201492b62acdd194).**
 Each row in a failure table shows one failed check.
 The **Expected** column gives the rule that the test checks.
 The **Actual** column gives the result from the reference game.
@@ -20,6 +20,11 @@ Results from other builds have a separate label.
 | [Sleep Talk](#sleep-talk) | 2 | An empty move slot changes the move that Sleep Talk uses. |
 | [Return](#return) | 1 | At zero friendship, Return causes only 1 HP of damage. The game rule needs confirmation. |
 | [Speed with effort value items](#speed-with-effort-value-items) | 14 | All seven items leave Speed unchanged. The holder acts too early. |
+| [Dusk Ball](#dusk-ball) | 2 | The outdoor catch rate has no increase at night or in the evening. |
+| [Love Ball](#love-ball) | 2 | A pair of Eevee of opposite sexes gets no increase in the catch rate. |
+| [Level Ball](#level-ball) | 6 | Two catch rate increases start at higher levels than the reference thresholds. |
+| [Timer Ball](#timer-ball) | 1 | After 82 complete turns the catch rate decreases from 60 to 1. |
+| [Lure Ball](#lure-ball) | 1 | The rod bonus is five times the usual rate. PolishedDex specifies four times. |
 | [Leech Seed](#leech-seed) | 2 | The recipient gets less HP than the target loses. The game rule needs confirmation. |
 | [Held items after evolution](#held-items-after-evolution) | 24 | The active record or the backup keeps the item. Some items return after victory. |
 
@@ -30,7 +35,7 @@ Results from other builds have a separate label.
 
 | Failed check | Expected | Actual | Game commit |
 | --- | --- | --- | --- |
-| HP loss for Snorlax | Snorlax loses 10 HP. The battle ends. | The game stops with error 001 (`rst 38h`) before HP loss. | [8d20fd09][game-8d20fd09] <!-- test abilities::innards_out::attacker_loses_the_targets_remaining_hp --> |
+| HP loss for Snorlax | Snorlax loses 10 HP. The battle ends. | The game stops with error 001 (`rst 38h`) before HP loss. | [8d20fd09][game-8d20fd09] <!-- test abilities::innards_out::attacker_loses_the_targets_remaining_hp --> <!-- observed game crash, code 1 --> |
 
 | Control that passed | Expected and actual result |
 | --- | --- |
@@ -54,9 +59,9 @@ Refer to [issue 1763](https://github.com/Rangi42/polishedcrystal/issues/1763).
 
 | Failed check | Expected | Actual | Game commit |
 | --- | --- | --- | --- |
-| PP for Growl after the turn | 2 PP remain. | 0 PP remain. | [8d20fd09][game-8d20fd09] <!-- test abilities::magic_bounce::reflected_move_costs_one_pp --> |
-| Attack change for Eevee | −1 stage | 0 stages | [8d20fd09][game-8d20fd09] <!-- test abilities::magic_bounce::reflects_growl --> |
-| Message `Foe Eevee used Splash!` | 0 occurrences | 3 occurrences | [8d20fd09][game-8d20fd09] <!-- test abilities::magic_bounce::reflection_does_not_announce_the_targets_move_for_the_foe --> |
+| PP for Growl after the turn | 2 PP remain. | 0 PP remain. | [8d20fd09][game-8d20fd09] <!-- test abilities::magic_bounce::reflected_move_costs_one_pp --> <!-- observed 0, expected 2 --> |
+| Attack change for Eevee | −1 stage | 0 stages | [8d20fd09][game-8d20fd09] <!-- test abilities::magic_bounce::reflects_growl --> <!-- observed 0, expected -1 --> |
+| Message `Foe Eevee used Splash!` | 0 occurrences | 3 occurrences | [8d20fd09][game-8d20fd09] <!-- test abilities::magic_bounce::reflection_does_not_announce_the_targets_move_for_the_foe --> <!-- observed unexpected text "Foe Eevee used Splash!" in [ --> |
 
 | Control that passed | Expected and actual result |
 | --- | --- |
@@ -71,8 +76,8 @@ In the [tests](../tests/battles/abilities/weak_armor.rs), Tackle removes HP from
 
 | Failed check | Expected | Actual | Game commit |
 | --- | --- | --- | --- |
-| Defense change after Tackle | −1 stage | 0 stages | [8d20fd09][game-8d20fd09] <!-- test abilities::weak_armor::physical_damage_lowers_defense --> |
-| Speed change after Tackle | +2 stages | 0 stages | [8d20fd09][game-8d20fd09] <!-- test abilities::weak_armor::physical_damage_raises_speed_by_two --> |
+| Defense change after Tackle | −1 stage | 0 stages | [8d20fd09][game-8d20fd09] <!-- test abilities::weak_armor::physical_damage_lowers_defense --> <!-- observed 0, expected -1 --> |
+| Speed change after Tackle | +2 stages | 0 stages | [8d20fd09][game-8d20fd09] <!-- test abilities::weak_armor::physical_damage_raises_speed_by_two --> <!-- observed 0, expected 2 --> |
 
 | Control that passed | Expected and actual result |
 | --- | --- |
@@ -90,8 +95,8 @@ In the [tests](../tests/battles/abilities/cud_chew.rs), Dragon Rage causes the f
 
 | Failed check | Expected | Actual | Game commit |
 | --- | --- | --- | --- |
-| Second Oran Berry at 80 HP | Gain 10 HP. End with 90 HP. | Gain 80 HP. End with 160 HP. | [8d20fd09][game-8d20fd09] <!-- test abilities::cud_chew::restores_ten_more_hp_on_the_next_turn --> |
-| Second Oran Berry at 50 HP | Gain 10 HP. End with 60 HP. | Gain 50 HP. End with 100 HP. | [8d20fd09][game-8d20fd09] <!-- test abilities::cud_chew::the_second_oran_heal_is_independent_of_hp --> |
+| Second Oran Berry at 80 HP | Gain 10 HP. End with 90 HP. | Gain 80 HP. End with 160 HP. | [8d20fd09][game-8d20fd09] <!-- test abilities::cud_chew::restores_ten_more_hp_on_the_next_turn --> <!-- observed 160, expected 90 --> |
+| Second Oran Berry at 50 HP | Gain 10 HP. End with 60 HP. | Gain 50 HP. End with 100 HP. | [8d20fd09][game-8d20fd09] <!-- test abilities::cud_chew::the_second_oran_heal_is_independent_of_hp --> <!-- observed 100, expected 60 --> |
 
 | Control that passed | Expected and actual result |
 | --- | --- |
@@ -108,9 +113,9 @@ Each pair of values gives the player HP first and the opponent HP second.
 
 | Failed check | Expected | Actual | Game commit |
 | --- | --- | --- | --- |
-| Squirtle uses Protect against Gastly. | 40 HP and 100 HP | 70 HP and 70 HP | [8d20fd09][game-8d20fd09] <!-- test moves::pain_split::protect_prevents_the_hp_transfer --> |
-| Gastly uses Pain Split against the player with Protect. | 100 HP and 40 HP | 70 HP and 70 HP | [8d20fd09][game-8d20fd09] <!-- test moves::pain_split::protect_prevents_the_transfer_to_the_opponent --> |
-| Squirtle has a substitute before Pain Split. | 40 HP and 90 HP | 65 HP and 65 HP | [8d20fd09][game-8d20fd09] <!-- test moves::pain_split::a_substitute_prevents_the_hp_transfer --> |
+| Squirtle uses Protect against Gastly. | 40 HP and 100 HP | 70 HP and 70 HP | [8d20fd09][game-8d20fd09] <!-- test moves::pain_split::protect_prevents_the_hp_transfer --> <!-- observed (70, 70), expected (40, 100) --> |
+| Gastly uses Pain Split against the player with Protect. | 100 HP and 40 HP | 70 HP and 70 HP | [8d20fd09][game-8d20fd09] <!-- test moves::pain_split::protect_prevents_the_transfer_to_the_opponent --> <!-- observed (70, 70), expected (100, 40) --> |
+| Squirtle has a substitute before Pain Split. | 40 HP and 90 HP | 65 HP and 65 HP | [8d20fd09][game-8d20fd09] <!-- test moves::pain_split::a_substitute_prevents_the_hp_transfer --> <!-- observed (65, 65), expected (40, 90) --> |
 
 | Control that passed | Expected and actual result |
 | --- | --- |
@@ -131,7 +136,7 @@ They do not specify the amount for Brave Bird.
 
 | Failed check | Expected under the standard rule | Actual | Game commit |
 | --- | --- | --- | --- |
-| [Brave Bird](../tests/battles/moves/brave_bird.rs) removes 118 HP from Snorlax. | Aerodactyl loses 39 HP. | Aerodactyl loses 29 HP. | [8d20fd09][game-8d20fd09] <!-- test moves::brave_bird::recoil_costs_one_third_of_damage --> |
+| [Brave Bird](../tests/battles/moves/brave_bird.rs) removes 118 HP from Snorlax. | Aerodactyl loses 39 HP. | Aerodactyl loses 29 HP. | [8d20fd09][game-8d20fd09] <!-- test moves::brave_bird::recoil_costs_one_third_of_damage --> <!-- observed 29, expected 39 --> |
 
 | Control that passed | Expected and actual result |
 | --- | --- |
@@ -145,8 +150,8 @@ In the [tests](../tests/battles/moves/skill_swap.rs), Eevee has Run Away and Kof
 
 | Failed check | Expected | Actual | Game commit |
 | --- | --- | --- | --- |
-| Ability of Eevee after Koffing uses Protect | Run Away | Levitate | [8d20fd09][game-8d20fd09] <!-- test moves::skill_swap::protect_keeps_the_users_original_ability --> |
-| Ability of Koffing after it uses Protect | Levitate | Run Away | [8d20fd09][game-8d20fd09] <!-- test moves::skill_swap::protect_keeps_the_opponents_original_ability --> |
+| Ability of Eevee after Koffing uses Protect | Run Away | Levitate | [8d20fd09][game-8d20fd09] <!-- test moves::skill_swap::protect_keeps_the_users_original_ability --> <!-- observed LEVITATE, expected RUN_AWAY --> |
+| Ability of Koffing after it uses Protect | Levitate | Run Away | [8d20fd09][game-8d20fd09] <!-- test moves::skill_swap::protect_keeps_the_opponents_original_ability --> <!-- observed RUN_AWAY, expected LEVITATE --> |
 
 | Control that passed | Expected and actual result |
 | --- | --- |
@@ -163,8 +168,8 @@ The user is asleep.
 
 | Failed check | Expected | Actual | Game commit |
 | --- | --- | --- | --- |
-| Two moves | Swords Dance. Attack +2. | Empty slot 4. Attack 0. | [8d20fd09][game-8d20fd09] <!-- test moves::sleep_talk::uses_the_other_move_during_sleep --> |
-| Three moves, with Dig in slot 3 | Swords Dance. Attack +2. | Dig. Attack 0. | [8d20fd09][game-8d20fd09] <!-- test moves::sleep_talk::uses_the_only_eligible_move_in_three_slots --> |
+| Two moves | Swords Dance. Attack +2. | Empty slot 4. Attack 0. | [8d20fd09][game-8d20fd09] <!-- test moves::sleep_talk::uses_the_other_move_during_sleep --> <!-- observed 0, expected 2 --> |
+| Three moves, with Dig in slot 3 | Swords Dance. Attack +2. | Dig. Attack 0. | [8d20fd09][game-8d20fd09] <!-- test moves::sleep_talk::uses_the_only_eligible_move_in_three_slots --> <!-- observed 0, expected 2 --> |
 
 | Control that passed | Expected and actual result |
 | --- | --- |
@@ -184,7 +189,7 @@ The intended minimum for Polished Crystal needs confirmation.
 
 | Failed check | Expected | Actual | Game commit |
 | --- | --- | --- | --- |
-| Zero friendship | 3 or 4 HP of damage for power 1. | 1 HP of damage. | [8d20fd09][game-8d20fd09] <!-- test moves::r#return::minimum_power_at_zero_friendship --> |
+| Zero friendship | 3 or 4 HP of damage for power 1. | 1 HP of damage. | [8d20fd09][game-8d20fd09] <!-- test moves::r#return::minimum_power_at_zero_friendship --> <!-- observed expected 3 or 4 HP for power 1, got 1 --> |
 
 | Control that passed | Expected and actual result |
 | --- | --- |
@@ -202,20 +207,20 @@ The [tests](../tests/battles/support/items.rs) check the effective Speed and the
 
 | Failed check | Expected | Actual | Game commit |
 | --- | --- | --- | --- |
-| [Macho Brace](../tests/battles/items/macho_brace.rs) speed | 60 | 120 | [8d20fd09][game-8d20fd09] <!-- test items::macho_brace::halves_the_holders_speed --> |
-| [Macho Brace](../tests/battles/items/macho_brace.rs) action order | Eevee acts first. | Mew acts first. | [8d20fd09][game-8d20fd09] <!-- test items::macho_brace::the_holder_moves_after_eevee --> |
-| [Power Weight](../tests/battles/items/power_weight.rs) speed | 60 | 120 | [8d20fd09][game-8d20fd09] <!-- test items::power_weight::halves_the_holders_speed --> |
-| [Power Weight](../tests/battles/items/power_weight.rs) action order | Eevee acts first. | Mew acts first. | [8d20fd09][game-8d20fd09] <!-- test items::power_weight::the_holder_moves_after_eevee --> |
-| [Power Bracer](../tests/battles/items/power_bracer.rs) speed | 60 | 120 | [8d20fd09][game-8d20fd09] <!-- test items::power_bracer::halves_the_holders_speed --> |
-| [Power Bracer](../tests/battles/items/power_bracer.rs) action order | Eevee acts first. | Mew acts first. | [8d20fd09][game-8d20fd09] <!-- test items::power_bracer::the_holder_moves_after_eevee --> |
-| [Power Belt](../tests/battles/items/power_belt.rs) speed | 60 | 120 | [8d20fd09][game-8d20fd09] <!-- test items::power_belt::halves_the_holders_speed --> |
-| [Power Belt](../tests/battles/items/power_belt.rs) action order | Eevee acts first. | Mew acts first. | [8d20fd09][game-8d20fd09] <!-- test items::power_belt::the_holder_moves_after_eevee --> |
-| [Power Lens](../tests/battles/items/power_lens.rs) speed | 60 | 120 | [8d20fd09][game-8d20fd09] <!-- test items::power_lens::halves_the_holders_speed --> |
-| [Power Lens](../tests/battles/items/power_lens.rs) action order | Eevee acts first. | Mew acts first. | [8d20fd09][game-8d20fd09] <!-- test items::power_lens::the_holder_moves_after_eevee --> |
-| [Power Band](../tests/battles/items/power_band.rs) speed | 60 | 120 | [8d20fd09][game-8d20fd09] <!-- test items::power_band::halves_the_holders_speed --> |
-| [Power Band](../tests/battles/items/power_band.rs) action order | Eevee acts first. | Mew acts first. | [8d20fd09][game-8d20fd09] <!-- test items::power_band::the_holder_moves_after_eevee --> |
-| [Power Anklet](../tests/battles/items/power_anklet.rs) speed | 60 | 120 | [8d20fd09][game-8d20fd09] <!-- test items::power_anklet::halves_the_holders_speed --> |
-| [Power Anklet](../tests/battles/items/power_anklet.rs) action order | Eevee acts first. | Mew acts first. | [8d20fd09][game-8d20fd09] <!-- test items::power_anklet::the_holder_moves_after_eevee --> |
+| [Macho Brace](../tests/battles/items/macho_brace.rs) speed | 60 | 120 | [8d20fd09][game-8d20fd09] <!-- test items::macho_brace::halves_the_holders_speed --> <!-- observed 120, expected 60 --> |
+| [Macho Brace](../tests/battles/items/macho_brace.rs) action order | Eevee acts first. | Mew acts first. | [8d20fd09][game-8d20fd09] <!-- test items::macho_brace::the_holder_moves_after_eevee --> <!-- observed Player, expected Opponent --> |
+| [Power Weight](../tests/battles/items/power_weight.rs) speed | 60 | 120 | [8d20fd09][game-8d20fd09] <!-- test items::power_weight::halves_the_holders_speed --> <!-- observed 120, expected 60 --> |
+| [Power Weight](../tests/battles/items/power_weight.rs) action order | Eevee acts first. | Mew acts first. | [8d20fd09][game-8d20fd09] <!-- test items::power_weight::the_holder_moves_after_eevee --> <!-- observed Player, expected Opponent --> |
+| [Power Bracer](../tests/battles/items/power_bracer.rs) speed | 60 | 120 | [8d20fd09][game-8d20fd09] <!-- test items::power_bracer::halves_the_holders_speed --> <!-- observed 120, expected 60 --> |
+| [Power Bracer](../tests/battles/items/power_bracer.rs) action order | Eevee acts first. | Mew acts first. | [8d20fd09][game-8d20fd09] <!-- test items::power_bracer::the_holder_moves_after_eevee --> <!-- observed Player, expected Opponent --> |
+| [Power Belt](../tests/battles/items/power_belt.rs) speed | 60 | 120 | [8d20fd09][game-8d20fd09] <!-- test items::power_belt::halves_the_holders_speed --> <!-- observed 120, expected 60 --> |
+| [Power Belt](../tests/battles/items/power_belt.rs) action order | Eevee acts first. | Mew acts first. | [8d20fd09][game-8d20fd09] <!-- test items::power_belt::the_holder_moves_after_eevee --> <!-- observed Player, expected Opponent --> |
+| [Power Lens](../tests/battles/items/power_lens.rs) speed | 60 | 120 | [8d20fd09][game-8d20fd09] <!-- test items::power_lens::halves_the_holders_speed --> <!-- observed 120, expected 60 --> |
+| [Power Lens](../tests/battles/items/power_lens.rs) action order | Eevee acts first. | Mew acts first. | [8d20fd09][game-8d20fd09] <!-- test items::power_lens::the_holder_moves_after_eevee --> <!-- observed Player, expected Opponent --> |
+| [Power Band](../tests/battles/items/power_band.rs) speed | 60 | 120 | [8d20fd09][game-8d20fd09] <!-- test items::power_band::halves_the_holders_speed --> <!-- observed 120, expected 60 --> |
+| [Power Band](../tests/battles/items/power_band.rs) action order | Eevee acts first. | Mew acts first. | [8d20fd09][game-8d20fd09] <!-- test items::power_band::the_holder_moves_after_eevee --> <!-- observed Player, expected Opponent --> |
+| [Power Anklet](../tests/battles/items/power_anklet.rs) speed | 60 | 120 | [8d20fd09][game-8d20fd09] <!-- test items::power_anklet::halves_the_holders_speed --> <!-- observed 120, expected 60 --> |
+| [Power Anklet](../tests/battles/items/power_anklet.rs) action order | Eevee acts first. | Mew acts first. | [8d20fd09][game-8d20fd09] <!-- test items::power_anklet::the_holder_moves_after_eevee --> <!-- observed Player, expected Opponent --> |
 
 | Control that passed | Expected and actual result |
 | --- | --- |
@@ -227,6 +232,125 @@ The [tests](../tests/battles/support/items.rs) check the effective Speed and the
 The [item checks in `GetSpeed`](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/core.asm#L386-L411) include Iron Ball, Quick Powder, and Choice Scarf.
 There is no check for the seven items in the failure table.
 
+## Dusk Ball
+
+The target is a healthy [Eevee](https://www.polisheddex.app/pokemon/eevee) at full HP.
+Its base catch rate is 45. The usual modified rate is 15.
+The [tests](../tests/battles/bag/dusk_ball.rs) read the modified rate before the first shake.
+[PolishedDex](https://www.polisheddex.app/items/duskball) specifies three times the usual rate in a cave, at night, or in the evening.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Outdoors at night | 45 | 15 | [8d20fd09][game-8d20fd09] <!-- test bag::dusk_ball::triples_the_rate_at_night --> <!-- observed Some(15), expected Some(45) --> |
+| Outdoors in the evening | 45 | 15 | [8d20fd09][game-8d20fd09] <!-- test bag::dusk_ball::triples_the_rate_in_the_evening --> <!-- observed Some(15), expected Some(45) --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| Outdoors in the morning or in daylight | 15 |
+| In a cave in daylight | 45 |
+
+The [clock routine](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/rtc/rtc.asm#L1-L10) stores the [time code](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/constants/ram_constants.asm#L186-L192).
+The trace gives 2 for night and 3 for the evening.
+The [ball routine](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/items/poke_balls.asm#L510-L524) compares these codes with 4 and 8.
+A local test build used 2 and 3. All five checks passed on that build.
+
+## Love Ball
+
+The [Love Ball rule](https://www.polisheddex.app/items/loveball) specifies an eightfold increase for the same species and opposite sexes.
+The [tests](../tests/battles/bag/love_ball.rs) use the usual modified rate of 15 at full HP.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Male Eevee against female Eevee | 120 | 15 | [8d20fd09][game-8d20fd09] <!-- test bag::love_ball::same_species_and_opposite_sexes_get_the_bonus --> <!-- observed Some(15), expected Some(120) --> |
+| Female Eevee against male Eevee | 120 | 15 | [8d20fd09][game-8d20fd09] <!-- test bag::love_ball::the_female_player_can_also_get_the_bonus --> <!-- observed Some(15), expected Some(120) --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| Two male Eevee | 15 |
+| Male Squirtle against female Eevee | 15 |
+| Two Mew with no gender | 15 |
+
+The [species check](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/items/poke_balls.asm#L355-L386) compares a species bit with the full form byte of the target.
+A local test build compared only the species bit on each side.
+All five checks passed on that build.
+
+## Level Ball
+
+The [tests](../tests/battles/bag/level_ball.rs) use a level 10 Eevee at full HP.
+The [standard Level Ball rule](https://bulbapedia.bulbagarden.net/wiki/Level_Ball#Effect) gives four times the usual rate at level 20.
+It gives eight times the usual rate at level 40.
+The [game description](https://www.polisheddex.app/items/levelball) does not give exact thresholds.
+The intended thresholds in Polished Crystal need confirmation.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Player at level 20 | 60 | 30 | [8d20fd09][game-8d20fd09] <!-- test bag::level_ball::exactly_twice_the_level_gives_four_times_the_rate --> <!-- observed Some(30), expected Some(60) --> |
+| Player at level 21 | 60 | 30 | [8d20fd09][game-8d20fd09] <!-- test bag::level_ball::one_above_double_gives_four_times_the_rate --> <!-- observed Some(30), expected Some(60) --> |
+| Player at level 40 | 120 | 60 | [8d20fd09][game-8d20fd09] <!-- test bag::level_ball::exactly_four_times_the_level_gives_eight_times_the_rate --> <!-- observed Some(60), expected Some(120) --> |
+| Player at level 41 | 120 | 60 | [8d20fd09][game-8d20fd09] <!-- test bag::level_ball::level_41_gives_eight_times_the_rate_against_level_10 --> <!-- observed Some(60), expected Some(120) --> |
+| Player at level 42 | 120 | 60 | [8d20fd09][game-8d20fd09] <!-- test bag::level_ball::level_42_gives_eight_times_the_rate_against_level_10 --> <!-- observed Some(60), expected Some(120) --> |
+| Player at level 43 | 120 | 60 | [8d20fd09][game-8d20fd09] <!-- test bag::level_ball::level_43_gives_eight_times_the_rate_against_level_10 --> <!-- observed Some(60), expected Some(120) --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| Player at level 10 | 15 |
+| Player at level 11 or 19 | 30 |
+| Player at level 22 or 39 | 60 |
+| Player at level 44 | 120 |
+
+The [game routine](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/items/poke_balls.asm#L405-L422) divides the player level by two after each increase.
+It stops at equal levels after each division.
+A local test build accepted equality after the first increase.
+All 12 checks passed on that build.
+
+## Timer Ball
+
+The [Timer Ball rule](https://www.polisheddex.app/items/timerball) gives a maximum multiplier of four after ten complete turns.
+The [game change log](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/CHANGELOG.md#L770) gives the increase for each turn.
+The [tests](../tests/battles/bag/timer_ball.rs) use a healthy Eevee at full HP.
+The test for a late turn sets the turn count on a copy of the emulator.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Turn 83, after 82 complete turns | 60 | 1 | [8d20fd09][game-8d20fd09] <!-- test bag::timer_ball::the_rate_stays_at_the_cap_after_82_turns --> <!-- observed 1, expected 60 --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| First turn | 15 |
+| Second turn | 19 |
+| After 10, 11, or 81 complete turns | 60 |
+
+A separate battle confirmed the result without a change to the turn count.
+Each member used Splash 40 times, Growl 40 times, and Swords Dance once.
+The player threw a Timer Ball on turns 82 and 83.
+Both first shakes failed. Eevee had 130 of 130 HP for both throws.
+The first rate was 60. The second rate was 1.
+
+The [routine](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/items/poke_balls.asm#L439-L454) adds 10 to three times the count of complete turns.
+At 82 turns, the result is 256. A byte holds 0 for this result.
+A local test build limited the count before the calculation.
+Both throws had a rate of 60 on that build.
+
+## Lure Ball
+
+The [tests](../tests/battles/bag/lure_ball.rs) use the [PolishedDex multiplier](https://www.polisheddex.app/items/lureball) of four.
+The target is an Eevee at full HP with a usual modified rate of 15.
+The encounter type is the only variable.
+The intended multiplier needs confirmation.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Rod encounter | 60 | 75 | [8d20fd09][game-8d20fd09] <!-- test bag::lure_ball::quadruples_the_rate_with_a_rod --> <!-- observed Some(75), expected Some(60) --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| On land | 15 |
+| With Surf | 15 |
+
+The [ball routine](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/items/poke_balls.asm#L296-L303) specifies a multiplier of five.
+[Sun and Moon](https://bulbapedia.bulbagarden.net/wiki/Lure_Ball#Effect) also use five. Sword and Shield use four.
+This difference can be a documentation error.
+
 ## Leech Seed
 
 **The rule for Polished Crystal needs confirmation.**
@@ -236,8 +360,8 @@ In both [tests](../tests/battles/moves/leech_seed.rs), Snorlax loses 29 HP.
 
 | Failed check | Expected under the standard rule | Actual | Game commit |
 | --- | --- | --- | --- |
-| Recovery for Venusaur at 30 HP | Gain 29 HP. End with 59 HP. | Gain 14 HP. End with 44 HP. | [8d20fd09][game-8d20fd09] <!-- test moves::leech_seed::seed_heals_by_the_amount_lost --> |
-| Recovery for Eevee at 20 HP after a switch | Gain 29 HP. End with 49 HP. | Gain 14 HP. End with 34 HP. | [8d20fd09][game-8d20fd09] <!-- test moves::leech_seed::seed_heals_the_replacement_by_the_full_amount --> |
+| Recovery for Venusaur at 30 HP | Gain 29 HP. End with 59 HP. | Gain 14 HP. End with 44 HP. | [8d20fd09][game-8d20fd09] <!-- test moves::leech_seed::seed_heals_by_the_amount_lost --> <!-- observed 14, expected 29 --> |
+| Recovery for Eevee at 20 HP after a switch | Gain 29 HP. End with 49 HP. | Gain 14 HP. End with 34 HP. | [8d20fd09][game-8d20fd09] <!-- test moves::leech_seed::seed_heals_the_replacement_by_the_full_amount --> <!-- observed 34, expected 49 --> |
 
 | Control that passed | Expected and actual result |
 | --- | --- |
@@ -261,14 +385,14 @@ The backup can restore the item after victory.
 
 | Failed check | Expected | Actual | Game commit |
 | --- | --- | --- | --- |
-| Kingdra, active record immediately after evolution during battle | No item | Dragon Scale | [8d20fd09][game-8d20fd09] <!-- test evolution::during_battle_consumes_the_dragon_scale --> |
-| Kingdra, party record after victory with evolution during battle | No item | Dragon Scale | [8d20fd09][game-8d20fd09] <!-- test evolution::during_battle_does_not_restore_the_dragon_scale_on_exit --> |
-| Steelix, active record immediately after evolution during battle | No item | Metal Coat | [8d20fd09][game-8d20fd09] <!-- test evolution::consumption::active_steelix_loses_the_metal_coat_during_battle --> |
-| Steelix, backup immediately after evolution during battle | No item (0) | Metal Coat (129) | [8d20fd09][game-8d20fd09] <!-- test evolution::consumption::evolution_clears_the_matching_item_backup --> |
-| Steelix, active record for evolution after battle | No item (0) | Metal Coat (129) | [8d20fd09][game-8d20fd09] <!-- test evolution::consumption::after_battle_clears_the_active_item_record --> |
-| Steelix, backup for evolution after battle | No item (0) | Metal Coat (129) | [8d20fd09][game-8d20fd09] <!-- test evolution::consumption::after_battle_clears_the_matching_item_backup --> |
-| Steelix, original party slot after evolution on the bench and victory | No item | Metal Coat | [8d20fd09][game-8d20fd09] <!-- test evolution::consumption::bench_evolution_consumes_only_the_item_in_the_original_slot --> |
-| Steelix, active record after Trick supplies the Metal Coat | No item | Metal Coat | [8d20fd09][game-8d20fd09] <!-- test evolution::consumption::evolution_consumes_the_active_item_from_trick --> |
+| Kingdra, active record immediately after evolution during battle | No item | Dragon Scale | [8d20fd09][game-8d20fd09] <!-- test evolution::during_battle_consumes_the_dragon_scale --> <!-- observed DRAGON_SCALE, expected NO_ITEM --> |
+| Kingdra, party record after victory with evolution during battle | No item | Dragon Scale | [8d20fd09][game-8d20fd09] <!-- test evolution::during_battle_does_not_restore_the_dragon_scale_on_exit --> <!-- observed DRAGON_SCALE, expected NO_ITEM --> |
+| Steelix, active record immediately after evolution during battle | No item | Metal Coat | [8d20fd09][game-8d20fd09] <!-- test evolution::consumption::active_steelix_loses_the_metal_coat_during_battle --> <!-- observed METAL_COAT, expected NO_ITEM --> |
+| Steelix, backup immediately after evolution during battle | No item (0) | Metal Coat (129) | [8d20fd09][game-8d20fd09] <!-- test evolution::consumption::evolution_clears_the_matching_item_backup --> <!-- observed 129, expected 0 --> |
+| Steelix, active record for evolution after battle | No item (0) | Metal Coat (129) | [8d20fd09][game-8d20fd09] <!-- test evolution::consumption::after_battle_clears_the_active_item_record --> <!-- observed 129, expected 0 --> |
+| Steelix, backup for evolution after battle | No item (0) | Metal Coat (129) | [8d20fd09][game-8d20fd09] <!-- test evolution::consumption::after_battle_clears_the_matching_item_backup --> <!-- observed 129, expected 0 --> |
+| Steelix, original party slot after evolution on the bench and victory | No item | Metal Coat | [8d20fd09][game-8d20fd09] <!-- test evolution::consumption::bench_evolution_consumes_only_the_item_in_the_original_slot --> <!-- observed METAL_COAT, expected NO_ITEM --> |
+| Steelix, active record after Trick supplies the Metal Coat | No item | Metal Coat | [8d20fd09][game-8d20fd09] <!-- test evolution::consumption::evolution_consumes_the_active_item_from_trick --> <!-- observed METAL_COAT, expected NO_ITEM --> |
 
 ### Sixteen failures in the party after victory
 
@@ -277,22 +401,22 @@ Each check reads the party slot after victory.
 
 | Failed check | Expected item after victory | Actual item after victory | Game commit |
 | --- | --- | --- | --- |
-| Poliwhirl to Politoed | No item | King's Rock | [8d20fd09][game-8d20fd09] <!-- test evolution::held::poliwhirl::item_stays_consumed_on_exit_after_mid_battle_evolution --> |
-| Slowpoke to Slowking | No item | King's Rock | [8d20fd09][game-8d20fd09] <!-- test evolution::held::slowpoke::item_stays_consumed_on_exit_after_mid_battle_evolution --> |
-| Galarian Slowpoke to Galarian Slowking | No item | King's Rock | [8d20fd09][game-8d20fd09] <!-- test evolution::held::galarian_slowpoke::item_stays_consumed_on_exit_after_mid_battle_evolution --> |
-| Onix to Steelix | No item | Metal Coat | [8d20fd09][game-8d20fd09] <!-- test evolution::held::onix::item_stays_consumed_on_exit_after_mid_battle_evolution --> |
-| Koffing to Galarian Weezing | No item | Charcoal | [8d20fd09][game-8d20fd09] <!-- test evolution::held::koffing::item_stays_consumed_on_exit_after_mid_battle_evolution --> |
-| Rhydon to Rhyperior | No item | Protector | [8d20fd09][game-8d20fd09] <!-- test evolution::held::rhydon::item_stays_consumed_on_exit_after_mid_battle_evolution --> |
-| Scyther to Scizor | No item | Metal Coat | [8d20fd09][game-8d20fd09] <!-- test evolution::held::scyther_metal_coat::item_stays_consumed_on_exit_after_mid_battle_evolution --> |
-| Scyther to Kleavor | No item | Hard Stone | [8d20fd09][game-8d20fd09] <!-- test evolution::held::scyther_hard_stone::item_stays_consumed_on_exit_after_mid_battle_evolution --> |
-| Electabuzz to Electivire | No item | Electirizer | [8d20fd09][game-8d20fd09] <!-- test evolution::held::electabuzz::item_stays_consumed_on_exit_after_mid_battle_evolution --> |
-| Magmar to Magmortar | No item | Magmarizer | [8d20fd09][game-8d20fd09] <!-- test evolution::held::magmar::item_stays_consumed_on_exit_after_mid_battle_evolution --> |
-| Porygon to Porygon2 | No item | Up-Grade | [8d20fd09][game-8d20fd09] <!-- test evolution::held::porygon::item_stays_consumed_on_exit_after_mid_battle_evolution --> |
-| Porygon2 to Porygon-Z | No item | Dubious Disc | [8d20fd09][game-8d20fd09] <!-- test evolution::held::porygon2::item_stays_consumed_on_exit_after_mid_battle_evolution --> |
-| Gligar to Gliscor | No item | Razor Fang | [8d20fd09][game-8d20fd09] <!-- test evolution::held::gligar::item_stays_consumed_on_exit_after_mid_battle_evolution --> |
-| Sneasel to Weavile | No item | Razor Claw | [8d20fd09][game-8d20fd09] <!-- test evolution::held::sneasel::item_stays_consumed_on_exit_after_mid_battle_evolution --> |
-| Hisuian Sneasel to Sneasler | No item | Razor Claw | [8d20fd09][game-8d20fd09] <!-- test evolution::held::hisuian_sneasel::item_stays_consumed_on_exit_after_mid_battle_evolution --> |
-| Happiny to Chansey | No item | Oval Stone | [8d20fd09][game-8d20fd09] <!-- test evolution::held::happiny::item_stays_consumed_on_exit_after_mid_battle_evolution --> |
+| Poliwhirl to Politoed | No item | King's Rock | [8d20fd09][game-8d20fd09] <!-- test evolution::held::poliwhirl::item_stays_consumed_on_exit_after_mid_battle_evolution --> <!-- observed KINGS_ROCK, expected NO_ITEM --> |
+| Slowpoke to Slowking | No item | King's Rock | [8d20fd09][game-8d20fd09] <!-- test evolution::held::slowpoke::item_stays_consumed_on_exit_after_mid_battle_evolution --> <!-- observed KINGS_ROCK, expected NO_ITEM --> |
+| Galarian Slowpoke to Galarian Slowking | No item | King's Rock | [8d20fd09][game-8d20fd09] <!-- test evolution::held::galarian_slowpoke::item_stays_consumed_on_exit_after_mid_battle_evolution --> <!-- observed KINGS_ROCK, expected NO_ITEM --> |
+| Onix to Steelix | No item | Metal Coat | [8d20fd09][game-8d20fd09] <!-- test evolution::held::onix::item_stays_consumed_on_exit_after_mid_battle_evolution --> <!-- observed METAL_COAT, expected NO_ITEM --> |
+| Koffing to Galarian Weezing | No item | Charcoal | [8d20fd09][game-8d20fd09] <!-- test evolution::held::koffing::item_stays_consumed_on_exit_after_mid_battle_evolution --> <!-- observed CHARCOAL, expected NO_ITEM --> |
+| Rhydon to Rhyperior | No item | Protector | [8d20fd09][game-8d20fd09] <!-- test evolution::held::rhydon::item_stays_consumed_on_exit_after_mid_battle_evolution --> <!-- observed PROTECTOR, expected NO_ITEM --> |
+| Scyther to Scizor | No item | Metal Coat | [8d20fd09][game-8d20fd09] <!-- test evolution::held::scyther_metal_coat::item_stays_consumed_on_exit_after_mid_battle_evolution --> <!-- observed METAL_COAT, expected NO_ITEM --> |
+| Scyther to Kleavor | No item | Hard Stone | [8d20fd09][game-8d20fd09] <!-- test evolution::held::scyther_hard_stone::item_stays_consumed_on_exit_after_mid_battle_evolution --> <!-- observed HARD_STONE, expected NO_ITEM --> |
+| Electabuzz to Electivire | No item | Electirizer | [8d20fd09][game-8d20fd09] <!-- test evolution::held::electabuzz::item_stays_consumed_on_exit_after_mid_battle_evolution --> <!-- observed ELECTIRIZER, expected NO_ITEM --> |
+| Magmar to Magmortar | No item | Magmarizer | [8d20fd09][game-8d20fd09] <!-- test evolution::held::magmar::item_stays_consumed_on_exit_after_mid_battle_evolution --> <!-- observed MAGMARIZER, expected NO_ITEM --> |
+| Porygon to Porygon2 | No item | Up-Grade | [8d20fd09][game-8d20fd09] <!-- test evolution::held::porygon::item_stays_consumed_on_exit_after_mid_battle_evolution --> <!-- observed UPGRADE, expected NO_ITEM --> |
+| Porygon2 to Porygon-Z | No item | Dubious Disc | [8d20fd09][game-8d20fd09] <!-- test evolution::held::porygon2::item_stays_consumed_on_exit_after_mid_battle_evolution --> <!-- observed DUBIOUS_DISC, expected NO_ITEM --> |
+| Gligar to Gliscor | No item | Razor Fang | [8d20fd09][game-8d20fd09] <!-- test evolution::held::gligar::item_stays_consumed_on_exit_after_mid_battle_evolution --> <!-- observed RAZOR_FANG, expected NO_ITEM --> |
+| Sneasel to Weavile | No item | Razor Claw | [8d20fd09][game-8d20fd09] <!-- test evolution::held::sneasel::item_stays_consumed_on_exit_after_mid_battle_evolution --> <!-- observed RAZOR_CLAW, expected NO_ITEM --> |
+| Hisuian Sneasel to Sneasler | No item | Razor Claw | [8d20fd09][game-8d20fd09] <!-- test evolution::held::hisuian_sneasel::item_stays_consumed_on_exit_after_mid_battle_evolution --> <!-- observed RAZOR_CLAW, expected NO_ITEM --> |
+| Happiny to Chansey | No item | Oval Stone | [8d20fd09][game-8d20fd09] <!-- test evolution::held::happiny::item_stays_consumed_on_exit_after_mid_battle_evolution --> <!-- observed OVAL_STONE, expected NO_ITEM --> |
 
 ### Controls that passed on the reference game
 
@@ -322,7 +446,9 @@ Refer to the [procedure for the PR build](mechanics.md#check-the-proposed-correc
 
 A failure gives `cargo regressions` a nonzero exit code.
 The [GitHub job](../.github/workflows/test.yml) reports these results in its summary.
-A difference in this group does not stop the job.
-A build error, an incomplete run, or a failure in the usual group stops the job.
+Each row contains the test name and the observed values in HTML comments.
+The job verifies the name and the result for every row.
+A new failure, a new pass, or a change in the failure message or values stops the job.
+A build error, an incomplete run, or a failure in the usual group also stops the job.
 
 [game-8d20fd09]: https://github.com/Rangi42/polishedcrystal/commit/8d20fd096ae09a194410e4d2201492b62acdd194

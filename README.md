@@ -98,6 +98,8 @@ For platform information, refer to the [game installation instructions](https://
 | `cargo battle moves::` | Select the tests in the move modules. |
 | `cargo battle items::leftovers::` | Select the Leftovers tests. |
 | `cargo battle wild::` | Check wild battles and escape. |
+| `cargo battle bag::potion::` | Check the use of a Potion. |
+| `cargo battle capture::` | Check ball throws and captures. |
 | `cargo battle growl` | Select tests with `growl` in the name. |
 | `cargo battle messages::` | Check the text in the battle and evolution messages. |
 | `cargo battle evolution::` | Check evolution during and after a battle. |
@@ -110,6 +112,7 @@ The tables give the test files and the number of tests in each group.
 - [160 abilities](docs/abilities.md)
 - [255 moves](docs/moves.md)
 - [137 held items](docs/items.md)
+- [85 items in the battle Bag](docs/bag.md)
 
 See [the evolution tests](docs/mechanics.md#evolution-items) for items that a member needs for evolution.
 

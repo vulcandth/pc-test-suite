@@ -22,11 +22,11 @@ For example, Koffing with Levitate takes no damage from Earthquake.
 Koffing with Stench takes damage from the same move.
 Refer to [Levitate](tests/battles/abilities/levitate.rs).
 
-Use one file for each ability, move, or held item.
-Add the module to [abilities.rs](tests/battles/abilities.rs), [moves.rs](tests/battles/moves.rs), or [items.rs](tests/battles/items.rs).
+Use one file for each ability, move, held item, or Bag item.
+Add the module to [abilities.rs](tests/battles/abilities.rs), [moves.rs](tests/battles/moves.rs), [items.rs](tests/battles/items.rs), or [bag.rs](tests/battles/bag.rs).
 Use the lower case letters of the constant name for the file name.
-Use `cargo coverage --write` to update the [ability](docs/abilities.md), [move](docs/moves.md), and [item](docs/items.md) indexes.
-Use `cargo coverage` to check the three tables.
+Use `cargo coverage --write` to update the [ability](docs/abilities.md), [move](docs/moves.md), [held item](docs/items.md), and [Bag](docs/bag.md) indexes.
+Use `cargo coverage` to check the four tables.
 The check counts test functions. Review the control for each result.
 
 Use a limit test for a number.
@@ -48,8 +48,10 @@ One value causes a hit. The other value causes a miss.
 11. Add one row for each failed check. Give the expected result and the actual result.
 12. Give the [game commit](scripts/game-revision.txt) in each row.
 13. Add `<!-- test module::test_name -->` after the commit link in the same cell.
-14. Put controls that pass in a separate table.
-15. Use `bash scripts/report-regressions.sh` to compare the results with the report.
+14. Add `<!-- observed 15, expected 45 -->` with the actual values from the assertion after the test name.
+15. For other failures, put the first error message after `observed`.
+16. Put controls that pass in a separate table.
+17. Use `bash scripts/report-regressions.sh` to compare the results with the report.
 
 A memory address or a flag can show what the game did.
 The expected result must come from a rule or from an independent control.
@@ -121,6 +123,7 @@ The game constants can also change between revisions.
 The generator reads the species, move, item, ability, nature, and type constants.
 It keeps the reserved slots.
 It reads the held effect column in `data/items/attributes.asm` to select the held items.
+The battle menu column gives the list of items for the Bag tests.
 The list also includes Exp. Share.
 The standard build uses `BRICK_BREAK` for slot 249.
 Rust also accepts `ROCK_SMASH` for this slot.

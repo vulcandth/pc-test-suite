@@ -1,3 +1,5 @@
+mod critical;
+
 use pc_test_suite::prelude::*;
 
 #[test]

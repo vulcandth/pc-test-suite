@@ -54,6 +54,7 @@ pub enum Outcome {
     Won,
     Lost,
     Escaped,
+    Caught,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

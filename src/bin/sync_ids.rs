@@ -49,8 +49,18 @@ fn main() -> Result<()> {
             writeln!(output, "\nimpl Item {{")?;
             writeln!(output, "    /// Items with a held effect and Exp. Share.")?;
             writeln!(output, "    pub const HELD_ITEMS: &'static [Self] = &[")?;
-            for held in held_items(&data, &ids)? {
+            let entries = item_lists(&data, &ids)?;
+            for held in entries.held {
                 writeln!(output, "        Self::{held},")?;
+            }
+            writeln!(output, "    ];")?;
+            writeln!(
+                output,
+                "    /// Items with a Use command in the battle Bag."
+            )?;
+            writeln!(output, "    pub const BAG_ITEMS: &'static [Self] = &[")?;
+            for item in entries.bag {
+                writeln!(output, "        Self::{item},")?;
             }
             writeln!(output, "    ];\n}}")?;
         }
@@ -68,15 +78,20 @@ fn main() -> Result<()> {
     Ok(())
 }
 
-// Exp. Share uses its item number directly. Other entries have a held effect.
-fn held_items<'a>(data: &str, ids: &[(u16, &'a str)]) -> Result<Vec<&'a str>> {
+#[derive(Default)]
+struct ItemLists<'a> {
+    held: Vec<&'a str>,
+    bag: Vec<&'a str>,
+}
+
+fn item_lists<'a>(data: &str, ids: &[(u16, &'a str)]) -> Result<ItemLists<'a>> {
     let (_, table) = data
         .split_once("ItemAttributes:")
         .context("missing item table")?;
     let (table, _) = table
         .split_once("assert_table_length NUM_ITEMS")
         .context("incomplete item table")?;
-    let mut names = Vec::new();
+    let mut names = ItemLists::default();
     let mut slot = 0;
     for line in table.lines() {
         let line = line.split(';').next().unwrap().trim();
@@ -98,8 +113,14 @@ fn held_items<'a>(data: &str, ids: &[(u16, &'a str)]) -> Result<Vec<&'a str>> {
             effect == "0" || effect.starts_with("HELD_"),
             "unknown held effect: {effect}"
         );
+        // The experience routine uses the item ID for Exp. Share.
         if effect != "0" || name == "EXP_SHARE" {
-            names.push(name);
+            names.held.push(name);
+        }
+        match fields[5] {
+            "ITEMMENU_PARTY" | "ITEMMENU_CLOSE" => names.bag.push(name),
+            "ITEMMENU_NOUSE" => (),
+            menu => anyhow::bail!("unknown battle menu: {menu}"),
         }
     }
     ensure!(slot + 1 == ids.len(), "item table and ID count differ");
@@ -107,13 +128,16 @@ fn held_items<'a>(data: &str, ids: &[(u16, &'a str)]) -> Result<Vec<&'a str>> {
 }
 
 #[test]
-fn held_items_use_the_effect_column_and_exp_share() {
-    let data = "ItemAttributes:\n table_width 7\n item_attribute 0, 0, 0, A, B, C\n item_attribute 2, HELD_TEST, 0, A, B, C ; item\n item_attribute 0, 0, 0, A, B, C\n assert_table_length NUM_ITEMS";
+fn held_effect_and_battle_menu_are_independent() {
+    let data = "ItemAttributes:\n table_width 7\n item_attribute 0, 0, 0, A, B, ITEMMENU_CLOSE\n item_attribute 2, HELD_TEST, 0, A, B, ITEMMENU_PARTY ; item\n item_attribute 0, 0, 0, A, B, ITEMMENU_NOUSE\n assert_table_length NUM_ITEMS";
     let ids = [(0, "NO_ITEM"), (1, "A"), (2, "B"), (3, "EXP_SHARE")];
-    assert_eq!(held_items(data, &ids).unwrap(), ["B", "EXP_SHARE"]);
-    assert!(held_items(data, &ids[..3]).is_err());
-    assert!(held_items(&data.replace("HELD_TEST", "UNKNOWN"), &ids).is_err());
-    assert!(held_items(&data.replace("item_attribute", "unexpected"), &ids).is_err());
+    let lists = item_lists(data, &ids).unwrap();
+    assert_eq!(lists.held, ["B", "EXP_SHARE"]);
+    assert_eq!(lists.bag, ["A", "B"]);
+    assert!(item_lists(data, &ids[..3]).is_err());
+    assert!(item_lists(&data.replace("HELD_TEST", "UNKNOWN"), &ids).is_err());
+    assert!(item_lists(&data.replace("ITEMMENU_PARTY", "UNKNOWN"), &ids).is_err());
+    assert!(item_lists(&data.replace("item_attribute", "unexpected"), &ids).is_err());
 }
 
 // The standard build can use a new move in a slot from the Faithful build.

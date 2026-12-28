@@ -13,6 +13,8 @@ pub enum Action {
     Move(Move),
     /// Change the active member. The first slot is 1.
     Switch(u8),
+    /// Use an item from the Bag.
+    Item(crate::ItemUse),
     /// Try to escape from a wild battle.
     Run,
     /// Let the game continue a move or complete a recharge.
@@ -33,6 +35,8 @@ pub fn switch(slot: u8) -> Action {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Turn {
     pub number: u32,
+    /// The game calculates this value before the capture checks. A value of 255 guarantees success.
+    pub catch_rate: Option<u8>,
     /// The game displays these messages in this turn.
     pub messages: crate::Messages,
     pub first: Side,
@@ -50,6 +54,8 @@ pub(crate) struct Choices {
     pub rolls: VecDeque<u8>,
     pub ranges: VecDeque<(u8, u8)>,
     pub menu_moves: VecDeque<Move>,
+    pub refusals: VecDeque<crate::ItemUse>,
+    pub shakes: VecDeque<u8>,
     pub replacements: [VecDeque<u8>; 2],
 }
 
@@ -88,6 +94,12 @@ impl Choices {
     }
 
     fn check_used(&self) -> Result<()> {
+        ensure!(self.refusals.is_empty(), "unused Bag refusal");
+        ensure!(
+            self.shakes.is_empty(),
+            "{} unused shake rolls",
+            self.shakes.len()
+        );
         ensure!(
             self.rolls.is_empty(),
             "{} unused BattleRandom overrides",
@@ -163,6 +175,11 @@ pub(crate) fn validate(
     }
     match action {
         Action::Continue => bail!("{side:?} is not locked into a move"),
+        Action::Item(selection) => {
+            ensure!(side == Side::Player, "only the player can use the Bag");
+            selection.validate(emu)?;
+            Ok(None)
+        }
         Action::Run => {
             ensure!(
                 side == Side::Player && emu.byte("wBattleMode")? == 1,
@@ -213,6 +230,15 @@ pub(crate) fn validate(
     }
 }
 
+const BAG_HOOKS: &[&str] = &[
+    "BattlePack",
+    "PartyMenuSelect",
+    "BattleMenu_SafariBall.UseItem",
+    "BattleMenu_SafariBall.run",
+    "GetPokeBallWobble.checkwobble",
+    "CheckCriticalCapture",
+];
+
 const HOOKS: &[&str] = &[
     "BattleTurn",
     "Crash",
@@ -255,8 +281,11 @@ pub(crate) fn execute(
     let enemy_move = validate(emu, &before, Side::Opponent, opponent)?;
     emu.set("hBattleTurn", previous)?;
     emu.jump("BattleTurn")?;
-    let mut points = HOOKS
-        .iter()
+    let item_turn = matches!(player, Action::Item(_)) || !choices.refusals.is_empty();
+    let menu_hooks = if item_turn { BAG_HOOKS } else { &[] };
+    let labels = HOOKS.iter().chain(menu_hooks).copied();
+    let mut points = labels
+        .clone()
         .map(|label| emu.breakpoint(label))
         .collect::<Result<Vec<_>>>()?;
     points.push(RETURN);
@@ -265,6 +294,9 @@ pub(crate) fn execute(
     let mut after_first = None;
     let mut before_residual = None;
     let mut player_chosen = false;
+    let mut bag = crate::bag::Menu::default();
+    let mut caught = false;
+    let mut catch_rate = None;
     let mut enemy_chosen = false;
     let mut range = None;
     let mut move_chosen = false;
@@ -273,7 +305,13 @@ pub(crate) fn execute(
     let outcome = loop {
         let hit = crate::messages::until(emu, &points, deadline, trace)
             .with_context(|| format!("after {last}"))?;
-        if hit == RETURN && player == Action::Run && emu.byte("wBattleResult")? & 3 == 2 {
+        if hit == RETURN && caught {
+            first.get_or_insert(Side::Player);
+            break Outcome::Caught;
+        }
+        let escape = player == Action::Run
+            || matches!(player, Action::Item(choice) if choice.item == crate::item::POKE_DOLL);
+        if hit == RETURN && escape && emu.byte("wBattleResult")? & 3 == 2 {
             first.get_or_insert(Side::Player);
             break Outcome::Escaped;
         }
@@ -282,7 +320,11 @@ pub(crate) fn execute(
             "DoBattle returned unexpectedly at {}",
             emu.location()
         );
-        let label = HOOKS[points.iter().position(|p| *p == hit).unwrap()];
+        let label = labels
+            .clone()
+            .zip(&points)
+            .find_map(|(label, &point)| (point == hit).then_some(label))
+            .context("unexpected turn breakpoint")?;
         last = label;
         match label {
             "BattleTurn" => break Outcome::InProgress,
@@ -302,17 +344,26 @@ pub(crate) fn execute(
                         emu.set("wCurEnemyMoveNum", enemy_move.unwrap_or(0xff))?;
                     }
                     Action::Switch(n) => emu.set("wEnemySwitchTarget", n)?,
-                    Action::Continue | Action::Run => unreachable!(),
+                    Action::Continue | Action::Run | Action::Item(_) => unreachable!(),
                 }
                 emu.ret(0, 0x80)?;
             }
             "AI_MaybeSwitch" | "AI_TryItem" => emu.ret(0, 0x80)?,
             "BattleMenu.loop" => {
+                bag.returned(emu, trace)?;
+                if let Some(choice) = choices.refusals.pop_front() {
+                    bag.open(emu, choice, true)?;
+                    continue;
+                }
                 ensure!(
                     !player_chosen && player != Action::Continue,
                     "unexpected player selection"
                 );
                 player_chosen = true;
+                if let Action::Item(choice) = player {
+                    bag.open(emu, choice, false)?;
+                    continue;
+                }
                 if player == Action::Run {
                     emu.jump("BattleMenu_Run")?;
                     continue;
@@ -323,15 +374,63 @@ pub(crate) fn execute(
                 }
                 emu.jump("BattleMenu_Fight")?;
             }
+            "CheckCriticalCapture" => {
+                let value = emu.byte("wFinalCatchRate")?;
+                trace.log.push_str(&format!(
+                    "Catch rate: {value}, base {}, time {}, environment {}, battle type {}, turn {}\n",
+                    emu.byte("wEnemyMonCatchRate")?, emu.byte("wTimeOfDay")?,
+                    emu.byte("wEnvironment")?, emu.byte("wBattleType")?, emu.byte("wTotalBattleTurns")?,
+                ));
+                catch_rate = Some(value);
+                emu.gb.step();
+            }
+            "GetPokeBallWobble.checkwobble" => {
+                if let Some(roll) = choices.shakes.pop_front() {
+                    let random = emu.breakpoint("Random")?;
+                    let crash = emu.breakpoint("Crash")?;
+                    ensure!(
+                        emu.until(&[random, crash], deadline)? == random,
+                        "game crash before a shake check"
+                    );
+                    trace.log.push_str(&format!(
+                        "Shake: {roll}, limit {}\n",
+                        emu.gb.inspect().cpu().b
+                    ));
+                    emu.ret(roll, 0)?;
+                } else {
+                    emu.gb.step();
+                }
+            }
+            "BattlePack" => bag.select_item(emu)?,
+            "PartyMenuSelect" => bag.open_party(emu)?,
+            "BattleMenu_SafariBall.UseItem" => {
+                bag.accepted()?;
+                emu.gb.step();
+            }
+            "BattleMenu_SafariBall.run" => {
+                caught = true;
+                emu.gb.step();
+            }
             "DoMenuJoypadLoop" => {
+                if bag.choose_target(emu)? {
+                    continue;
+                }
                 // Supply the cursor position and the A button to the move menu.
                 // The game checks the move and the Choice item.
-                let slot = if emu.byte("wMoveSelectionMenuType")? == 2 {
+                let menu = emu.byte("wMoveSelectionMenuType")?;
+                let slot = if matches!(menu, 1 | 2) {
                     let choice = choices
                         .menu_moves
                         .pop_front()
-                        .context("the move opened another menu. Use choose_move before the turn")?;
-                    emu.read::<4>("wListMoves_MoveIndicesBuffer")?
+                        .context("the game opened another menu. Use choose_move before the turn")?;
+                    let moves = if menu == 1 {
+                        party(emu, Side::Player, emu.byte("wCurPartyMon")? + 1)?
+                            .moves
+                            .map(Move::id)
+                    } else {
+                        emu.read::<4>("wListMoves_MoveIndicesBuffer")?
+                    };
+                    moves
                         .iter()
                         .position(|&m| choice != Move::NO_MOVE && m == choice.id())
                         .with_context(|| format!("{choice:?} is not in the move menu"))?
@@ -423,6 +522,7 @@ pub(crate) fn execute(
     );
     Ok(Turn {
         before,
+        catch_rate,
         messages: trace.messages.clone(),
         after_first: after_first.unwrap_or(after),
         before_residual: before_residual.unwrap_or(after),

@@ -1,7 +1,13 @@
 //! Verify the module list and the table of tests.
 use anyhow::{Context, Result, ensure};
 use pc_test_suite::{Ability, Item, Move};
-use std::{collections::BTreeSet, env, fmt::Write, fs, path::Path};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    env,
+    fmt::Write,
+    fs,
+    path::Path,
+};
 
 fn module_names(index: &str) -> BTreeSet<&str> {
     index
@@ -38,6 +44,8 @@ fn report(
     let modules = module_names(&index);
     let scope = if group == "items" {
         "The list includes items with a held effect and Exp. Share.\nSee [the item rules](mechanics.md#items-and-field-conditions) for the selection limits.\n\n"
+    } else if group == "bag" {
+        "The list includes items with a Use command in the battle Bag.\nSee [the Bag rules](mechanics.md#bag-items) for the selection limits.\n\n"
     } else {
         ""
     };
@@ -116,10 +124,12 @@ fn coverage(write: bool) -> Result<()> {
         "items",
         &report("items", "Held item", "leftovers", items)?,
         write,
-    )
+    )?;
+    let bag = Item::BAG_ITEMS.iter().map(|i| format!("{i:?}"));
+    verify("bag", &report("bag", "Bag item", "potion", bag)?, write)
 }
 
-fn regression_rows<'a>(report: &'a str, revision: &str) -> Result<BTreeSet<&'a str>> {
+fn regression_rows<'a>(report: &'a str, revision: &str) -> Result<BTreeMap<&'a str, &'a str>> {
     ensure!(
         revision.len() == 40 && revision.bytes().all(|c| c.is_ascii_hexdigit()),
         "invalid game commit"
@@ -131,7 +141,7 @@ fn regression_rows<'a>(report: &'a str, revision: &str) -> Result<BTreeSet<&'a s
         report.lines().any(|line| line == link),
         "add the full game commit to docs/regressions.md"
     );
-    let mut names = BTreeSet::new();
+    let mut names = BTreeMap::new();
     let mut failures = false;
     for row in report.lines() {
         if row.starts_with("| Failed check |") {
@@ -147,14 +157,22 @@ fn regression_rows<'a>(report: &'a str, revision: &str) -> Result<BTreeSet<&'a s
         let (data, test) = row
             .split_once("<!-- test ")
             .with_context(|| format!("missing test name in {row}"))?;
-        let name = test
+        let (name, observed) = test
             .strip_suffix(" --> |")
-            .context("invalid test name in the regression table")?;
+            .and_then(|s| s.split_once(" --> <!-- observed "))
+            .context("missing test name or observation in the regression table")?;
+        ensure!(
+            !name.is_empty() && !observed.is_empty(),
+            "empty regression record in {row}"
+        );
         ensure!(
             data.ends_with(&format!("| [{short}][game-{short}] ")),
             "recheck {name} on {revision} before you update its commit"
         );
-        ensure!(names.insert(name), "duplicate regression row for {name}");
+        ensure!(
+            names.insert(name, observed).is_none(),
+            "duplicate regression row for {name}"
+        );
     }
     ensure!(
         report.contains(&format!("**{} checks failed", names.len())),
@@ -163,11 +181,35 @@ fn regression_rows<'a>(report: &'a str, revision: &str) -> Result<BTreeSet<&'a s
     Ok(names)
 }
 
-fn check_regressions(log: &str) -> Result<()> {
-    let revision = include_str!("../../scripts/game-revision.txt").trim();
-    let report =
-        fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("docs/regressions.md"))?;
-    let mut remaining = regression_rows(&report, revision)?;
+// Cargo gives a status line and a separate output block for each failure.
+// Ignore file paths, line numbers, process IDs, and the order of the tests.
+fn observation(output: &str) -> Result<String> {
+    let mut lines = output.lines().map(str::trim);
+    if !lines.any(|s| s.starts_with("thread '") && s.contains("panicked at ")) {
+        let cause = output
+            .lines()
+            .map(str::trim)
+            .find(|s| s.starts_with("game crash, code "))
+            .context("no assertion or game crash in the failure output")?;
+        return Ok(cause.to_owned());
+    }
+    let message = lines.next().context("empty panic message")?;
+    if !message.starts_with("assertion `left == right` failed") {
+        return Ok(message.to_owned());
+    }
+    let actual = lines
+        .next()
+        .and_then(|line| line.strip_prefix("left: "))
+        .context("missing left value")?;
+    let expected = lines
+        .next()
+        .and_then(|line| line.strip_prefix("right: "))
+        .context("missing right value")?;
+    Ok(format!("{actual}, expected {expected}"))
+}
+
+fn compare_results(log: &str, mut records: BTreeMap<&str, &str>) -> Result<()> {
+    let mut names = records.keys().copied().collect::<BTreeSet<_>>();
     for line in log.lines() {
         let Some((name, result)) = line
             .strip_prefix("test ")
@@ -175,22 +217,45 @@ fn check_regressions(log: &str) -> Result<()> {
         else {
             continue;
         };
-        ensure!(
-            remaining.remove(name),
-            "add the regression {name} to docs/regressions.md"
-        );
+        ensure!(names.remove(name), "unexpected or duplicate test {name}");
         ensure!(
             result == "FAILED",
             "check {name} again and update its report. Result: {result}"
         );
     }
     ensure!(
-        remaining.is_empty(),
-        "the report has tests that did not run: {remaining:?}"
+        names.is_empty(),
+        "the report has tests that did not run: {names:?}"
+    );
+
+    for section in log.split("\n---- ").skip(1) {
+        let Some((name, output)) = section.split_once(" stdout ----") else {
+            continue;
+        };
+        let expected = records
+            .remove(name)
+            .with_context(|| format!("unexpected failure block for {name}"))?;
+        let observed =
+            observation(output).with_context(|| format!("check the output for {name}"))?;
+        ensure!(
+            observed == expected,
+            "{name} changed. Report: {expected}. Test: {observed}"
+        );
+    }
+    ensure!(
+        records.is_empty(),
+        "missing failure details for {:?}",
+        records.keys()
     );
     Ok(())
 }
 
+fn check_regressions(log: &str) -> Result<()> {
+    let revision = include_str!("../../scripts/game-revision.txt").trim();
+    let report =
+        fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("docs/regressions.md"))?;
+    compare_results(log, regression_rows(&report, revision)?)
+}
 fn main() -> Result<()> {
     let args = env::args().skip(1).collect::<Vec<_>>();
     match args.as_slice() {
@@ -213,23 +278,52 @@ mod tests {
     }
 
     #[test]
-    fn each_regression_has_a_commit_and_a_test() -> Result<()> {
+    fn each_regression_has_a_commit_and_an_observation() -> Result<()> {
         let revision = include_str!("../../scripts/game-revision.txt").trim();
         let report = include_str!("../../docs/regressions.md");
-        let names = regression_rows(report, revision)?;
-        let mut log = String::new();
-        for name in names {
-            writeln!(log, "test {name} ... FAILED")?;
-        }
-        check_regressions(&log)?;
-        assert!(check_regressions(&log.replacen("FAILED", "ok", 1)).is_err());
-        assert!(check_regressions("test undocumented ... FAILED").is_err());
-        assert!(check_regressions("").is_err());
+        let records = regression_rows(report, revision)?;
+        assert!(!records.is_empty());
         let stale = report.replace("][game-", "][old-");
         assert!(regression_rows(&stale, revision).is_err());
+        assert!(regression_rows(&report.replacen("<!-- observed ", "", 1), revision).is_err());
         Ok(())
     }
 
+    #[test]
+    fn a_known_name_does_not_hide_a_different_failure() -> Result<()> {
+        let records = BTreeMap::from([("bag::case", "Some(15), expected Some(45)")]);
+        let log = "test bag::case ... FAILED\n\n---- bag::case stdout ----\n\n\
+            thread 'bag::case' (42) panicked at tests/case.rs:1:1:\n\
+            assertion `left == right` failed: DUSK_BALL\n  left: Some(15)\n right: Some(45)\n";
+        compare_results(log, records.clone())?;
+        compare_results(&log.replace('\n', "\r\n"), records.clone())?;
+        for changed in [
+            log.replace("FAILED", "ok"),
+            log.replace("Some(15)", "Some(16)"),
+            log.replace("Some(45)", "Some(60)"),
+            log.replace("bag::case", "undocumented"),
+            "test bag::case ... FAILED\n".into(),
+            "test bag::case ... FAILED\n---- bag::case stdout ----\nError: invalid team\n".into(),
+            format!("{log}{log}"),
+            String::new(),
+        ] {
+            assert!(compare_results(&changed, records.clone()).is_err());
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn a_crash_or_a_text_failure_has_its_own_message() -> Result<()> {
+        assert_eq!(
+            observation("Error: turn 1\nCaused by:\n    game crash, code 1\n")?,
+            "game crash, code 1"
+        );
+        assert_eq!(
+            observation("thread 'test' panicked at x.rs:1:1:\nunexpected message\n")?,
+            "unexpected message"
+        );
+        Ok(())
+    }
     #[test]
     fn one_test_is_insufficient() {
         assert!(test_counts("#[test]\nfn example() {}\n").is_err());
