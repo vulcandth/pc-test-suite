@@ -10,9 +10,12 @@ fn damages_the_target_at_zero_pp() -> Result<()> {
 
 #[test]
 fn costs_a_quarter_of_max_hp() -> Result<()> {
-    let mut b = Battle::new(mon(EEVEE, [TACKLE]).pp(TACKLE, 0), mon(MAGIKARP, [SPLASH]))?;
+    // Use an exact quarter here. The separate recoil tests check fractional values.
+    let user = mon(EEVEE, [TACKLE]).evs([16, 0, 0, 0, 0, 0]).pp(TACKLE, 0);
+    let mut b = Battle::new(user, mon(MAGIKARP, [SPLASH]))?;
+    assert_eq!(b.player().max_hp, 132);
     b.turn(STRUGGLE, SPLASH)?;
-    assert_eq!(b.player().max_hp - b.player().hp, b.player().max_hp / 4);
+    assert_eq!(b.player().max_hp - b.player().hp, 33);
     Ok(())
 }
 

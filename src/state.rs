@@ -86,6 +86,7 @@ pub struct Member {
     pub status: Status,
     pub moves: [Move; 4],
     pub remaining_pp: [u8; 4],
+    pub pp_up_counts: [u8; 4],
 }
 
 impl Member {
@@ -96,6 +97,7 @@ impl Member {
         let species = u16::from(byte("Species")?) | (u16::from(form & 0x20) << 3);
         let item = byte("Item")?;
         let moves = emu.read::<4>(&format!("{prefix}Moves"))?;
+        let pp = emu.read::<4>(&format!("{prefix}PP"))?;
         Ok(Self {
             species: Species::from_id(species)
                 .with_context(|| format!("unknown species {species} in {prefix}"))?,
@@ -112,7 +114,8 @@ impl Member {
             sp_defense: word("SpDef")?,
             status: Status::decode(byte("Status")?)?,
             moves: moves.map(|id| Move::from_id(id).expect("all 256 move IDs are defined")),
-            remaining_pp: emu.read::<4>(&format!("{prefix}PP"))?.map(|pp| pp & 0x3f),
+            remaining_pp: pp.map(|byte| byte & 0x3f),
+            pp_up_counts: pp.map(|byte| byte >> 6),
         })
     }
 
@@ -126,12 +129,24 @@ impl Member {
     /// If the member does not have the move, this method causes a panic.
     #[track_caller]
     pub fn pp(&self, movement: Move) -> u8 {
-        let index = self
-            .moves
+        self.remaining_pp[self.move_index(movement)]
+    }
+
+    /// Get the number of PP Ups for a move.
+    ///
+    /// # Panics
+    /// If the member does not have the move, this method causes a panic.
+    #[track_caller]
+    pub fn pp_ups(&self, movement: Move) -> u8 {
+        self.pp_up_counts[self.move_index(movement)]
+    }
+
+    #[track_caller]
+    fn move_index(&self, movement: Move) -> usize {
+        self.moves
             .iter()
             .position(|&m| m == movement)
-            .unwrap_or_else(|| panic!("{movement:?} is absent from {:?}", self.moves));
-        self.remaining_pp[index]
+            .unwrap_or_else(|| panic!("{movement:?} is absent from {:?}", self.moves))
     }
 }
 
@@ -163,7 +178,10 @@ pub struct Active {
     pub toxic_count: u8,
     pub confusion_turns: u8,
     pub encore_turns: u8,
+    pub encored_move: Option<Move>,
     pub disable_turns: u8,
+    pub disabled_move: Option<Move>,
+    repeat_count: u8,
     /// Consecutive uses of Protect or Endure. The game stores a maximum of six.
     pub protection_count: u8,
     pub perish_count: u8,
@@ -200,6 +218,38 @@ impl Active {
     pub fn recharging(&self) -> bool {
         self.substatus[2] & 8 != 0
     }
+    /// True during a sequence of Thrash, Outrage, or Petal Dance.
+    pub fn rampaging(&self) -> bool {
+        self.substatus[2] & 2 != 0
+    }
+    /// Number of forced attacks that remain in a rampage.
+    pub fn rampage_turns(&self) -> u8 {
+        if self.rampaging() {
+            self.repeat_count
+        } else {
+            0
+        }
+    }
+    pub fn rolling_out(&self) -> bool {
+        self.substatus[2] & 1 != 0
+    }
+    /// Number of hits in an active Rollout sequence. A completed sequence gives 0.
+    pub fn rollout_hits(&self) -> u8 {
+        if self.rolling_out() {
+            self.repeat_count
+        } else {
+            0
+        }
+    }
+    pub fn curled(&self) -> bool {
+        self.substatus[3] & 1 != 0
+    }
+    pub fn raging(&self) -> bool {
+        self.substatus[3] & 0x40 != 0
+    }
+    pub fn flinched(&self) -> bool {
+        self.substatus[3] & 0x20 != 0
+    }
     pub fn seeded(&self) -> bool {
         self.substatus[3] & 0x80 != 0
     }
@@ -232,13 +282,28 @@ impl Active {
         let hazards = byte("Hazards")?;
         let screens = byte("Screens")?;
         let guards = byte("Guards")?;
+        let member = Member::read(emu, mon)?;
+        let encore = byte("EncoreCount")?;
+        let disable = byte("DisableCount")?;
+        // Choice items also use the high bits of EncoreCount.
+        let affected = |counter: u8| {
+            if counter & 15 == 0 {
+                return None;
+            }
+            let index = (counter >> 4).checked_sub(1)?;
+            member
+                .moves
+                .get(usize::from(index))
+                .copied()
+                .filter(|&m| m != Move::NO_MOVE)
+        };
         let stages = emu.read::<7>(&format!("{prefix}StatLevels"))?;
         ensure!(
             stages.iter().all(|v| (1..=13).contains(v)),
             "invalid {side:?} stages {stages:?}"
         );
         Ok(Self {
-            member: Member::read(emu, mon)?,
+            member,
             slot: side.slot(emu)?,
             ability: Ability::from_id(ability)
                 .with_context(|| format!("unknown {side:?} ability {ability}"))?,
@@ -255,8 +320,11 @@ impl Active {
             substitute_hp: substitute_hp(emu, prefix)?,
             toxic_count: byte("ToxicCount")?,
             confusion_turns: byte("ConfuseCount")?,
-            encore_turns: byte("EncoreCount")? & 15,
-            disable_turns: byte("DisableCount")? & 15,
+            encore_turns: encore & 15,
+            encored_move: affected(encore),
+            disable_turns: disable & 15,
+            disabled_move: affected(disable),
+            repeat_count: byte("RolloutCount")?,
             protection_count: byte("ProtectCount")?,
             perish_count: byte("PerishCount")?,
             // Bit 3 gives the status of Binding Band when the move hit.

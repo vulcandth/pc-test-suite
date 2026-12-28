@@ -1,6 +1,6 @@
 # Separate regression tests
 
-**166 checks failed on [reference game 8d20fd09](https://github.com/Rangi42/polishedcrystal/commit/8d20fd096ae09a194410e4d2201492b62acdd194).**
+**207 checks failed on [reference game 8d20fd09](https://github.com/Rangi42/polishedcrystal/commit/8d20fd096ae09a194410e4d2201492b62acdd194).**
 Each row in a failure table shows one failed check.
 The **Expected** column gives the rule that the test checks.
 The **Actual** column gives the result from the reference game.
@@ -47,6 +47,11 @@ Results from other builds have a separate label.
 | [Parental Bond and an intact substitute](#parental-bond-and-an-intact-substitute) | 3 | The first strike leaves HP in the substitute. The game omits the second strike. |
 | [Berserk after the last hit](#berserk-after-the-last-hit) | 3 | Berserk activates after a Berry restores HP above half on the last hit. |
 | [Effects after substitute damage](#effects-after-substitute-damage) | 7 | Six effects activate when a substitute breaks. An intact substitute protects an Air Balloon. |
+| [Pressure and the entire field](#pressure-and-the-entire-field) | 7 | Seven moves that affect the entire field cost 1 PP each against Pressure. |
+| [Choice lock before the first move](#choice-lock-before-the-first-move) | 16 | An interrupted first selection locks the user to Tackle. The timing needs confirmation. |
+| [Struggle recoil](#struggle-recoil) | 4 | Struggle removes 1 HP too few at two fractional values. |
+| [Choice items from Trick](#choice-items-from-trick) | 12 | A new Choice item locks the holder to a move from before the exchange. |
+| [Rage before the next action](#rage-before-the-next-action) | 2 | Rage ends before a faster hit on the next turn. |
 | [Leech Seed](#leech-seed) | 2 | The recipient gets less HP than the target loses. The game rule needs confirmation. |
 | [Held items after evolution](#held-items-after-evolution) | 24 | The active record or the backup keeps the item. Some items return after victory. |
 
@@ -949,6 +954,159 @@ An [Air Balloon](https://bulbapedia.bulbagarden.net/wiki/Air_Balloon) must pop e
 [The game](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L3256-L3293) checks for a substitute after damage.
 In a separate build, the game used the target of each hit and kept the Air Balloon check.
 All 56 tests in the two files passed in that build.
+
+## Pressure and the entire field
+
+[Pressure](https://bulbapedia.bulbagarden.net/wiki/Pressure_(Ability)#Effect) increases the cost of a move that targets the entire field.
+The [tests](../tests/battles/locks/pressure.rs) use Eevee against Mewtwo.
+Each move has two PP Ups.
+The table gives the PP after one use.
+The [game description](https://www.polisheddex.app/abilities/pressure) does not specify an exception for these moves.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Rain Dance from 7 PP | 5 PP | 6 PP | [8d20fd09][game-8d20fd09] <!-- test locks::pressure::rain_dance_costs_two_pp_against_pressure --> <!-- observed 6, expected 5 --> |
+| Sunny Day from 7 PP | 5 PP | 6 PP | [8d20fd09][game-8d20fd09] <!-- test locks::pressure::sunny_day_costs_two_pp_against_pressure --> <!-- observed 6, expected 5 --> |
+| Hail from 14 PP | 12 PP | 13 PP | [8d20fd09][game-8d20fd09] <!-- test locks::pressure::hail_costs_two_pp_against_pressure --> <!-- observed 13, expected 12 --> |
+| Sandstorm from 14 PP | 12 PP | 13 PP | [8d20fd09][game-8d20fd09] <!-- test locks::pressure::sandstorm_costs_two_pp_against_pressure --> <!-- observed 13, expected 12 --> |
+| Trick Room from 7 PP | 5 PP | 6 PP | [8d20fd09][game-8d20fd09] <!-- test locks::pressure::trick_room_costs_two_pp_against_pressure --> <!-- observed 6, expected 5 --> |
+| Haze from 42 PP | 40 PP | 41 PP | [8d20fd09][game-8d20fd09] <!-- test locks::pressure::haze_costs_two_pp_against_pressure --> <!-- observed 41, expected 40 --> |
+| Perish Song from 7 PP | 5 PP | 6 PP | [8d20fd09][game-8d20fd09] <!-- test locks::pressure::perish_song_costs_two_pp_against_pressure --> <!-- observed 6, expected 5 --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| The same seven moves against Insomnia | Each costs 1 PP. |
+| Spikes, Toxic Spikes, and Growl against Pressure | Each costs 2 PP. |
+| Aqua Tail misses or hits Protect against Pressure. | Aqua Tail costs 2 PP. |
+| Swords Dance, Reflect, and Recover against Pressure | Each costs 1 PP. |
+| Tackle starts with 1 PP against Pressure. | Tackle hits. The PP count stops at 0. |
+
+The scripts for [Haze and Trick Room](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/data/moves/effects.asm#L1060-L1086) omit the `hastarget` command.
+The same omission occurs in [three field moves](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/data/moves/effects.asm#L1602-L1621) and [two weather moves](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/data/moves/effects.asm#L1892-L1905).
+This command [checks Pressure](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L1113-L1152).
+All 58 tests in this group passed when a separate build included the command for those moves.
+
+## Choice lock before the first move
+
+**Rule to confirm.** The [item text](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/data/items/descriptions.asm#L1178-L1191) and [ability text](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/data/abilities/descriptions.asm#L895-L897) do not specify when the lock starts.
+These [tests](../tests/battles/locks/choice.rs) use the order in Pokémon Showdown.
+Its [action routine](https://github.com/smogon/pokemon-showdown/blob/master/sim/battle-actions.ts#L295-L329) checks interruptions before the [move event](https://github.com/smogon/pokemon-showdown/blob/master/sim/battle-actions.ts#L476).
+The [Choice items](https://github.com/smogon/pokemon-showdown/blob/master/data/items.ts#L969-L1031) and [Gorilla Tactics](https://github.com/smogon/pokemon-showdown/blob/master/data/abilities.ts#L1644-L1662) use that event for the lock.
+
+Primeape selects Tackle for the first time.
+The interruption prevents the attack.
+Primeape keeps all PP for both moves.
+The table gives the available moves on the next turn.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Choice Band, player, sleep | Water Gun or Tackle | Tackle only | [8d20fd09][game-8d20fd09] <!-- test locks::choice::player_band_permits_another_move_after_sleep_stops_the_first --> <!-- observed 1, expected 2 --> |
+| Choice Band, opponent, sleep | Water Gun or Tackle | Tackle only | [8d20fd09][game-8d20fd09] <!-- test locks::choice::opponent_band_permits_another_move_after_sleep_stops_the_first --> <!-- observed 1, expected 2 --> |
+| Choice Band, player, full paralysis | Water Gun or Tackle | Tackle only | [8d20fd09][game-8d20fd09] <!-- test locks::choice::band_permits_another_move_after_full_paralysis --> <!-- observed 1, expected 2 --> |
+| Choice Band, opponent, freeze | Water Gun or Tackle | Tackle only | [8d20fd09][game-8d20fd09] <!-- test locks::choice::band_permits_another_move_after_freeze_stops_the_first --> <!-- observed 1, expected 2 --> |
+| Choice Band, player, flinch | Water Gun or Tackle | Tackle only | [8d20fd09][game-8d20fd09] <!-- test locks::choice::player_band_permits_another_move_after_a_flinch --> <!-- observed 1, expected 2 --> |
+| Choice Band, opponent, flinch | Water Gun or Tackle | Tackle only | [8d20fd09][game-8d20fd09] <!-- test locks::choice::opponent_band_permits_another_move_after_a_flinch --> <!-- observed 1, expected 2 --> |
+| Choice Specs, player, sleep | Water Gun or Tackle | Tackle only | [8d20fd09][game-8d20fd09] <!-- test locks::choice::player_specs_permits_another_move_after_sleep_stops_the_first --> <!-- observed 1, expected 2 --> |
+| Choice Specs, opponent, sleep | Water Gun or Tackle | Tackle only | [8d20fd09][game-8d20fd09] <!-- test locks::choice::opponent_specs_permits_another_move_after_sleep_stops_the_first --> <!-- observed 1, expected 2 --> |
+| Choice Scarf, player, sleep | Water Gun or Tackle | Tackle only | [8d20fd09][game-8d20fd09] <!-- test locks::choice::player_scarf_permits_another_move_after_sleep_stops_the_first --> <!-- observed 1, expected 2 --> |
+| Choice Scarf, opponent, sleep | Water Gun or Tackle | Tackle only | [8d20fd09][game-8d20fd09] <!-- test locks::choice::opponent_scarf_permits_another_move_after_sleep_stops_the_first --> <!-- observed 1, expected 2 --> |
+| Gorilla Tactics, player, sleep | Water Gun or Tackle | Tackle only | [8d20fd09][game-8d20fd09] <!-- test locks::choice::player_gorilla_tactics_permits_another_move_after_sleep_stops_the_first --> <!-- observed 1, expected 2 --> |
+| Gorilla Tactics, opponent, sleep | Water Gun or Tackle | Tackle only | [8d20fd09][game-8d20fd09] <!-- test locks::choice::opponent_gorilla_tactics_permits_another_move_after_sleep_stops_the_first --> <!-- observed 1, expected 2 --> |
+| Gorilla Tactics, player, full paralysis | Water Gun or Tackle | Tackle only | [8d20fd09][game-8d20fd09] <!-- test locks::choice::gorilla_tactics_permits_another_move_after_full_paralysis --> <!-- observed 1, expected 2 --> |
+| Gorilla Tactics, opponent, freeze | Water Gun or Tackle | Tackle only | [8d20fd09][game-8d20fd09] <!-- test locks::choice::gorilla_tactics_permits_another_move_after_freeze_stops_the_first --> <!-- observed 1, expected 2 --> |
+| Gorilla Tactics, player, flinch | Water Gun or Tackle | Tackle only | [8d20fd09][game-8d20fd09] <!-- test locks::choice::player_gorilla_tactics_permits_another_move_after_a_flinch --> <!-- observed 1, expected 2 --> |
+| Gorilla Tactics, opponent, flinch | Water Gun or Tackle | Tackle only | [8d20fd09][game-8d20fd09] <!-- test locks::choice::opponent_gorilla_tactics_permits_another_move_after_a_flinch --> <!-- observed 1, expected 2 --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| Primeape wakes up or thaws before the attack. | Tackle uses 1 PP. Only Tackle is available. |
+| The paralysis or flinch check permits the attack. | Only Tackle is available. |
+| Aqua Tail hits, misses, or hits Protect. | Only Aqua Tail is available. |
+
+The game records the [player selection](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/core.asm#L5186-L5198) and [opponent selection](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/core.asm#L5860-L5871) before the attack.
+A separate build set the lock after PP use.
+All 102 tests for Choice, Encore, Disable, and the interaction of restrictions passed in that build.
+
+## Struggle recoil
+
+[The tests](../tests/battles/locks/struggle.rs) set all PP to zero.
+The [reference calculation](https://github.com/smogon/pokemon-showdown/blob/master/sim/battle-actions.ts#L1369-L1379) rounds one quarter of maximum HP to the nearest integer.
+It rounds a half point up.
+The [game calculation](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/home/battle.asm#L175-L190) discards the fraction.
+Confirm the intended rule for the [Struggle routine](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/effect_commands.asm#L5957-L5959).
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Player with 130 maximum HP | Lose 33 HP. | Lose 32 HP. | [8d20fd09][game-8d20fd09] <!-- test locks::struggle::player_recoil_rounds_up_at_half_hp --> <!-- observed 32, expected 33 --> |
+| Player with 131 maximum HP | Lose 33 HP. | Lose 32 HP. | [8d20fd09][game-8d20fd09] <!-- test locks::struggle::player_recoil_rounds_up_at_three_quarters --> <!-- observed 32, expected 33 --> |
+| Opponent with 130 maximum HP | Lose 33 HP. | Lose 32 HP. | [8d20fd09][game-8d20fd09] <!-- test locks::struggle::opponent_recoil_rounds_up_at_half_hp --> <!-- observed 32, expected 33 --> |
+| Opponent with 131 maximum HP | Lose 33 HP. | Lose 32 HP. | [8d20fd09][game-8d20fd09] <!-- test locks::struggle::opponent_recoil_rounds_up_at_three_quarters --> <!-- observed 32, expected 33 --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| 132 or 133 maximum HP on either side | Struggle removes 33 HP. |
+| Rock Head or Magic Guard | The ability prevents Double-Edge recoil. It permits Struggle recoil. |
+| The target uses Protect. | Struggle causes no damage or recoil. |
+
+A separate build changed the calculation only for Struggle.
+All 34 tests in this group passed on that build.
+
+## Choice items from Trick
+
+**Rule to confirm.** In the [reference for Trick](https://github.com/smogon/pokemon-showdown/blob/master/data/moves.ts#L19851-L19878), each member receives its new item during the move.
+The [Choice items](https://github.com/smogon/pokemon-showdown/blob/master/data/items.ts#L969-L1031) start a lock when the holder uses a move with the item.
+The [tests](../tests/battles/locks/exchange.rs) check that each member has the correct item.
+The table gives the moves available on the next turn.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Player receives Choice Band after Tackle. | Tackle or Water Gun | Tackle only | [8d20fd09][game-8d20fd09] <!-- test locks::exchange::player_band_received_after_tackle_allows_water_gun --> <!-- observed 1, expected 2 --> |
+| Player uses Trick to get Choice Band. | Trick or Water Gun | Trick only | [8d20fd09][game-8d20fd09] <!-- test locks::exchange::player_trick_does_not_lock_itself_when_it_takes_the_band --> <!-- observed 1, expected 2 --> |
+| Player receives Choice Scarf after Tackle. | Tackle or Water Gun | Tackle only | [8d20fd09][game-8d20fd09] <!-- test locks::exchange::player_scarf_received_after_tackle_allows_water_gun --> <!-- observed 1, expected 2 --> |
+| Player uses Trick to get Choice Scarf. | Trick or Water Gun | Trick only | [8d20fd09][game-8d20fd09] <!-- test locks::exchange::player_trick_does_not_lock_itself_when_it_takes_the_scarf --> <!-- observed 1, expected 2 --> |
+| Player receives Choice Specs after Tackle. | Tackle or Water Gun | Tackle only | [8d20fd09][game-8d20fd09] <!-- test locks::exchange::player_specs_received_after_tackle_allows_water_gun --> <!-- observed 1, expected 2 --> |
+| Player uses Trick to get Choice Specs. | Trick or Water Gun | Trick only | [8d20fd09][game-8d20fd09] <!-- test locks::exchange::player_trick_does_not_lock_itself_when_it_takes_the_specs --> <!-- observed 1, expected 2 --> |
+| Opponent receives Choice Band after Tackle. | Tackle or Water Gun | Tackle only | [8d20fd09][game-8d20fd09] <!-- test locks::exchange::opponent_band_received_after_tackle_allows_water_gun --> <!-- observed 1, expected 2 --> |
+| Opponent uses Trick to get Choice Band. | Trick or Water Gun | Trick only | [8d20fd09][game-8d20fd09] <!-- test locks::exchange::opponent_trick_does_not_lock_itself_when_it_takes_the_band --> <!-- observed 1, expected 2 --> |
+| Opponent receives Choice Scarf after Tackle. | Tackle or Water Gun | Tackle only | [8d20fd09][game-8d20fd09] <!-- test locks::exchange::opponent_scarf_received_after_tackle_allows_water_gun --> <!-- observed 1, expected 2 --> |
+| Opponent uses Trick to get Choice Scarf. | Trick or Water Gun | Trick only | [8d20fd09][game-8d20fd09] <!-- test locks::exchange::opponent_trick_does_not_lock_itself_when_it_takes_the_scarf --> <!-- observed 1, expected 2 --> |
+| Opponent receives Choice Specs after Tackle. | Tackle or Water Gun | Tackle only | [8d20fd09][game-8d20fd09] <!-- test locks::exchange::opponent_specs_received_after_tackle_allows_water_gun --> <!-- observed 1, expected 2 --> |
+| Opponent uses Trick to get Choice Specs. | Trick or Water Gun | Trick only | [8d20fd09][game-8d20fd09] <!-- test locks::exchange::opponent_trick_does_not_lock_itself_when_it_takes_the_specs --> <!-- observed 1, expected 2 --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| Mew gives the item to Eevee before Tackle. | Eevee can use only Tackle. |
+| Trick gives Leftovers to the user. | Trick and Water Gun are available. |
+| Knock Off or Trick removes the Choice Band. | The former holder can select a different move. |
+
+The [item exchange](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/move_effects/trick.asm#L28-L59) keeps the move selection from before the exchange.
+A separate build checked the held item when the move used PP.
+All 26 exchange tests passed in that build.
+
+## Rage before the next action
+
+The [tests](../tests/battles/locks/rage.rs) use Rage on the first turn.
+Mew selects Splash on the next turn.
+Quick Attack hits Mew before Splash.
+The [later rule](https://github.com/smogon/pokemon-showdown/blob/master/data/moves.ts#L14538-L14554) keeps Rage active until Mew uses a different move.
+The [earlier rule](https://pokemondb.net/move/rage) uses the selection instead.
+Confirm the intended rule for this game.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| Player selects Splash after Rage. | Attack increases by one stage. | Attack stays at 0 stages. | [8d20fd09][game-8d20fd09] <!-- test locks::rage::player_quick_attack_reaches_rage_before_splash --> <!-- observed 0, expected 1 --> |
+| Opponent selects Splash after Rage. | Attack increases by one stage. | Attack stays at 0 stages. | [8d20fd09][game-8d20fd09] <!-- test locks::rage::opponent_quick_attack_reaches_rage_before_splash --> <!-- observed 0, expected 1 --> |
+
+| Control that passed | Expected and actual result |
+| --- | --- |
+| Quick Attack hits before the first use of Rage. | Attack stays at 0 stages. |
+| Quick Attack hits before the second use of Rage. | Attack increases by one stage. |
+| Tackle hits after Splash. | Attack stays at 0 stages. |
+| Double Kick hits twice after Rage. | Attack increases by two stages. The game shows two messages. |
+
+The game clears Rage during [player selection](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/core.asm#L528-L534) and [opponent selection](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/core.asm#L5880-L5887).
+A separate build cleared Rage at the start of the next move.
+All 22 Rage tests in this group passed in that build.
 
 ## Leech Seed
 

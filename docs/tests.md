@@ -22,7 +22,8 @@ For example, `item::LEFTOVERS` specifies the held item Leftovers.
 | --- | --- | --- |
 | Level | 50 | `.level(37)` |
 | Hit points (HP) | Maximum HP | `.hp(20)` |
-| Power points (PP) | Base PP for the move | `.pp(GROWL, 2)` |
+| Power points (PP) | Maximum PP for the move | `.pp(GROWL, 2)` |
+| PP Ups | 0 | `.pp_ups(GROWL, 2)` |
 | Experience points (XP) | Minimum XP for the level | `.xp_to_next(1)` |
 | Status | Healthy | `.status(Status::Burn)` |
 | Held item | No item | `.item(item::LEFTOVERS)` |
@@ -537,13 +538,88 @@ The game calculates the speed, priority, damage, PP, and effects at the end of t
 | Use Struggle when all moves are unavailable. | `b.turn(STRUGGLE, SPLASH)?;` |
 | Select the replacement for a fainted member. | `b.send_in(Player, 3).turn(SPLASH, QUICK_ATTACK)?;` |
 
-Use `b.check_action(Player, switch(2))?` to check a selection without a new turn.
-For a prohibited move, use `b.check_action(Player, TACKLE).unwrap_err()`.
-Check the cause in the error text.
-
 For a replacement, the default is the first available member on the bench.
 For a forced random switch, the game selects the member.
 If the game does not use a replacement selection, the turn fails.
+
+### Fight menu
+
+Use `b.fight_menu(Player)?` or `b.fight_menu(Opponent)?` before a turn.
+The test software calls the game routines on a copy of the emulator.
+The live battle and the next random values stay the same.
+
+```rust
+let mut b = Battle::new(
+    mon(EEVEE, [GROWL, TACKLE]).item(item::ASSAULT_VEST).pp(TACKLE, 1),
+    mon(SNORLAX, [SPLASH]),
+)?;
+let menu = b.fight_menu(Player)?;
+assert_eq!(menu.actions, [Action::Move(TACKLE)]);
+assert_eq!(menu.blocked, [(GROWL, MoveRestriction::AssaultVest)]);
+b.turn(TACKLE, SPLASH)?;
+assert_eq!(b.fight_menu(Player)?.actions, [Action::Move(STRUGGLE)]);
+```
+
+`actions` gives the available moves in slot order.
+`blocked` gives each unavailable move and the first cause from the game.
+The causes are `NoPp`, `Disabled`, `ChoiceItem`, `AssaultVest`, `Encore`, and `GorillaTactics`.
+If the game skips move selection, the list of causes is empty.
+The required action can be `Continue` or `Fight`.
+
+Use `b.check_action(Player, switch(2))?` to check a switch without a new turn.
+For a prohibited move, use `b.check_action(Player, TACKLE).unwrap_err()`.
+Check the cause in the error text.
+
+### PP and move restrictions
+
+Use `.pp_ups(move_name, count)` to set zero to three PP Ups.
+Use `.pp(move_name, amount)` to set the available PP.
+The order of these two calls has no effect.
+Without `.pp`, each move starts with its maximum PP.
+
+```rust
+let mut b = Battle::new(
+    mon(MEW, [TACKLE, SPLASH]).pp_ups(SPLASH, 3).pp(SPLASH, 2),
+    mon(SNORLAX, [ENCORE, SPLASH]),
+)?;
+b.turn(SPLASH, ENCORE)?;
+assert_eq!(b.player().encored_move, Some(SPLASH));
+assert_eq!(b.player().encore_turns, 3);
+b.turn(SPLASH, SPLASH)?;
+assert_eq!(b.player().pp(SPLASH), 0);
+assert_eq!(b.party(Player, 1)?.pp_ups(SPLASH), 3);
+assert_eq!(b.player().encored_move, None);
+b.check_action(Player, TACKLE)?;
+```
+
+Use `disabled_move` and `disable_turns` for Disable.
+A Choice item alone gives `None` for `encored_move`.
+Use `b.fight_menu(Player)?.blocked` to check for a Choice item restriction.
+
+### Actions on later turns
+
+Use `Continue` for a forced move or a recharge.
+Repeat the move name for Encore or a Choice item.
+
+| Method of `Active` | Information |
+| --- | --- |
+| `charging()`, `airborne()`, `underground()` | The first part of a two-turn move. |
+| `recharging()` | The user must wait for one turn. |
+| `rampaging()`, `rampage_turns()` | The state and number of forced attacks left for Thrash, Outrage, or Petal Dance. |
+| `rolling_out()`, `rollout_hits()` | The state and number of hits in the current Rollout sequence. |
+| `curled()` | Defense Curl can increase Rollout damage. |
+| `raging()` | Rage can increase Attack after a hit. |
+| `flinched()` | The flinch flag. Check it in `t.after_first`. |
+
+```rust
+let mut b = Battle::new(mon(EEVEE, [DIG, SPLASH]), mon(SNORLAX, [SPLASH]))?;
+b.turn(DIG, SPLASH)?;
+assert!(b.player().underground());
+assert_eq!(b.fight_menu(Player)?.actions, [Continue]);
+let t = b.turn(Continue, SPLASH)?;
+assert_eq!(t.hits[0].movement, DIG);
+assert!(!b.player().charging());
+```
 
 ## Snapshots
 

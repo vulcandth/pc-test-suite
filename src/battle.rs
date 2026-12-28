@@ -448,6 +448,16 @@ impl Battle {
         Ok(u16::from_be_bytes([cpu.b, cpu.c]))
     }
 
+    /// Get the Fight choices and the cause of each unavailable move.
+    /// The checks use a copy of the emulator.
+    pub fn fight_menu(&self, side: Side) -> Result<crate::FightMenu> {
+        ensure!(
+            !self.failed && self.state.outcome == crate::Outcome::InProgress,
+            "a Fight menu requires an active battle"
+        );
+        crate::FightMenu::read(&mut self.emu.fork()?, &self.state, side)
+    }
+
     /// Check a move or a switch without a turn. An invalid choice gives the cause.
     /// The check uses a copy of the emulator and does not use the next random values.
     pub fn check_action(&self, side: Side, action: impl Into<Action>) -> Result<()> {

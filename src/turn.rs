@@ -12,6 +12,8 @@ mod choices;
 mod exit;
 mod hits;
 pub use hits::{Hit, Survival};
+mod menu;
+pub use menu::{FightMenu, MoveRestriction};
 mod order;
 pub use order::MoveOrder;
 

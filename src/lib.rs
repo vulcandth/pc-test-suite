@@ -47,7 +47,10 @@ pub use rules::{BattleFormat, Effort, Experience, Forecast, Weekday};
 pub use setup::{WildKind, WildLocation};
 pub use state::{Active, Member, Outcome, Side, Stat, State, Weather};
 pub use team::{Mon, Status, Team, mon};
-pub use turn::{AccuracyCheck, Action, EscapeCheck, Hit, MoveOrder, Survival, Turn, switch};
+pub use turn::{
+    AccuracyCheck, Action, EscapeCheck, FightMenu, Hit, MoveOrder, MoveRestriction, Survival, Turn,
+    switch,
+};
 
 /// This module gives access to the test types, species names, and move names.
 pub mod prelude {
@@ -55,12 +58,13 @@ pub mod prelude {
         Ability, AccuracyCheck, Action,
         Action::{Auto, Continue, Fight, Forfeit, ParkBall, Run},
         Active, Battle, BattleFormat, BattleStyle, Capture, Effort, EscapeCheck, Evolution,
-        Experience, Forecast, Hit, Item, ItemUse, Map, Messages, Mon, Move, MoveOrder, Outcome,
-        Registration, Result, Roamer, SafariAction, SafariBattle, SafariState, SafariTurn, Side,
+        Experience, FightMenu, Forecast, Hit, Item, ItemUse, Map, Messages, Mon, Move, MoveOrder,
+        MoveRestriction, Outcome, Registration, Result, Roamer, SafariAction, SafariBattle,
+        SafariState, SafariTurn, Side,
         Side::{Opponent, Player},
         Species, Stat,
         Stat::*,
-        State, Status, Survival, TimeOfDay, Trainer, Turn, Weather, Weekday, WildKind,
+        State, Status, Survival, Team, TimeOfDay, Trainer, Turn, Weather, Weekday, WildKind,
         WildLocation, ability, form, item, map, mon,
         moves::*,
         nature,

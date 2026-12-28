@@ -62,7 +62,8 @@ pub struct Mon {
     pub(crate) dvs: [u8; 6],
     pub(crate) evs: [u8; 6],
     pub(crate) happiness: u8,
-    pub(crate) pp: Vec<(Move, u8)>,
+    pp: Vec<(Move, u8)>,
+    pp_ups: Vec<(Move, u8)>,
 }
 
 /// Make a member at level 50 with maximum HP and PP.
@@ -84,6 +85,7 @@ pub fn mon(species: Species, moves: impl Into<Vec<Move>>) -> Mon {
         evs: [0; 6],
         happiness: 70,
         pp: vec![],
+        pp_ups: vec![],
     }
 }
 
@@ -139,6 +141,31 @@ impl Mon {
         self
     }
 
+    /// Set the number of PP Ups for a move. Use a value from 0 to 3.
+    /// Without a PP override, the move starts at its new maximum.
+    pub fn pp_ups(mut self, movement: Move, count: u8) -> Self {
+        self.pp_ups.push((movement, count));
+        self
+    }
+
+    pub(crate) fn initial_pp(&self, movement: Move, base: u8) -> Result<u8> {
+        let value = |entries: &[(Move, u8)]| {
+            entries
+                .iter()
+                .find(|entry| entry.0 == movement)
+                .map(|entry| entry.1)
+        };
+        let ups = value(&self.pp_ups).unwrap_or(0);
+        // Two bits store the PP Up count. A move with 40 base PP can have 61 PP.
+        let maximum = base + (base / 5).min(7) * ups;
+        let amount = value(&self.pp).unwrap_or(maximum);
+        ensure!(
+            base > 0 && amount <= maximum && maximum <= 63,
+            "{movement:?} has {maximum} maximum PP, got {amount}"
+        );
+        Ok(amount | (ups << 6))
+    }
+
     fn validate(&self) -> Result<()> {
         ensure!(self.species != species::EGG, "an egg cannot battle");
         ensure!((1..=100).contains(&self.level), "level must be 1..=100");
@@ -175,14 +202,22 @@ impl Mon {
                 "duplicate move {movement:?}"
             );
         }
-        for (i, &(movement, _)) in self.pp.iter().enumerate() {
+        for (name, entries) in [("PP", &self.pp), ("PP Up", &self.pp_ups)] {
+            for (i, &(movement, _)) in entries.iter().enumerate() {
+                ensure!(
+                    self.moves.contains(&movement),
+                    "{name} override for absent move {movement:?}"
+                );
+                ensure!(
+                    !entries[..i].iter().any(|entry| entry.0 == movement),
+                    "duplicate {name} override for {movement:?}"
+                );
+            }
+        }
+        for &(movement, count) in &self.pp_ups {
             ensure!(
-                self.moves.contains(&movement),
-                "PP override for absent move {movement:?}"
-            );
-            ensure!(
-                !self.pp[..i].iter().any(|p| p.0 == movement),
-                "duplicate PP override for {movement:?}"
+                count <= 3,
+                "{movement:?} can have up to 3 PP Ups, got {count}"
             );
         }
         Ok(())
@@ -236,6 +271,46 @@ mod tests {
     use super::*;
     use moves::*;
     use species::*;
+
+    #[test]
+    fn three_pp_ups_allow_61_pp_for_splash() {
+        let user = mon(EEVEE, [SPLASH]).pp_ups(SPLASH, 3);
+        assert!(user.validate().is_ok());
+        assert_eq!(user.initial_pp(SPLASH, 40).unwrap(), 0xc0 | 61);
+    }
+
+    #[test]
+    fn four_pp_ups_are_invalid() {
+        assert!(mon(EEVEE, [TACKLE]).pp_ups(TACKLE, 4).validate().is_err());
+    }
+
+    #[test]
+    fn pp_ups_need_a_known_move() {
+        assert!(mon(EEVEE, [TACKLE]).pp_ups(SPLASH, 1).validate().is_err());
+    }
+
+    #[test]
+    fn duplicate_pp_up_counts_are_invalid() {
+        assert!(
+            mon(EEVEE, [TACKLE])
+                .pp_ups(TACKLE, 1)
+                .pp_ups(TACKLE, 2)
+                .validate()
+                .is_err()
+        );
+    }
+
+    #[test]
+    fn zero_pp_keeps_the_pp_up_count() {
+        let user = mon(EEVEE, [SPLASH]).pp(SPLASH, 0).pp_ups(SPLASH, 2);
+        assert_eq!(user.initial_pp(SPLASH, 40).unwrap(), 0x80);
+    }
+
+    #[test]
+    fn a_pp_override_cannot_exceed_the_increased_limit() {
+        let user = mon(EEVEE, [SPLASH]).pp_ups(SPLASH, 2).pp(SPLASH, 55);
+        assert!(user.initial_pp(SPLASH, 40).is_err());
+    }
 
     #[test]
     fn supports_six_party_members() {

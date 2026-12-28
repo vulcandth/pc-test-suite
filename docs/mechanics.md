@@ -114,6 +114,35 @@ The [standard formula](https://bulbapedia.bulbagarden.net/wiki/Return_(move)) us
 [Hidden Power](../tests/battles/moves/hidden_power.rs) has 70 power for both sets of DVs.
 The [game change log](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/CHANGELOG.md) also permits the Fairy type.
 
+### Move selection and PP
+
+The [Fight menu tests](../tests/battles/locks/menu.rs) check the available moves and the cause of each restriction.
+The game uses [a separate check for each slot](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/battle/core.asm#L5636-L5778).
+The tests also execute the selected move and compare the PP in battle with the PP in the party.
+
+| Test | Rule | Reference |
+| --- | --- | --- |
+| [PP Ups](../tests/battles/locks/points.rs) | Each use adds one fifth of the base PP, to a limit of 7 more PP per use. | [PP Up](https://bulbapedia.bulbagarden.net/wiki/PP_Up), [game limit](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/engine/items/item_effects.asm#L2874-L2920) |
+| [Pressure](../tests/battles/locks/pressure.rs) | An attack against the holder costs an extra PP. This rule also applies to misses. | [Pressure](https://bulbapedia.bulbagarden.net/wiki/Pressure_(Ability)) |
+| [Encore](../tests/battles/locks/encore.rs) | A faster Encore changes the move and the PP cost. The last PP ends the restriction. | [Encore](https://bulbapedia.bulbagarden.net/wiki/Encore_(move)), [game change log](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/CHANGELOG.md#L138) |
+| [Disable](../tests/battles/locks/disable.rs) | A faster Disable can stop the selected move. That move keeps its PP. | [Disable](https://bulbapedia.bulbagarden.net/wiki/Disable_(move)) |
+| [Two restrictions](../tests/battles/locks/conflict.rs) | If Disable blocks the only move that Encore permits, the user must use Struggle. | [Encore](https://bulbapedia.bulbagarden.net/wiki/Encore_(move)#Effect) |
+| [Struggle](../tests/battles/locks/struggle.rs) | Struggle can hit Ghost types. It causes recoil through Rock Head and Magic Guard. | [Move rules](https://github.com/smogon/pokemon-showdown/blob/master/data/moves.ts#L18185-L18205), [direct damage](https://github.com/smogon/pokemon-showdown/blob/master/sim/battle-actions.ts#L1369-L1384) |
+
+The [Choice tests](../tests/battles/locks/choice.rs) compare an interruption before the first move with a miss after PP use.
+The [Trick tests](../tests/battles/locks/exchange.rs) change the Speed of Mew to set the order of the exchange.
+See the results for [interruptions](regressions.md#choice-lock-before-the-first-move) and [item exchanges](regressions.md#choice-items-from-trick).
+
+### Moves that continue on the next turn
+
+| Test | Rule | Reference |
+| --- | --- | --- |
+| [Charge](../tests/battles/locks/charge.rs) | The first turn costs PP. A Power Herb can remove the delay before the hit. | [Power Herb](https://bulbapedia.bulbagarden.net/wiki/Power_Herb), [Dig](https://bulbapedia.bulbagarden.net/wiki/Dig_(move)) |
+| [Recharge](../tests/battles/locks/recharge.rs) | A hit requires a recharge if the battle continues. A miss permits a new selection. | [Hyper Beam](https://bulbapedia.bulbagarden.net/wiki/Hyper_Beam_(move)#Effect) |
+| [Rampage](../tests/battles/locks/rampage.rs) | Protect can stop a sequence early. On the last turn, the user can still become confused. | [Thrash](https://bulbapedia.bulbagarden.net/wiki/Thrash_(move)), [Petal Dance](https://bulbapedia.bulbagarden.net/wiki/Petal_Dance_(move)) |
+| [Rollout](../tests/battles/locks/rollout.rs) | The effect of Defense Curl applies once. Baton Pass transfers the Defense stage only. | [Defense Curl](https://bulbapedia.bulbagarden.net/wiki/Defense_Curl_(move)), [Rollout](https://pokemondb.net/move/rollout) |
+| [Rage](../tests/battles/locks/rage.rs) | Each direct hit can raise Attack by one stage. Each increase has a message. | [Rage](https://pokemondb.net/move/rage) |
+
 ### Protection and survival
 
 [Protect](https://bulbapedia.bulbagarden.net/wiki/Protect_(move)) stops most moves that target the user.

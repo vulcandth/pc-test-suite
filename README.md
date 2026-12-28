@@ -106,6 +106,7 @@ For platform information, refer to the [game installation instructions](https://
 | `cargo battle type_chart::` | Check standard and inverse type matchups. |
 | `cargo battle stages::` | Check all stat stages on both sides. |
 | `cargo battle stages::accuracy::` | Check the boundary between a hit and a miss. |
+| `cargo battle locks::` | Check PP, the Fight menu, and moves that take more than one turn. |
 | `cargo battle protection::` | Check Protect, Endure, and the order of survival effects. |
 | `cargo battle hits::` | Check each strike, the HP of substitutes, and effects between hits. |
 | `cargo battle damage::` | Check damage rolls, critical hits, and type bonuses. |

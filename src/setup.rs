@@ -318,18 +318,9 @@ fn populate(emu: &mut Emulator, slot: &str, mon: &Mon) -> Result<()> {
     let table = emu.rom.data("Moves", 255 * 8)?;
     for (i, &movement) in mon.moves.iter().enumerate() {
         let id = movement.id();
-        let max_pp = table[(usize::from(id) - 1) * 8 + 5];
-        let amount = mon
-            .pp
-            .iter()
-            .find(|p| p.0 == movement)
-            .map_or(max_pp, |p| p.1);
-        ensure!(
-            amount <= max_pp && max_pp > 0,
-            "{movement:?} has {max_pp} base PP, got {amount}"
-        );
+        let base = table[(usize::from(id) - 1) * 8 + 5];
         moves[i] = id;
-        pp[i] = amount;
+        pp[i] = mon.initial_pp(movement, base)?;
     }
     emu.write(&format!("{slot}Moves"), &moves)?;
     emu.write(&format!("{slot}PP"), &pp)?;

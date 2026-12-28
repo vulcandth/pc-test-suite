@@ -1,8 +1,7 @@
 //! Validate the selected action and supply the party menu choices.
-use super::Choices;
+use super::{Choices, menu};
 use crate::{Emulator, Move, Side, State, state::party};
 use anyhow::{Context, Result, bail, ensure};
-use vibe_emu_core::debug::Register;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Action {
@@ -69,7 +68,6 @@ pub(super) fn replace(emu: &mut Emulator, side: Side, choices: &mut Choices) -> 
 }
 
 // The validation routines are in the same bank as BattleTurn.
-// CheckUsableMove gets the slot index in register A. Its first slot is 0.
 pub(crate) fn validate(
     emu: &mut Emulator,
     state: &State,
@@ -85,7 +83,7 @@ pub(crate) fn validate(
         );
         return Ok(None);
     }
-    let ghost = side == Side::Player && emu.byte("wBattleType")? == crate::WildKind::Ghost as u8;
+    let ghost = menu::ghost(emu, side)?;
     ensure!(
         !ghost || !matches!(action, Action::Move(_)),
         "use Fight against an unidentified ghost"
@@ -152,19 +150,12 @@ pub(crate) fn validate(
                 .with_context(|| {
                     format!("{side:?} {:?} does not know {movement:?}", active.species)
                 })? as u8;
-            emu.register(Register::AF, u16::from(slot) << 8);
-            let reason = emu.call("CheckUsableMove")?.a;
-            if reason != 0 {
-                let description = match reason {
-                    1 => "no PP left",
-                    2 => "disabled",
-                    3 => "Choice item lock",
-                    4 => "Assault Vest",
-                    5 => "Encore",
-                    6 => "Gorilla Tactics",
-                    _ => "unknown restriction",
-                };
-                bail!("{side:?} cannot use {movement:?}: {description} ({reason})");
+            if let Some(reason) = menu::restriction(emu, slot)? {
+                bail!(
+                    "{side:?} cannot use {movement:?}: {} ({})",
+                    reason.description(),
+                    reason as u8
+                );
             }
             Ok(Some(slot))
         }
