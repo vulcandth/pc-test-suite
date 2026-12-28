@@ -4,14 +4,14 @@ use pc_test_suite::prelude::*;
 #[test]
 fn extends_wrap_to_seven_turns() -> Result<()> {
     let (b, _) = trap_item(item::GRIP_CLAW)?;
-    assert_eq!(b.opponent().wrap_turns, 6);
+    assert_eq!(b.opponent().wrap_turns, 7);
     Ok(())
 }
 
 #[test]
 fn four_or_five_turns_without_the_claw() -> Result<()> {
     let (b, _) = trap_item(item::NO_ITEM)?;
-    assert!((3..=4).contains(&b.opponent().wrap_turns));
+    assert!((4..=5).contains(&b.opponent().wrap_turns));
     Ok(())
 }
 

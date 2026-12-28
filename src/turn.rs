@@ -197,6 +197,7 @@ pub(crate) fn execute(
     points.push(RETURN);
     let deadline = emu.gb.elapsed_dots() + FRAME * u64::from(frame_budget);
     let mut order = None;
+    let mut tie_roll = None;
     let mut first = None;
     let mut after_first = None;
     let mut before_residual = None;
@@ -480,10 +481,13 @@ pub(crate) fn execute(
                 order = Some(MoveOrder::compare(emu, deadline, trace)?);
             }
             "CheckSpeed" => {
-                if first.is_none()
-                    && let Some(comparison) = &mut order
-                {
-                    comparison.speed(emu, choices, deadline, trace)?;
+                if first.is_none() {
+                    if let Some(roll) = MoveOrder::speed(emu, choices, deadline, trace)? {
+                        ensure!(
+                            tie_roll.replace(roll).is_none(),
+                            "a second move order tie occurred"
+                        );
+                    }
                 } else {
                     emu.gb.step();
                 }
@@ -528,7 +532,7 @@ pub(crate) fn execute(
                 emu.gb.step();
             }
             "UpdateSpeciesNameIfNotNicknamed" => {
-                trace.evolved();
+                trace.evolution_message("evolution.png");
                 emu.gb.step();
             }
             "BattleRandomRange" => {
@@ -558,6 +562,9 @@ pub(crate) fn execute(
         }
     };
     choices.check_used()?;
+    if let Some(comparison) = &mut order {
+        comparison.tie_roll = tie_roll;
+    }
     ensure!(
         forfeit_prompt.is_none(),
         "the game skipped the forfeit prompt"

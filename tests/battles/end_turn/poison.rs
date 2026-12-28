@@ -24,7 +24,6 @@ fn counter(user: Mon, turns: u8, expected: u8) -> Result<()> {
 }
 
 #[test]
-#[ignore = "Magic Guard stops the bad poison counter. See docs/regressions.md."]
 fn magic_guard_counts_bad_poison() -> Result<()> {
     counter(clefairy(Status::Toxic, ability::MAGIC_GUARD), 1, 1)
 }
@@ -77,7 +76,6 @@ fn swap(user: Mon, protected_turns: u8, factor: u16) -> Result<()> {
 }
 
 #[test]
-#[ignore = "Magic Guard stops the bad poison counter. See docs/regressions.md."]
 fn removal_of_magic_guard_on_turn_two_gives_double_damage() -> Result<()> {
     swap(clefairy(Status::Toxic, ability::MAGIC_GUARD), 1, 2)
 }
@@ -115,7 +113,6 @@ fn suppress(turns: u8, factor: u16) -> Result<()> {
 }
 
 #[test]
-#[ignore = "Magic Guard stops the bad poison counter. See docs/regressions.md."]
 fn gas_on_turn_three_reveals_three_turns_of_bad_poison() -> Result<()> {
     suppress(2, 3)
 }

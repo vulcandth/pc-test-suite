@@ -195,6 +195,7 @@ pub struct Active {
     /// Consecutive uses of Protect or Endure. The game stores a maximum of six.
     pub protection_count: u8,
     pub perish_count: u8,
+    /// End-of-turn checks until release. The last check deals no damage.
     pub wrap_turns: u8,
     pub turns_taken: u8,
     pub substatus: [u8; 4],
@@ -375,7 +376,7 @@ impl Active {
             protection_count: byte("ProtectCount")?,
             perish_count: byte("PerishCount")?,
             // Bit 3 gives the status of Binding Band when the move hit.
-            wrap_turns: byte("WrapCount")? & 7,
+            wrap_turns: wrap_count(byte("WrapCount")?),
             turns_taken: byte("TurnsTaken")?,
             substatus,
             stages: stages.map(|v| v as i8 - 7),
@@ -423,6 +424,11 @@ impl State {
     }
 }
 
+fn wrap_count(raw: u8) -> u8 {
+    // Grip Claw starts at 8. Binding Band sets bit 3 on a shorter count.
+    if raw == 8 { 8 } else { raw & 7 }
+}
+
 pub(crate) fn party(emu: &Emulator, side: Side, slot: u8) -> Result<Member> {
     let prefix = side.names().2;
     let count = emu.byte(&format!("{prefix}Count"))?;
@@ -431,4 +437,14 @@ pub(crate) fn party(emu: &Emulator, side: Side, slot: u8) -> Result<Member> {
         "{side:?} slot {slot} outside 1..={count}"
     );
     Member::read(emu, &format!("{prefix}Mon{slot}"))
+}
+
+#[test]
+fn the_binding_band_bit_is_separate_from_a_grip_claw_count_of_eight() {
+    assert_eq!(wrap_count(0), 0);
+    assert_eq!(wrap_count(8), 8);
+    for count in 1..=6 {
+        assert_eq!(wrap_count(count), count);
+        assert_eq!(wrap_count(count | 8), count);
+    }
 }

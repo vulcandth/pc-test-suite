@@ -110,7 +110,7 @@ pub(crate) fn finish(
                 checked = true;
                 trace.log.push_str("Post-battle evolution check\n");
             } else if hit == evolved {
-                trace.evolved();
+                trace.evolution_message("evolution.png");
             } else {
                 trace.log.push_str("Evolution after battle\n");
                 choices.evolution(emu, deadline, trace)?;

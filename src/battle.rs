@@ -716,7 +716,7 @@ impl<S> Battle<S> {
     }
 
     /// Set the random byte for the final Speed tie between two actions.
-    /// In a normal battle, an odd value selects the player. An even value selects the opponent.
+    /// With equal priority, an odd value selects the player. An even value selects the opponent.
     pub fn speed_tie_roll(&mut self, value: u8) -> &mut Self {
         self.choices.ties.push_back(value);
         self

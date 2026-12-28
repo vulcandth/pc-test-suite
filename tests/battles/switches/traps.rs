@@ -28,7 +28,7 @@ fn start(side: Side, movement: Move, target: Mon) -> Result<Battle> {
     if movement == MEAN_LOOK {
         assert!(t.after.active(side.other()).mean_look());
     } else {
-        assert_eq!(t.after.active(side).wrap_turns, 6);
+        assert_eq!(t.after.active(side).wrap_turns, 7);
     }
     Ok(b)
 }

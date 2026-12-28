@@ -59,11 +59,20 @@ fn trick_room_quick_attack_odd_roll_favors_player() -> Result<()> {
 }
 
 #[test]
-fn higher_priority_skips_the_final_speed_tie() -> Result<()> {
+fn player_priority_overrides_a_speed_tie_that_favors_the_opponent() -> Result<()> {
     let mut b = tied()?;
-    let t = b.turn(QUICK_ATTACK, SPLASH)?;
+    let t = b.speed_tie_roll(0).turn(QUICK_ATTACK, SPLASH)?;
+    assert_eq!(t.order.unwrap().tie_roll, Some(0));
     assert_eq!(t.first, Player);
-    assert_eq!(t.order.unwrap().tie_roll, None);
+    Ok(())
+}
+
+#[test]
+fn opponent_priority_overrides_a_speed_tie_that_favors_the_player() -> Result<()> {
+    let mut b = tied()?;
+    let t = b.speed_tie_roll(1).turn(SPLASH, QUICK_ATTACK)?;
+    assert_eq!(t.order.unwrap().tie_roll, Some(1));
+    assert_eq!(t.first, Opponent);
     Ok(())
 }
 

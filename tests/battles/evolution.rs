@@ -22,6 +22,7 @@ macro_rules! both_timings {
 mod cancellation;
 mod consumption;
 mod critical_hits;
+mod critical_trigger;
 mod everstone;
 mod friendship;
 mod held;
@@ -91,6 +92,10 @@ fn trainer(
 }
 
 fn knockout(b: &mut Battle) -> Result<()> {
+    // Hustle can cause a miss before the member earns any XP.
+    if b.player().ability == ability::HUSTLE {
+        b.accuracy_roll(Player, 0);
+    }
     b.turn(QUICK_ATTACK, SPLASH)?;
     Ok(())
 }

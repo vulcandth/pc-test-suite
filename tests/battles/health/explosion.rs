@@ -13,7 +13,10 @@ fn used(
     damage: bool,
 ) -> Result<()> {
     let mut b = battle(side, user, target)?;
-    b.optional_roll_in(24, 23).optional_rolls([0]);
+    b.optional_roll_in(24, 23);
+    if b.state().active(side).item == FOCUS_BAND {
+        b.accuracy_roll(side, 0).optional_roll_in(100, 0);
+    }
     let t = play(&mut b, side, EXPLOSION, reply)?;
     let after = t.after.active(side);
     let other = t.after.active(side.other());

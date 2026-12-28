@@ -30,6 +30,7 @@ fn roar_without_mold_breaker_keeps_levitate_active() -> Result<()> {
 }
 
 #[test]
+#[ignore = "The game reverses the type check for Toxic Spikes. See docs/regressions.md."]
 fn mold_breaker_roar_permits_absorption_despite_levitate() -> Result<()> {
     let b = force(ability::MOLD_BREAKER, koffing(), TOXIC_SPIKES)?;
     assert_eq!(b.opponent().toxic_spikes, 0);

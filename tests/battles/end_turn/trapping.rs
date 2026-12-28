@@ -13,13 +13,13 @@ fn trap(movement: Move, ability: Ability) -> Result<(Battle, pc_test_suite::Turn
     )?;
     let t = b.roll_in(100, 0).turn(movement, SPLASH)?;
     assert!(t.before_residual.opponent.hp < t.before.opponent.hp);
-    assert_eq!(t.before_residual.opponent.wrap_turns, 7);
+    assert_eq!(t.before_residual.opponent.wrap_turns, 8);
     Ok((b, t))
 }
 
 fn duration(movement: Move, ability: Ability) -> Result<()> {
     let (b, _) = trap(movement, ability)?;
-    assert_eq!(b.opponent().wrap_turns, 6);
+    assert_eq!(b.opponent().wrap_turns, 7);
     Ok(())
 }
 
@@ -38,7 +38,7 @@ fn residual(movement: Move, ability: Ability, damage: bool) -> Result<()> {
 }
 
 #[test]
-#[ignore = "Magic Guard stops the trap counter. See docs/regressions.md."]
+#[ignore = "The game stops during the first binding check. See docs/regressions.md."]
 fn wrap_counts_down_with_magic_guard() -> Result<()> {
     duration(WRAP, MAGIC_GUARD)
 }
@@ -49,6 +49,7 @@ fn wrap_counts_down_with_cute_charm() -> Result<()> {
 }
 
 #[test]
+#[ignore = "The game stops during the first binding check. See docs/regressions.md."]
 fn magic_guard_prevents_wrap_residual_damage() -> Result<()> {
     residual(WRAP, MAGIC_GUARD, false)
 }
@@ -59,7 +60,7 @@ fn cute_charm_permits_wrap_residual_damage() -> Result<()> {
 }
 
 #[test]
-#[ignore = "Magic Guard stops the trap counter. See docs/regressions.md."]
+#[ignore = "The game stops during the first binding check. See docs/regressions.md."]
 fn fire_spin_counts_down_with_magic_guard() -> Result<()> {
     duration(FIRE_SPIN, MAGIC_GUARD)
 }
@@ -70,6 +71,7 @@ fn fire_spin_counts_down_with_cute_charm() -> Result<()> {
 }
 
 #[test]
+#[ignore = "The game stops during the first binding check. See docs/regressions.md."]
 fn magic_guard_prevents_fire_spin_residual_damage() -> Result<()> {
     residual(FIRE_SPIN, MAGIC_GUARD, false)
 }
@@ -80,7 +82,7 @@ fn cute_charm_permits_fire_spin_residual_damage() -> Result<()> {
 }
 
 #[test]
-#[ignore = "Magic Guard stops the trap counter. See docs/regressions.md."]
+#[ignore = "The game stops during the first binding check. See docs/regressions.md."]
 fn whirlpool_counts_down_with_magic_guard() -> Result<()> {
     duration(WHIRLPOOL, MAGIC_GUARD)
 }
@@ -91,11 +93,13 @@ fn whirlpool_counts_down_with_cute_charm() -> Result<()> {
 }
 
 #[test]
+#[ignore = "The game stops during the first binding check. See docs/regressions.md."]
 fn magic_guard_prevents_whirlpool_residual_damage() -> Result<()> {
     residual(WHIRLPOOL, MAGIC_GUARD, false)
 }
 
 #[test]
+#[ignore = "The binding damage depends on the current HP. See docs/regressions.md."]
 fn cute_charm_permits_whirlpool_residual_damage() -> Result<()> {
     residual(WHIRLPOOL, CUTE_CHARM, true)
 }
@@ -109,6 +113,7 @@ fn after(ability: Ability, turn: u8) -> Result<Battle> {
 }
 
 #[test]
+#[ignore = "The game stops during the first binding check. See docs/regressions.md."]
 fn magic_guard_cannot_switch_after_six_turns() -> Result<()> {
     let b = after(MAGIC_GUARD, 6)?;
     let reason = b.check_action(Opponent, switch(2)).unwrap_err();
@@ -117,23 +122,23 @@ fn magic_guard_cannot_switch_after_six_turns() -> Result<()> {
 }
 
 #[test]
-#[ignore = "Magic Guard stops the trap counter. See docs/regressions.md."]
-fn magic_guard_can_switch_after_seven_turns() -> Result<()> {
-    let b = after(MAGIC_GUARD, 7)?;
+#[ignore = "The game stops during the first binding check. See docs/regressions.md."]
+fn magic_guard_can_switch_after_eight_turns() -> Result<()> {
+    let b = after(MAGIC_GUARD, 8)?;
     assert!(
         b.check_action(Opponent, switch(2)).is_ok(),
-        "Wrap still prevents a switch after seven turns"
+        "Wrap still prevents a switch after eight turns"
     );
     Ok(())
 }
 
 #[test]
-#[ignore = "Magic Guard stops the trap counter. See docs/regressions.md."]
+#[ignore = "The game stops during the first binding check. See docs/regressions.md."]
 fn magic_guard_gets_a_release_message() -> Result<()> {
-    let b = after(MAGIC_GUARD, 7)?;
+    let b = after(MAGIC_GUARD, 8)?;
     assert!(
         b.messages().contains("released from Wrap"),
-        "No release message on turn seven"
+        "No release message on turn eight"
     );
     Ok(())
 }
@@ -147,21 +152,38 @@ fn cute_charm_cannot_switch_after_six_turns() -> Result<()> {
 }
 
 #[test]
-fn cute_charm_can_switch_after_seven_turns() -> Result<()> {
-    let b = after(CUTE_CHARM, 7)?;
+fn cute_charm_can_switch_after_eight_turns() -> Result<()> {
+    let b = after(CUTE_CHARM, 8)?;
     assert!(
         b.check_action(Opponent, switch(2)).is_ok(),
-        "Wrap still prevents a switch after seven turns"
+        "Wrap still prevents a switch after eight turns"
     );
     Ok(())
 }
 
 #[test]
-fn cute_charm_gets_a_release_message() -> Result<()> {
+#[ignore = "The game stops during the first binding check. See docs/regressions.md."]
+fn magic_guard_cannot_switch_after_seven_turns() -> Result<()> {
+    let b = after(MAGIC_GUARD, 7)?;
+    let reason = b.check_action(Opponent, switch(2)).unwrap_err();
+    assert!(reason.to_string().contains("trapped"));
+    Ok(())
+}
+
+#[test]
+fn cute_charm_cannot_switch_after_seven_turns() -> Result<()> {
     let b = after(CUTE_CHARM, 7)?;
+    let reason = b.check_action(Opponent, switch(2)).unwrap_err();
+    assert!(reason.to_string().contains("trapped"));
+    Ok(())
+}
+
+#[test]
+fn cute_charm_gets_a_release_message() -> Result<()> {
+    let b = after(CUTE_CHARM, 8)?;
     assert!(
         b.messages().contains("released from Wrap"),
-        "No release message on turn seven"
+        "No release message on turn eight"
     );
     Ok(())
 }

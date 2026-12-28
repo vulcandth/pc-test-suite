@@ -180,11 +180,53 @@ fn regression_rows<'a>(report: &'a str, revision: &str) -> Result<BTreeMap<&'a s
             "duplicate regression row for {name}"
         );
     }
-    ensure!(
-        report.contains(&format!("**{} checks failed", names.len())),
-        "update the total in docs/regressions.md"
-    );
+    check_summary(report, names.len(), short, revision)?;
     Ok(names)
+}
+
+// A correct grand total can hide two incorrect group counts.
+fn check_summary(report: &str, total: usize, short: &str, revision: &str) -> Result<()> {
+    let heading = format!(
+        "**{total} checks failed on [reference game {short}](https://github.com/Rangi42/polishedcrystal/commit/{revision}).**"
+    );
+    ensure!(
+        report.lines().any(|line| line == heading),
+        "check the total and game commit in docs/regressions.md"
+    );
+    let mut counts = BTreeMap::new();
+    let mut current = None;
+    for line in report.lines() {
+        if let Some(title) = line.strip_prefix("## ") {
+            current = Some(title);
+        } else if current.is_none()
+            && let Some(row) = line.strip_prefix("| [")
+        {
+            let (title, rest) = row.split_once("](#").context("missing group link")?;
+            let (_, rest) = rest.split_once(") | ").context("missing group count")?;
+            let (count, _) = rest
+                .split_once(" | ")
+                .context("missing group description")?;
+            let count = count.parse::<usize>()?;
+            ensure!(count > 0, "remove the empty group {title}");
+            ensure!(
+                counts.insert(title, (count, 0usize)).is_none(),
+                "duplicate summary row for {title}"
+            );
+        } else if line.contains("<!-- test ") {
+            let title = current.context("test outside a group")?;
+            let (_, actual) = counts
+                .get_mut(title)
+                .with_context(|| format!("missing summary row for {title}"))?;
+            *actual += 1;
+        }
+    }
+    for (title, (expected, actual)) in counts {
+        ensure!(
+            actual == expected,
+            "{title} has {actual} failed checks. The summary gives {expected}"
+        );
+    }
+    Ok(())
 }
 
 // Cargo gives a status line and a separate output block for each failure.
@@ -195,8 +237,15 @@ fn observation(output: &str) -> Result<String> {
         let cause = output
             .lines()
             .map(str::trim)
-            .find(|s| s.starts_with("game crash, code "))
-            .context("no assertion or game crash in the failure output")?;
+            .map(|line| match line.split_once(": ") {
+                Some((index, cause)) if index.parse::<usize>().is_ok() => cause,
+                _ => line,
+            })
+            .find(|s| {
+                s.starts_with("game crash, code ")
+                    || s.starts_with("emulator stopped (Fault) at PC=")
+            })
+            .context("no assertion, game crash or CPU fault in the failure output")?;
         return Ok(cause.to_owned());
     }
     let message = lines.next().context("empty panic message")?;
@@ -216,6 +265,7 @@ fn observation(output: &str) -> Result<String> {
 
 fn compare_results(log: &str, mut records: BTreeMap<&str, &str>) -> Result<()> {
     let mut names = records.keys().copied().collect::<BTreeSet<_>>();
+    let mut passed = BTreeSet::new();
     for line in log.lines() {
         let Some((name, result)) = line
             .strip_prefix("test ")
@@ -224,16 +274,21 @@ fn compare_results(log: &str, mut records: BTreeMap<&str, &str>) -> Result<()> {
             continue;
         };
         ensure!(names.remove(name), "unexpected or duplicate test {name}");
-        ensure!(
-            result == "FAILED",
-            "check {name} again and update its report. Result: {result}"
-        );
+        match result {
+            "FAILED" => {}
+            "ok" => {
+                passed.insert(name);
+                records.remove(name);
+            }
+            _ => anyhow::bail!("unexpected result for {name}: {result}"),
+        }
     }
     ensure!(
         names.is_empty(),
         "the report has tests that did not run: {names:?}"
     );
 
+    let mut changed = BTreeMap::new();
     for section in log.split("\n---- ").skip(1) {
         let Some((name, output)) = section.split_once(" stdout ----") else {
             continue;
@@ -241,18 +296,39 @@ fn compare_results(log: &str, mut records: BTreeMap<&str, &str>) -> Result<()> {
         let expected = records
             .remove(name)
             .with_context(|| format!("unexpected failure block for {name}"))?;
-        let observed =
-            observation(output).with_context(|| format!("check the output for {name}"))?;
-        ensure!(
-            observed == expected,
-            "{name} changed. Report: {expected}. Test: {observed}"
-        );
+        match observation(output) {
+            Ok(actual) if actual == expected => {}
+            Ok(actual) => {
+                changed.insert(
+                    name,
+                    format!("The report gives [{expected}]. The run gives [{actual}]."),
+                );
+            }
+            Err(error) => {
+                changed.insert(name, format!("Check the test output. {error}"));
+            }
+        }
     }
     ensure!(
         records.is_empty(),
         "missing failure details for {:?}",
         records.keys()
     );
+    if !passed.is_empty() || !changed.is_empty() {
+        // A pass can also mean that the game skipped the condition under test.
+        let mut report = format!(
+            "Review {} passes and {} changed failures. Check the setup before you remove a row.",
+            passed.len(),
+            changed.len()
+        );
+        for name in passed {
+            write!(&mut report, "\n  PASS  {name}")?;
+        }
+        for (name, detail) in changed {
+            write!(&mut report, "\n  CHANGE  {name}  {detail}")?;
+        }
+        anyhow::bail!(report);
+    }
     Ok(())
 }
 
@@ -387,6 +463,54 @@ mod tests {
     }
 
     #[test]
+    fn the_group_counts_must_match_even_when_the_total_is_correct() -> Result<()> {
+        let report = "**3 checks failed on [reference game abcd](https://github.com/Rangi42/polishedcrystal/commit/abcdef).**
+| [One](#one) | 1 | First group |
+| [Two](#two) | 2 | Second group |
+## One
+| A <!-- test a --> |
+## Two
+| B <!-- test b --> |
+| C <!-- test c --> |";
+        let check = |text: &str| check_summary(text, 3, "abcd", "abcdef");
+        check(report)?;
+        let wrong = report
+            .replace("(#one) | 1", "(#one) | 2")
+            .replace("(#two) | 2", "(#two) | 1");
+        assert!(check(&wrong).is_err());
+        assert!(check(&report.replace("## One", "## Missing")).is_err());
+        assert!(check(&report.replace("[Two]", "[One]")).is_err());
+        assert!(check(&report.replace("game abcd", "game 1234")).is_err());
+        Ok(())
+    }
+
+    #[test]
+    fn one_run_reports_all_passes_and_changed_failures() {
+        let records = BTreeMap::from([
+            ("a", "no effect"),
+            ("b", "item remains"),
+            ("c", "wrong text"),
+            ("d", "wrong order"),
+            ("e", "same failure"),
+        ]);
+        let log = "test c ... ok\ntest e ... FAILED\ntest b ... FAILED\ntest a ... ok\ntest d ... FAILED\n\n\
+            ---- d stdout ----\nError: unknown turn\n\n\
+            ---- b stdout ----\nthread 'b' panicked at tests/b.rs:7:4:\nwrong item\n\n\
+            ---- e stdout ----\nthread 'e' panicked at tests/e.rs:7:4:\nsame failure\n";
+        let error = compare_results(log, records).unwrap_err().to_string();
+        assert!(error.contains("2 passes and 2 changed failures"), "{error}");
+        assert!(error.contains("PASS  a\n  PASS  c"), "{error}");
+        assert!(
+            error.contains(
+                "CHANGE  b  The report gives [item remains]. The run gives [wrong item]."
+            ),
+            "{error}"
+        );
+        assert!(error.contains("CHANGE  d"), "{error}");
+        assert!(!error.contains("same failure"));
+    }
+
+    #[test]
     fn a_known_name_does_not_hide_a_different_failure() -> Result<()> {
         let records = BTreeMap::from([("bag::case", "Some(15), expected Some(45)")]);
         let log = "test bag::case ... FAILED\n\n---- bag::case stdout ----\n\n\
@@ -406,6 +530,21 @@ mod tests {
         ] {
             assert!(compare_results(&changed, records.clone()).is_err());
         }
+        Ok(())
+    }
+
+    #[test]
+    fn a_cpu_fault_keeps_the_program_counter_and_stack_pointer() -> Result<()> {
+        let fault = "emulator stopped (Fault) at PC=ce19 SP=c0f4";
+        assert_eq!(
+            observation(&format!(
+                "Error: turn 1\nCaused by:\n    0: after CheckSpeed\n    1: {fault}\n"
+            ))?,
+            fault
+        );
+        assert!(
+            observation("Error: turn 1\nCaused by:\n    0: emulator stopped (Budget)").is_err()
+        );
         Ok(())
     }
 

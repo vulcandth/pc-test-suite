@@ -8,7 +8,7 @@ use anyhow::{Result, ensure};
 pub struct MoveOrder {
     pub player_priority: i8,
     pub opponent_priority: i8,
-    /// The random byte for the final Speed tie, if necessary.
+    /// The byte from the Speed comparison. A higher priority can override the result.
     pub tie_roll: Option<u8>,
 }
 
@@ -44,21 +44,18 @@ impl MoveOrder {
     }
 
     pub(super) fn speed(
-        &mut self,
         emu: &mut Emulator,
         choices: &mut Choices,
         deadline: u64,
         trace: &mut Trace,
-    ) -> Result<()> {
+    ) -> Result<Option<u8>> {
         // SetFastestTurn also calls CheckSpeed for items, abilities, and effects.
         // Only the final comparison returns directly to DetermineMoveOrder.
-        let Some(done) = emu.caller_in(
-            "DetermineMoveOrder.equal_priority",
-            "DetermineMoveOrder.player_first",
-        )?
+        // The call can occur before or after the priority check.
+        let Some(done) = emu.caller_in("DetermineMoveOrder", "DetermineMoveOrder.player_first")?
         else {
             emu.gb.step();
-            return Ok(());
+            return Ok(None);
         };
         let random = emu.breakpoint("BattleRandom")?;
         let crash = emu.breakpoint("Crash")?;
@@ -68,8 +65,8 @@ impl MoveOrder {
             let selected = choices.ties.pop_front();
             let roll = choices.observe_roll(emu, trace, deadline, selected)?;
             trace.log.push_str(&format!("Speed tie: roll {roll}\n"));
-            self.tie_roll = Some(roll);
+            return Ok(Some(roll));
         }
-        Ok(())
+        Ok(None)
     }
 }

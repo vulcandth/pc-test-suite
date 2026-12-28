@@ -65,11 +65,72 @@ fn screenshot(dir: &Path, file: &str) -> Result<Vec<u8>> {
     image(BufReader::new(input)).with_context(|| format!("decode {file}"))
 }
 
+fn visible(pixels: &[u8]) -> bool {
+    let (rgb, _) = pixels.as_chunks::<3>();
+    rgb.iter().any(|pixel| pixel != &rgb[0])
+}
+
 fn displayed(dir: &Path, file: &str) -> Result<Vec<u8>> {
     let pixels = screenshot(dir, file)?;
-    let (rgb, _) = pixels.as_chunks::<3>();
-    ensure!(rgb.iter().any(|pixel| pixel != &rgb[0]), "blank {file}");
+    ensure!(visible(&pixels), "blank {file}");
     Ok(pixels)
+}
+
+// Check each frame that the trace promises, including early turns and repeated choices.
+fn check_history(dir: &Path, trace: &str) -> Result<usize> {
+    let mut seen = BTreeSet::new();
+    let mut messages = 0;
+    for entry in trace.lines().filter_map(|line| line.strip_prefix("Frame ")) {
+        let (number, file) = entry.split_once(": ").context("missing frame name")?;
+        number.parse::<u64>().context("invalid frame number")?;
+        let stem = file.strip_suffix(".png").context("invalid frame type")?;
+        ensure!(
+            !stem.is_empty()
+                && stem
+                    .bytes()
+                    .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+                && !matches!(stem, "failure" | "settled"),
+            "invalid frame name {file}"
+        );
+        ensure!(seen.insert(file), "duplicate frame {file}");
+        if stem.starts_with("message-") {
+            messages += 1;
+            ensure!(
+                file == format!("message-{messages:02}.png"),
+                "unexpected message number in {file}"
+            );
+            displayed(dir, file)?;
+        } else {
+            screenshot(dir, file)?;
+        }
+    }
+    Ok(messages)
+}
+
+fn check_frames(dir: &Path, trace: &str) -> Result<()> {
+    let messages = check_history(dir, trace)?;
+    let stopped = trace.lines().any(|line| {
+        line.starts_with("Failure: ") && line.contains("emulator stopped (Fault) at PC=")
+    }) && trace
+        .lines()
+        .any(|line| line.starts_with("CpuSnapshot {") && line.contains("faulted: true"))
+        && trace.lines().any(|line| {
+            line.starts_with("No delayed image: ") && line.contains("emulator stopped (Fault)")
+        });
+    if stopped && !dir.join("settled.png").try_exists()? {
+        // A faulted CPU cannot run DelayFrames. Require two real images.
+        displayed(dir, "failure.png")?;
+        ensure!(messages > 0, "no message before the CPU fault");
+    } else {
+        let failure = screenshot(dir, "failure.png")?;
+        let settled = screenshot(dir, "settled.png")?;
+        // The game can clear the LCD at battle exit. Keep evidence from before the exit.
+        ensure!(
+            visible(&failure) || visible(&settled) || messages > 0,
+            "both final images are blank and there is no message image"
+        );
+    }
+    Ok(())
 }
 
 #[derive(Debug)]
@@ -88,9 +149,7 @@ fn report(dir: &Path) -> Result<(String, Option<Console>)> {
         "the report and trace identify different tests"
     );
     text(dir, "messages.txt")?;
-    for file in ["failure.png", "settled.png"] {
-        screenshot(dir, file)?;
-    }
+    check_frames(dir, &trace)?;
     let role = match trace
         .lines()
         .find_map(|line| line.strip_prefix("Link console: "))
@@ -162,13 +221,19 @@ mod tests {
     const LOG: &str = "test a ... ok\ntest b ... FAILED\n\ntest result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out;\n";
 
     fn png(width: u32) -> Result<Vec<u8>> {
+        encode(width, false)
+    }
+
+    fn encode(width: u32, visible: bool) -> Result<Vec<u8>> {
+        let mut pixels = vec![42; width as usize * 144 * 3];
+        if visible {
+            pixels[0] = 255;
+        }
         let mut data = Vec::new();
         let mut encoder = png::Encoder::new(&mut data, width, 144);
         encoder.set_color(png::ColorType::Rgb);
         encoder.set_depth(png::BitDepth::Eight);
-        encoder
-            .write_header()?
-            .write_image_data(&vec![42; width as usize * 144 * 3])?;
+        encoder.write_header()?.write_image_data(&pixels)?;
         Ok(data)
     }
 
@@ -213,6 +278,77 @@ mod tests {
     }
 
     #[test]
+    fn check_each_recorded_image_including_repeated_choices() -> Result<()> {
+        in_scratch(|root| {
+            let trace = "Frame 12: evolution.png\nFrame 300: evolution-02.png\n";
+            let data = encode(160, true)?;
+            fs::write(root.join("evolution.png"), &data)?;
+            let last = root.join("evolution-02.png");
+            assert!(check_history(root, trace).is_err());
+            fs::write(&last, &data[..data.len() / 2])?;
+            assert!(check_history(root, trace).is_err());
+            fs::write(&last, &data)?;
+            assert_eq!(check_history(root, trace)?, 0);
+            for bad in [
+                "Frame 301: evolution.png",
+                "Frame 302: ../test.png",
+                "Frame x: test.png",
+            ] {
+                assert!(check_history(root, &format!("{trace}{bad}")).is_err());
+            }
+            Ok(())
+        })
+    }
+
+    #[test]
+    fn blank_exit_images_need_a_visible_message() -> Result<()> {
+        in_scratch(|root| {
+            for file in ["failure.png", "settled.png", "message-01.png"] {
+                fs::write(root.join(file), png(160)?)?;
+            }
+            let trace = "Frame 300: message-01.png\n";
+            assert!(check_frames(root, "").is_err());
+            assert!(check_frames(root, trace).is_err());
+            let visible = encode(160, true)?;
+            fs::write(root.join("message-01.png"), &visible)?;
+            check_frames(root, trace)?;
+            fs::write(root.join("message-03.png"), &visible)?;
+            assert!(check_frames(root, &format!("{trace}Frame 305: message-03.png")).is_err());
+            fs::write(root.join("settled.png"), &visible)?;
+            check_frames(root, "")
+        })
+    }
+
+    #[test]
+    fn a_cpu_fault_requires_the_final_frame_and_last_message() -> Result<()> {
+        in_scratch(|root| {
+            let trace = "Failure: after CheckSpeed: emulator stopped (Fault) at PC=ce19 SP=c0f4\n\
+                CpuSnapshot { faulted: true }\n\
+                Frame 400: message-01.png\nFrame 464: message-02.png\n\
+                No delayed image: calling DelayFrames: emulator stopped (Fault) at PC=0d9d\n";
+            let visible = encode(160, true)?;
+            fs::write(root.join("failure.png"), &visible)?;
+            fs::write(root.join("message-01.png"), &visible)?;
+            assert!(check_frames(root, trace).is_err());
+            fs::write(root.join("message-02.png"), png(160)?)?;
+            assert!(check_frames(root, trace).is_err());
+            fs::write(root.join("message-02.png"), &visible)?;
+            check_frames(root, trace)?;
+            for missing in [
+                "Failure:",
+                "CpuSnapshot",
+                "faulted: true",
+                "No delayed image:",
+            ] {
+                assert!(check_frames(root, &trace.replace(missing, "")).is_err());
+            }
+            fs::write(root.join("failure.png"), png(160)?)?;
+            assert!(check_frames(root, trace).is_err());
+            Ok(())
+        })
+    }
+
+    #[test]
     fn require_both_link_consoles() -> Result<()> {
         in_scratch(|root| {
             let log = LOG.replace("test b ", "test link::b ");
@@ -226,7 +362,7 @@ mod tests {
                 )?;
                 fs::write(dir.join("messages.txt"), "Turn 1\n")?;
                 for file in ["failure.png", "settled.png"] {
-                    fs::write(dir.join(file), png(160)?)?;
+                    fs::write(dir.join(file), encode(160, true)?)?;
                 }
                 Ok(dir)
             };
@@ -271,7 +407,7 @@ mod tests {
             );
             fs::write(dir.join("trace.txt"), "Test: b\ntrace")?;
             assert!(verify(LOG, root).is_err());
-            fs::write(dir.join("settled.png"), png(160)?)?;
+            fs::write(dir.join("settled.png"), encode(160, true)?)?;
             verify(LOG, root)?;
             fs::write(dir.join("messages.txt"), "")?;
             assert!(verify(LOG, root).is_err());

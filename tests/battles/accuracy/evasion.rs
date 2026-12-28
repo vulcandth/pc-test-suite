@@ -58,7 +58,6 @@ fn keen_eye_ignores_an_evasion_boost() -> Result<()> {
 }
 
 #[test]
-#[ignore = "A decrease in evasion increases the accuracy of Focus Blast. See docs/regressions.md."]
 fn keen_eye_ignores_an_evasion_drop() -> Result<()> {
     focus(keen_eye(), CONTRARY, 70, 70, false)
 }
@@ -84,7 +83,6 @@ fn illuminate_ignores_an_evasion_boost() -> Result<()> {
 }
 
 #[test]
-#[ignore = "A decrease in evasion increases the accuracy of Focus Blast. See docs/regressions.md."]
 fn illuminate_ignores_an_evasion_drop() -> Result<()> {
     focus(illuminate(), CONTRARY, 70, 70, false)
 }
@@ -110,7 +108,6 @@ fn minds_eye_ignores_an_evasion_boost() -> Result<()> {
 }
 
 #[test]
-#[ignore = "A decrease in evasion increases the accuracy of Focus Blast. See docs/regressions.md."]
 fn minds_eye_ignores_an_evasion_drop() -> Result<()> {
     focus(minds_eye(), CONTRARY, 70, 70, false)
 }

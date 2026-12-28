@@ -26,10 +26,10 @@ pub(super) fn breakpoint(emu: &Emulator, points: &[Breakpoint]) -> Option<Breakp
 
 fn idle_dots(line: u8) -> u64 {
     // LY gives no position within the current line. Leave line 143 to the
-    // normal loop. The VBlank interrupt can precede the next frame.
+    // normal loop. LY can already read 144 before the frame is ready.
     let lines = match line {
         0..=141 => 142 - line,
-        144..=153 => 142,
+        145..=153 => 142,
         _ => 0,
     };
     u64::from(lines) * LINE_DOTS
@@ -79,7 +79,8 @@ mod tests {
 
     #[test]
     fn a_wait_in_vblank_allows_for_the_early_reset_of_ly() {
-        assert_eq!(idle_dots(144), idle_dots(0));
+        assert_eq!(idle_dots(144), 0);
+        assert_eq!(idle_dots(145), idle_dots(0));
         assert_eq!(idle_dots(153), idle_dots(0));
         assert_eq!(idle_dots(154), 0);
     }

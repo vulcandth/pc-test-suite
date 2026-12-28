@@ -16,7 +16,9 @@ fn direct(side: Side, action: Move, defense: Ability, item: Item, attack: Move) 
     let user = mon(JOLTEON, [action]).hp(1);
     let target = mon(species, [attack]).ability(defense).item(item);
     let mut b = battle(side, user, target)?;
-    b.optional_rolls([0]);
+    if item == FOCUS_BAND {
+        b.accuracy_roll(side.other(), 0).optional_roll_in(100, 0);
+    }
     let t = play(&mut b, side, action, attack)?;
     assert_eq!(t.first, side);
     assert_eq!(

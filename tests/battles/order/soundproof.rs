@@ -43,7 +43,6 @@ fn song(user: Side, ability: Ability, target: Ability, expected: u8) -> Result<(
 }
 
 #[test]
-#[ignore = "Prankster bypasses Soundproof. See docs/regressions.md."]
 fn player_prankster_screech_cannot_bypass_soundproof() -> Result<()> {
     screech(Player, PRANKSTER, SOUNDPROOF, 0)
 }
@@ -64,7 +63,6 @@ fn player_insomnia_screech_affects_static() -> Result<()> {
 }
 
 #[test]
-#[ignore = "Prankster bypasses Soundproof. See docs/regressions.md."]
 fn opponent_prankster_screech_cannot_bypass_soundproof() -> Result<()> {
     screech(Opponent, PRANKSTER, SOUNDPROOF, 0)
 }
@@ -85,7 +83,6 @@ fn opponent_insomnia_screech_affects_static() -> Result<()> {
 }
 
 #[test]
-#[ignore = "Prankster bypasses Soundproof. See docs/regressions.md."]
 fn player_prankster_perish_song_cannot_bypass_soundproof() -> Result<()> {
     song(Player, PRANKSTER, SOUNDPROOF, 0)
 }
@@ -106,7 +103,6 @@ fn player_insomnia_perish_song_affects_static() -> Result<()> {
 }
 
 #[test]
-#[ignore = "Prankster bypasses Soundproof. See docs/regressions.md."]
 fn opponent_prankster_perish_song_cannot_bypass_soundproof() -> Result<()> {
     song(Opponent, PRANKSTER, SOUNDPROOF, 0)
 }

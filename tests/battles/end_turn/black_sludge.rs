@@ -16,7 +16,6 @@ fn sludge(side: Side, ability: Ability) -> Result<Battle> {
 }
 
 #[test]
-#[ignore = "Black Sludge damages a holder with Magic Guard. See docs/regressions.md."]
 fn magic_guard_blocks_black_sludge_for_the_player() -> Result<()> {
     let b = sludge(Player, MAGIC_GUARD)?;
     let holder = b.state().active(Player);
@@ -33,7 +32,6 @@ fn black_sludge_hurts_the_player_without_magic_guard() -> Result<()> {
 }
 
 #[test]
-#[ignore = "Black Sludge damages a holder with Magic Guard. See docs/regressions.md."]
 fn magic_guard_blocks_black_sludge_for_the_opponent() -> Result<()> {
     let b = sludge(Opponent, MAGIC_GUARD)?;
     let holder = b.state().active(Opponent);
@@ -62,7 +60,6 @@ fn last(ability: Ability, expected: Outcome) -> Result<()> {
 }
 
 #[test]
-#[ignore = "Black Sludge damages a holder with Magic Guard. See docs/regressions.md."]
 fn magic_guard_prevents_a_black_sludge_knockout() -> Result<()> {
     last(MAGIC_GUARD, Outcome::InProgress)
 }

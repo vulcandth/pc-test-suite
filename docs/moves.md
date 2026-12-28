@@ -7,8 +7,8 @@ A test can include more than one battle.
 The table does not measure all possible interactions.
 
 Use `cargo battle moves::tackle::` to check one module.
-Use `cargo battle moves::` for the 823 usual tests.
-Use `cargo regressions moves::` for the 13 [separate tests](regressions.md).
+Use `cargo battle moves::` for the 818 usual tests.
+Use `cargo regressions moves::` for the 18 [separate tests](regressions.md).
 Use `cargo coverage --write` to update this table.
 
 | Game constant | Usual tests | Separate tests |
@@ -92,7 +92,7 @@ Use `cargo coverage --write` to update this table.
 | [`FEINT_ATTACK`](../tests/battles/moves/feint_attack.rs) | 2 | 0 |
 | [`FIRE_BLAST`](../tests/battles/moves/fire_blast.rs) | 2 | 0 |
 | [`FIRE_PUNCH`](../tests/battles/moves/fire_punch.rs) | 2 | 0 |
-| [`FIRE_SPIN`](../tests/battles/moves/fire_spin.rs) | 5 | 0 |
+| [`FIRE_SPIN`](../tests/battles/moves/fire_spin.rs) | 4 | 1 |
 | [`FLAMETHROWER`](../tests/battles/moves/flamethrower.rs) | 2 | 0 |
 | [`FLAME_CHARGE`](../tests/battles/moves/flame_charge.rs) | 2 | 0 |
 | [`FLARE_BLITZ`](../tests/battles/moves/flare_blitz.rs) | 4 | 0 |
@@ -248,7 +248,7 @@ Use `cargo coverage --write` to update this table.
 | [`THUNDERSHOCK`](../tests/battles/moves/thundershock.rs) | 2 | 0 |
 | [`THUNDER_WAVE`](../tests/battles/moves/thunder_wave.rs) | 2 | 0 |
 | [`TOXIC`](../tests/battles/moves/toxic.rs) | 3 | 0 |
-| [`TOXIC_SPIKES`](../tests/battles/moves/toxic_spikes.rs) | 6 | 0 |
+| [`TOXIC_SPIKES`](../tests/battles/moves/toxic_spikes.rs) | 3 | 3 |
 | [`TRANSFORM`](../tests/battles/moves/transform.rs) | 4 | 0 |
 | [`TRICK`](../tests/battles/moves/trick.rs) | 4 | 0 |
 | [`TRICK_ROOM`](../tests/battles/moves/trick_room.rs) | 3 | 0 |
@@ -260,7 +260,7 @@ Use `cargo coverage --write` to update this table.
 | [`WATERFALL`](../tests/battles/moves/waterfall.rs) | 2 | 0 |
 | [`WATER_GUN`](../tests/battles/moves/water_gun.rs) | 3 | 0 |
 | [`WATER_PULSE`](../tests/battles/moves/water_pulse.rs) | 2 | 0 |
-| [`WHIRLPOOL`](../tests/battles/moves/whirlpool.rs) | 5 | 0 |
+| [`WHIRLPOOL`](../tests/battles/moves/whirlpool.rs) | 4 | 1 |
 | [`WILD_CHARGE`](../tests/battles/moves/wild_charge.rs) | 2 | 0 |
 | [`WILL_O_WISP`](../tests/battles/moves/will_o_wisp.rs) | 2 | 0 |
 | [`WING_ATTACK`](../tests/battles/moves/wing_attack.rs) | 3 | 0 |

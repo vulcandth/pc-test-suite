@@ -1,6 +1,7 @@
 use pc_test_suite::prelude::*;
 
 #[test]
+#[ignore = "The game reverses the type check for Toxic Spikes. See docs/regressions.md."]
 fn one_toxic_spikes_layer_poisons() -> Result<()> {
     let mut b = Battle::new(
         mon(TENTACOOL, [TOXIC_SPIKES, SPLASH]),
@@ -13,6 +14,7 @@ fn one_toxic_spikes_layer_poisons() -> Result<()> {
 }
 
 #[test]
+#[ignore = "The game reverses the type check for Toxic Spikes. See docs/regressions.md."]
 fn two_toxic_spikes_layers_badly_poison() -> Result<()> {
     let mut b = Battle::new(
         mon(TENTACOOL, [TOXIC_SPIKES, SPLASH]),
@@ -26,6 +28,7 @@ fn two_toxic_spikes_layers_badly_poison() -> Result<()> {
 }
 
 #[test]
+#[ignore = "The game reverses the type check for Toxic Spikes. See docs/regressions.md."]
 fn grounded_poison_type_absorbs_toxic_spikes() -> Result<()> {
     let mut b = Battle::new(
         mon(TENTACOOL, [TOXIC_SPIKES, SPLASH]),

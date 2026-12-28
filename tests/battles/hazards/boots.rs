@@ -5,7 +5,7 @@ fn poison(held: Item) -> Mon {
 }
 
 #[test]
-#[ignore = "The boots prevent absorption of Toxic Spikes. See docs/regressions.md."]
+#[ignore = "The game reverses the type check for Toxic Spikes. See docs/regressions.md."]
 fn a_grounded_poison_type_with_boots_removes_toxic_spikes() -> Result<()> {
     let b = enter(poison(item::HEAVY_BOOTS), TOXIC_SPIKES)?;
     assert_eq!(b.opponent().toxic_spikes, 0);
@@ -13,6 +13,7 @@ fn a_grounded_poison_type_with_boots_removes_toxic_spikes() -> Result<()> {
 }
 
 #[test]
+#[ignore = "The game reverses the type check for Toxic Spikes. See docs/regressions.md."]
 fn a_grounded_poison_type_without_boots_removes_toxic_spikes() -> Result<()> {
     let b = enter(poison(item::NO_ITEM), TOXIC_SPIKES)?;
     assert_eq!(b.opponent().toxic_spikes, 0);
@@ -20,7 +21,7 @@ fn a_grounded_poison_type_without_boots_removes_toxic_spikes() -> Result<()> {
 }
 
 #[test]
-#[ignore = "The boots prevent absorption of Toxic Spikes. See docs/regressions.md."]
+#[ignore = "The game reverses the type check for Toxic Spikes. See docs/regressions.md."]
 fn a_poison_type_with_boots_removes_both_layers() -> Result<()> {
     let b = switch_in(Player, poison(item::HEAVY_BOOTS), &[TOXIC_SPIKES; 2])?;
     assert_eq!(b.player().toxic_spikes, 0);
@@ -28,6 +29,7 @@ fn a_poison_type_with_boots_removes_both_layers() -> Result<()> {
 }
 
 #[test]
+#[ignore = "The game reverses the type check for Toxic Spikes. See docs/regressions.md."]
 fn a_poison_type_without_boots_removes_both_layers() -> Result<()> {
     let b = switch_in(Player, poison(item::NO_ITEM), &[TOXIC_SPIKES; 2])?;
     assert_eq!(b.player().toxic_spikes, 0);
@@ -35,6 +37,7 @@ fn a_poison_type_without_boots_removes_both_layers() -> Result<()> {
 }
 
 #[test]
+#[ignore = "The game reverses the type check for Toxic Spikes. See docs/regressions.md."]
 fn a_non_poison_type_with_boots_leaves_the_layer() -> Result<()> {
     let b = enter(mon(EEVEE, [SPLASH]).item(item::HEAVY_BOOTS), TOXIC_SPIKES)?;
     assert_eq!(b.opponent().toxic_spikes, 1);
@@ -70,25 +73,38 @@ fn a_poison_type_without_boots_takes_spikes_damage() -> Result<()> {
 }
 
 #[test]
-#[ignore = "The boots prevent absorption of Toxic Spikes. See docs/regressions.md."]
+#[ignore = "The game reverses the type check for Toxic Spikes. See docs/regressions.md."]
 fn the_next_member_stays_healthy_after_absorption_with_boots() -> Result<()> {
     let mut b = enter(poison(item::HEAVY_BOOTS), TOXIC_SPIKES)?;
+    assert_eq!(
+        b.opponent().toxic_spikes,
+        0,
+        "the Poison type must remove the layer first"
+    );
     b.turn(SPLASH, switch(1))?;
     assert_eq!(b.opponent().status, Status::Healthy);
     Ok(())
 }
 
 #[test]
+#[ignore = "The game reverses the type check for Toxic Spikes. See docs/regressions.md."]
 fn the_next_member_stays_healthy_after_absorption_without_boots() -> Result<()> {
     let mut b = enter(poison(item::NO_ITEM), TOXIC_SPIKES)?;
+    assert_eq!(
+        b.opponent().toxic_spikes,
+        0,
+        "the Poison type must remove the layer first"
+    );
     b.turn(SPLASH, switch(1))?;
     assert_eq!(b.opponent().status, Status::Healthy);
     Ok(())
 }
 
 #[test]
+#[ignore = "The game reverses the type check for Toxic Spikes. See docs/regressions.md."]
 fn the_next_member_is_poisoned_if_the_layer_stays() -> Result<()> {
     let mut b = enter(poison(item::AIR_BALLOON), TOXIC_SPIKES)?;
+    assert_eq!(b.opponent().toxic_spikes, 1);
     b.turn(SPLASH, switch(1))?;
     assert_eq!(b.opponent().status, Status::Poison);
     Ok(())

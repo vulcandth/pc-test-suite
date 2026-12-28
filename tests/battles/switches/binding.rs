@@ -26,7 +26,7 @@ fn first(side: Side, movement: Move, defense: Move, check_hit: bool) -> Result<(
         assert_eq!(hit.substitute_damage() > 0, behind);
         assert_eq!(hit.damage() > 0, !behind);
     } else {
-        assert_eq!(t.after.active(side).wrap_turns, if behind { 0 } else { 6 });
+        assert_eq!(t.after.active(side).wrap_turns, if behind { 0 } else { 7 });
     }
     Ok(())
 }
@@ -38,14 +38,12 @@ fn bypass(side: Side, movement: Move, ability: Ability, trapped: bool) -> Result
         .ability(ability)
         .item(item::GRIP_CLAW);
     let mut b = battle(side, target, attacker)?;
-    if trapped {
-        b.accuracy_roll(side.other(), 0);
-    }
+    b.accuracy_roll(side.other(), 0);
     let t = play(&mut b, side, SUBSTITUTE, movement)?;
     assert_eq!(t.first, side);
     let user = t.after.active(side);
     assert!(user.behind_substitute());
-    assert_eq!(user.wrap_turns, if trapped { 6 } else { 0 });
+    assert_eq!(user.wrap_turns, if trapped { 7 } else { 0 });
     let loss = t.before_residual.active(side).hp - user.hp;
     assert_eq!(loss, if trapped { user.max_hp / 8 } else { 0 });
     Ok(())
@@ -55,7 +53,7 @@ fn next(side: Side, movement: Move, defense: Move) -> Result<(Battle, Turn)> {
     let mut b = pair(side, movement)?;
     b.accuracy_roll(side.other(), 0);
     let t = play(&mut b, side, SPLASH, movement)?;
-    assert_eq!(t.after.active(side).wrap_turns, 6);
+    assert_eq!(t.after.active(side).wrap_turns, 7);
     let t = play(&mut b, side, defense, SPLASH)?;
     assert_eq!(
         t.after.active(side).behind_substitute(),
@@ -96,7 +94,7 @@ fn player_wrap_ends_when_the_target_uses_substitute() -> Result<()> {
 
 #[test]
 fn player_wrap_keeps_the_target_trapped_after_splash() -> Result<()> {
-    turns(Player, WRAP, SPLASH, 5)
+    turns(Player, WRAP, SPLASH, 6)
 }
 
 #[test]
@@ -110,6 +108,7 @@ fn player_wrap_damage_ends_when_the_target_uses_substitute() -> Result<()> {
 }
 
 #[test]
+#[ignore = "The binding damage depends on the current HP. See docs/regressions.md."]
 fn player_wrap_still_damages_the_target_after_splash() -> Result<()> {
     damage(Player, WRAP, SPLASH, true)
 }
@@ -136,7 +135,7 @@ fn player_fire_spin_ends_when_the_target_uses_substitute() -> Result<()> {
 
 #[test]
 fn player_fire_spin_keeps_the_target_trapped_after_splash() -> Result<()> {
-    turns(Player, FIRE_SPIN, SPLASH, 5)
+    turns(Player, FIRE_SPIN, SPLASH, 6)
 }
 
 #[test]
@@ -150,6 +149,7 @@ fn player_fire_spin_damage_ends_when_the_target_uses_substitute() -> Result<()> 
 }
 
 #[test]
+#[ignore = "The binding damage depends on the current HP. See docs/regressions.md."]
 fn player_fire_spin_still_damages_the_target_after_splash() -> Result<()> {
     damage(Player, FIRE_SPIN, SPLASH, true)
 }
@@ -176,7 +176,7 @@ fn player_whirlpool_ends_when_the_target_uses_substitute() -> Result<()> {
 
 #[test]
 fn player_whirlpool_keeps_the_target_trapped_after_splash() -> Result<()> {
-    turns(Player, WHIRLPOOL, SPLASH, 5)
+    turns(Player, WHIRLPOOL, SPLASH, 6)
 }
 
 #[test]
@@ -190,6 +190,7 @@ fn player_whirlpool_damage_ends_when_the_target_uses_substitute() -> Result<()> 
 }
 
 #[test]
+#[ignore = "The binding damage depends on the current HP. See docs/regressions.md."]
 fn player_whirlpool_still_damages_the_target_after_splash() -> Result<()> {
     damage(Player, WHIRLPOOL, SPLASH, true)
 }
@@ -200,7 +201,6 @@ fn player_rapid_spin_ends_whirlpool_damage() -> Result<()> {
 }
 
 #[test]
-#[ignore = "A binding move does not damage the substitute. See docs/regressions.md."]
 fn player_wrap_damages_the_substitute() -> Result<()> {
     first(Player, WRAP, SUBSTITUTE, true)
 }
@@ -221,7 +221,6 @@ fn player_inner_focus_cannot_start_wrap_behind_a_substitute() -> Result<()> {
 }
 
 #[test]
-#[ignore = "A binding move does not damage the substitute. See docs/regressions.md."]
 fn player_fire_spin_damages_the_substitute() -> Result<()> {
     first(Player, FIRE_SPIN, SUBSTITUTE, true)
 }
@@ -242,7 +241,6 @@ fn player_inner_focus_cannot_start_fire_spin_behind_a_substitute() -> Result<()>
 }
 
 #[test]
-#[ignore = "A binding move does not damage the substitute. See docs/regressions.md."]
 fn player_whirlpool_damages_the_substitute() -> Result<()> {
     first(Player, WHIRLPOOL, SUBSTITUTE, true)
 }
@@ -279,7 +277,7 @@ fn opponent_wrap_ends_when_the_target_uses_substitute() -> Result<()> {
 
 #[test]
 fn opponent_wrap_keeps_the_target_trapped_after_splash() -> Result<()> {
-    turns(Opponent, WRAP, SPLASH, 5)
+    turns(Opponent, WRAP, SPLASH, 6)
 }
 
 #[test]
@@ -293,6 +291,7 @@ fn opponent_wrap_damage_ends_when_the_target_uses_substitute() -> Result<()> {
 }
 
 #[test]
+#[ignore = "The binding damage depends on the current HP. See docs/regressions.md."]
 fn opponent_wrap_still_damages_the_target_after_splash() -> Result<()> {
     damage(Opponent, WRAP, SPLASH, true)
 }
@@ -319,7 +318,7 @@ fn opponent_fire_spin_ends_when_the_target_uses_substitute() -> Result<()> {
 
 #[test]
 fn opponent_fire_spin_keeps_the_target_trapped_after_splash() -> Result<()> {
-    turns(Opponent, FIRE_SPIN, SPLASH, 5)
+    turns(Opponent, FIRE_SPIN, SPLASH, 6)
 }
 
 #[test]
@@ -333,6 +332,7 @@ fn opponent_fire_spin_damage_ends_when_the_target_uses_substitute() -> Result<()
 }
 
 #[test]
+#[ignore = "The binding damage depends on the current HP. See docs/regressions.md."]
 fn opponent_fire_spin_still_damages_the_target_after_splash() -> Result<()> {
     damage(Opponent, FIRE_SPIN, SPLASH, true)
 }
@@ -359,7 +359,7 @@ fn opponent_whirlpool_ends_when_the_target_uses_substitute() -> Result<()> {
 
 #[test]
 fn opponent_whirlpool_keeps_the_target_trapped_after_splash() -> Result<()> {
-    turns(Opponent, WHIRLPOOL, SPLASH, 5)
+    turns(Opponent, WHIRLPOOL, SPLASH, 6)
 }
 
 #[test]
@@ -373,6 +373,7 @@ fn opponent_whirlpool_damage_ends_when_the_target_uses_substitute() -> Result<()
 }
 
 #[test]
+#[ignore = "The binding damage depends on the current HP. See docs/regressions.md."]
 fn opponent_whirlpool_still_damages_the_target_after_splash() -> Result<()> {
     damage(Opponent, WHIRLPOOL, SPLASH, true)
 }
@@ -383,7 +384,6 @@ fn opponent_rapid_spin_ends_whirlpool_damage() -> Result<()> {
 }
 
 #[test]
-#[ignore = "A binding move does not damage the substitute. See docs/regressions.md."]
 fn opponent_wrap_damages_the_substitute() -> Result<()> {
     first(Opponent, WRAP, SUBSTITUTE, true)
 }
@@ -404,7 +404,6 @@ fn opponent_inner_focus_cannot_start_wrap_behind_a_substitute() -> Result<()> {
 }
 
 #[test]
-#[ignore = "A binding move does not damage the substitute. See docs/regressions.md."]
 fn opponent_fire_spin_damages_the_substitute() -> Result<()> {
     first(Opponent, FIRE_SPIN, SUBSTITUTE, true)
 }
@@ -425,7 +424,6 @@ fn opponent_inner_focus_cannot_start_fire_spin_behind_a_substitute() -> Result<(
 }
 
 #[test]
-#[ignore = "A binding move does not damage the substitute. See docs/regressions.md."]
 fn opponent_whirlpool_damages_the_substitute() -> Result<()> {
     first(Opponent, WHIRLPOOL, SUBSTITUTE, true)
 }

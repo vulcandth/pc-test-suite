@@ -16,11 +16,27 @@ fn fight(side: Side, holder: Mon, attack: Ability, action: Move) -> Result<Battl
         Player => Battle::new(holder, attacker)?,
         Opponent => Battle::new(attacker, holder)?,
     };
-    assert!(b.state().active(side).max_hp < 40);
-    match side {
+    let target = b.state().active(side);
+    assert!(target.max_hp < 40);
+    let band = target.item == FOCUS_BAND;
+    let saved = action == ENDURE
+        || (target.ability == STURDY && target.hp == target.max_hp && attack != MOLD_BREAKER);
+    if band {
+        b.accuracy_roll(side.other(), 0);
+        if saved {
+            b.optional_roll_in(100, 9);
+        } else {
+            b.roll_in(100, 10);
+        }
+    }
+    let t = match side {
         Player => b.turn(action, DRAGON_RAGE)?,
         Opponent => b.turn(DRAGON_RAGE, action)?,
     };
+    if band {
+        assert!(t.optional_ranges.is_empty());
+        assert_eq!(t.after.active(side).item, FOCUS_BAND);
+    }
     Ok(b)
 }
 
@@ -33,7 +49,6 @@ fn sash(side: Side, defense: Ability, attack: Ability, expected: Item) -> Result
 }
 
 #[test]
-#[ignore = "The game checks the Focus item before Sturdy. See docs/regressions.md."]
 fn player_sturdy_preserves_the_sash() -> Result<()> {
     sash(Player, STURDY, MOXIE, FOCUS_SASH)
 }
@@ -54,7 +69,6 @@ fn player_mold_breaker_does_not_disable_the_sash() -> Result<()> {
 }
 
 #[test]
-#[ignore = "The game checks the Focus item before Sturdy. See docs/regressions.md."]
 fn opponent_sturdy_preserves_the_sash() -> Result<()> {
     sash(Opponent, STURDY, MOXIE, FOCUS_SASH)
 }
@@ -86,7 +100,6 @@ fn band(side: Side, defense: Ability, attack: Ability, expected: u16) -> Result<
 }
 
 #[test]
-#[ignore = "The game checks the Focus item before Sturdy. See docs/regressions.md."]
 fn player_sturdy_saves_the_band_holder() -> Result<()> {
     band(Player, STURDY, MOXIE, 1)
 }
@@ -102,7 +115,6 @@ fn player_focus_band_can_fail_against_mold_breaker() -> Result<()> {
 }
 
 #[test]
-#[ignore = "The game checks the Focus item before Sturdy. See docs/regressions.md."]
 fn opponent_sturdy_saves_the_band_holder() -> Result<()> {
     band(Opponent, STURDY, MOXIE, 1)
 }
@@ -247,7 +259,7 @@ fn affection_roll(
         b.optional_roll_in(20, value);
     }
     if let Some(value) = band_roll {
-        b.optional_rolls([value]);
+        b.optional_roll_in(100, value);
     }
     b.turn(action, DRAGON_RAGE)?;
     Ok(b)
@@ -297,7 +309,7 @@ fn sturdy_saves_on_a_failed_affection_roll() -> Result<()> {
 }
 
 fn check_band_before_affection(roll: u8) -> Result<()> {
-    let b = affection_roll(ROCK_HEAD, FOCUS_BAND, SPLASH, Some(roll), Some(29))?;
+    let b = affection_roll(ROCK_HEAD, FOCUS_BAND, SPLASH, Some(roll), Some(9))?;
     assert_eq!(b.player().hp, 1);
     assert_eq!(b.player().item, FOCUS_BAND);
     b.messages().assert_has("Onix hung on with Focus Band!");
@@ -318,7 +330,7 @@ fn focus_band_saves_on_a_failed_affection_roll() -> Result<()> {
 
 #[test]
 fn affection_can_save_after_a_failed_band_roll() -> Result<()> {
-    let b = affection_roll(ROCK_HEAD, FOCUS_BAND, SPLASH, Some(1), Some(30))?;
+    let b = affection_roll(ROCK_HEAD, FOCUS_BAND, SPLASH, Some(1), Some(10))?;
     assert_eq!(b.player().hp, 1);
     assert_eq!(b.player().item, FOCUS_BAND);
     b.messages().assert_contains("toughed it out");
@@ -328,7 +340,7 @@ fn affection_can_save_after_a_failed_band_roll() -> Result<()> {
 
 #[test]
 fn a_failed_band_and_a_failed_affection_roll_allow_a_knockout() -> Result<()> {
-    let b = affection_roll(ROCK_HEAD, FOCUS_BAND, SPLASH, Some(2), Some(30))?;
+    let b = affection_roll(ROCK_HEAD, FOCUS_BAND, SPLASH, Some(2), Some(10))?;
     assert!(b.player().fainted());
     assert_eq!(b.player().item, FOCUS_BAND);
     b.messages().assert_absent("toughed it out");
@@ -386,7 +398,7 @@ fn damaged_band(side: Side, roll: u8, expected: u16) -> Result<()> {
         Player => Battle::new(holder, foe)?,
         Opponent => Battle::new(foe, holder)?,
     };
-    b.rolls([roll]);
+    b.roll_in(100, roll);
     let t = match side {
         Player => b.accuracy_roll(Opponent, 0).turn(SPLASH, DRAGON_RAGE)?,
         Opponent => b.accuracy_roll(Player, 0).turn(DRAGON_RAGE, SPLASH)?,
@@ -403,20 +415,20 @@ fn damaged_band(side: Side, roll: u8, expected: u16) -> Result<()> {
 
 #[test]
 fn player_injured_sturdy_holder_survives_with_the_band() -> Result<()> {
-    damaged_band(Player, 29, 1)
+    damaged_band(Player, 9, 1)
 }
 
 #[test]
 fn player_injured_sturdy_holder_can_faint_with_the_band() -> Result<()> {
-    damaged_band(Player, 30, 0)
+    damaged_band(Player, 10, 0)
 }
 
 #[test]
 fn opponent_injured_sturdy_holder_survives_with_the_band() -> Result<()> {
-    damaged_band(Opponent, 29, 1)
+    damaged_band(Opponent, 9, 1)
 }
 
 #[test]
 fn opponent_injured_sturdy_holder_can_faint_with_the_band() -> Result<()> {
-    damaged_band(Opponent, 30, 0)
+    damaged_band(Opponent, 10, 0)
 }

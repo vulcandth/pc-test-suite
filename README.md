@@ -65,7 +65,7 @@ The default symbol file has the same path as the game file with a `.sym` extensi
 
 ### Make a game build
 
-The [build script](scripts/build-rom.sh) uses [revision 8d20fd09](https://github.com/Rangi42/polishedcrystal/commit/8d20fd096ae09a194410e4d2201492b62acdd194).
+The [build script](scripts/build-rom.sh) uses [revision 18e2f134](https://github.com/Rangi42/polishedcrystal/commit/18e2f134134f5fa2702c53451e94231fd1ee0b64).
 The default game file is `.local/polishedcrystal/polishedcrystal-3.3.0.gbc`.
 If `.local/polishedcrystal` already contains a checkout, the script keeps its current revision.
 
@@ -84,7 +84,7 @@ If `.local/polishedcrystal` already contains a checkout, the script keeps its cu
    cargo battle
    ```
 
-For platform information, refer to the [game installation instructions](https://github.com/Rangi42/polishedcrystal/blob/8d20fd096ae09a194410e4d2201492b62acdd194/INSTALL.md).
+For platform information, refer to the [game installation instructions](https://github.com/Rangi42/polishedcrystal/blob/18e2f134134f5fa2702c53451e94231fd1ee0b64/INSTALL.md).
 
 ## Select the tests
 
@@ -297,6 +297,7 @@ The full trace also includes the choices that the test supplied.
 | `before-recovery.png`, `before-recovery-02.png`, and subsequent images | The HP bar before recovery. Each number identifies the hit. |
 | `hit.png`, `hit-02.png`, and subsequent images | The display at the end of the damage routine for each strike. |
 | `evolution-choice.png` | The display when the game reads B to cancel an evolution. |
+| `evolution-cancelled.png` | The message that confirms the cancellation. |
 | `before-evolution.png`, `evolution.png` | The display before the evolution check and the last message image before the name change. |
 | `next-member.png`, `next-member-02.png` | The first and second replacement questions in a wild battle. |
 | `forfeit.png` | The selection to stop or continue a trainer battle. |
@@ -308,7 +309,8 @@ The full trace also includes the choices that the test supplied.
 | `victory.png`, `loss.png`, `draw.png`, `capture.png`, `escape.png` | The display before `finish` completes the battle. |
 
 The test software saves only the images that are available.
-For repeated choices in one turn, the next file names have the suffixes `-02`, `-03`, and so on.
+For repeated choices, the next file names have the suffixes `-02`, `-03`, and so on.
+The report keeps each evolution image across turns and after victory.
 It uses a temporary copy of the emulator for `settled.png`.
 The copy runs the game delay routine to complete the display update.
 If the game stops at `Crash`, the copy waits for the error screen.
@@ -320,7 +322,14 @@ Use an empty directory for each run.
 To check the failure files, run `cargo coverage --artifacts LOG DIRECTORY`.
 Use the test output file for `LOG` and the value of `PC_ARTIFACTS` for `DIRECTORY`.
 The command checks the summary, the message log and the trace for each failed test.
-It decodes `failure.png` and `settled.png` and checks that each image has 160 × 144 pixels.
+It decodes `failure.png`, `settled.png` and each frame in the trace.
+Each image must have 160 × 144 pixels.
+The game can clear the display at battle exit.
+If both final images are blank, open the last `message-` image.
+The command checks that this image is available and has visible content.
+A CPU fault can prevent the copy from drawing a later image.
+In this case, the command checks the fault in the trace.
+It requires a nonblank `failure.png` and the last nonblank message image.
 A link failure must have a report for each console.
 After a link battle ends with `finish`, the command also checks the result and record images.
 The [regression script](scripts/report-regressions.sh) does this check after each run.

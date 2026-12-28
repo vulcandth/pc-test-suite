@@ -56,7 +56,12 @@ fn prior(action: Move, movement: Move, ability: Ability) -> Result<()> {
     if movement != CURSE {
         b.accuracy_roll(Opponent, 0);
     }
-    b.turn(SPLASH, movement)?;
+    let first = b.turn(SPLASH, movement)?;
+    if matches!(movement, WRAP | FIRE_SPIN | WHIRLPOOL) {
+        assert!(first.before_residual.player.hp < first.before.player.hp);
+        assert_eq!(first.before_residual.player.wrap_turns, 8);
+        assert_eq!(first.after.player.wrap_turns, 7);
+    }
     let t = b.turn(action, SPLASH)?;
     assert_eq!(t.after_first.player.protected(), action == PROTECT);
     assert_eq!(t.after_first.player.enduring(), action == ENDURE);
@@ -72,26 +77,30 @@ fn prior(action: Move, movement: Move, ability: Ability) -> Result<()> {
 }
 
 macro_rules! indirect {
-    ($name:ident, $check:ident, $source:expr) => {
+    ($name:ident, $check:ident, $source:expr $(, $loss:literal, $guard:literal)?) => {
         mod $name {
             use super::*;
 
             #[test]
+            $(#[ignore = $loss])?
             fn protect_permits_damage() -> Result<()> {
                 $check(PROTECT, $source, CUTE_CHARM)
             }
 
             #[test]
+            $(#[ignore = $guard])?
             fn magic_guard_prevents_damage_during_protect() -> Result<()> {
                 $check(PROTECT, $source, MAGIC_GUARD)
             }
 
             #[test]
+            $(#[ignore = $loss])?
             fn endure_permits_damage() -> Result<()> {
                 $check(ENDURE, $source, CUTE_CHARM)
             }
 
             #[test]
+            $(#[ignore = $guard])?
             fn magic_guard_prevents_damage_during_endure() -> Result<()> {
                 $check(ENDURE, $source, MAGIC_GUARD)
             }
@@ -106,5 +115,18 @@ indirect!(sandstorm, weather, SANDSTORM);
 indirect!(hail, weather, HAIL);
 indirect!(leech_seed, prior, LEECH_SEED);
 indirect!(curse, prior, CURSE);
-indirect!(wrap, prior, WRAP);
+indirect!(
+    wrap,
+    prior,
+    WRAP,
+    "The binding damage depends on the current HP. See docs/regressions.md.",
+    "The game stops on the first turn of the trap. See docs/regressions.md."
+);
+indirect!(
+    fire_spin,
+    prior,
+    FIRE_SPIN,
+    "The binding damage depends on the current HP. See docs/regressions.md.",
+    "The game stops on the first turn of the trap. See docs/regressions.md."
+);
 indirect!(whirlpool, prior, WHIRLPOOL);

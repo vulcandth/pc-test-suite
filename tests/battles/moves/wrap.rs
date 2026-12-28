@@ -32,12 +32,18 @@ fn no_residual_damage_on_a_miss() -> Result<()> {
 }
 
 #[test]
-fn a_trap_expires_after_four_or_five_turns() -> Result<()> {
+fn a_trap_releases_the_target_after_four_or_five_damage_turns() -> Result<()> {
     let (mut b, _) = trap(WRAP, 89)?;
-    assert!((3..=4).contains(&b.opponent().wrap_turns));
-    for _ in 0..b.opponent().wrap_turns {
+    let left = b.opponent().wrap_turns;
+    assert!((4..=5).contains(&left));
+    for _ in 1..left {
         b.turn(SPLASH, SPLASH)?;
     }
+    assert!(b.check_action(Opponent, switch(2)).is_err());
+    let hp = b.opponent().hp;
+    b.turn(SPLASH, SPLASH)?;
+    assert_eq!(b.opponent().hp, hp);
+    assert_eq!(b.opponent().wrap_turns, 0);
     b.check_action(Opponent, switch(2))?;
     Ok(())
 }

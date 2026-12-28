@@ -57,9 +57,7 @@ jobs:
       - name: Build the revision from PR 1785
         if: matrix.target == 'evolution-pr-1785'
         run: |
-          JOBS=$(nproc) bash scripts/build-rom.sh .local/polishedcrystal d9aaae81a675fd27cf9c5096203c7cd4451ff4cd
-          # The PR has a different list of ability IDs. Use its own constants.
-          cargo run --locked --bin sync_ids -- .local/polishedcrystal
+          JOBS=$(nproc) bash scripts/build-rom.sh .local/polishedcrystal 84b7076c6ef7898f326efc40a53e0888aa170e38
           cargo run --locked --bin sync_ids -- .local/polishedcrystal --check
 
       - name: Verify one full turn before running the suite

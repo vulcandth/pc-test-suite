@@ -11,7 +11,7 @@ impl Choices {
         deadline: u64,
         trace: &mut Trace,
     ) -> Result<()> {
-        trace.checkpoint(emu, "before-evolution.png");
+        trace.evolution_step(emu, "before-evolution.png");
         let slot = emu.byte("wCurPartyMon")?.checked_add(1).filter(|&n| n <= 6);
         let Some(&next) = self.cancel_evolutions.front() else {
             return Ok(());
@@ -33,7 +33,7 @@ impl Choices {
             "no evolution input for player slot {next} at {}",
             emu.location()
         );
-        trace.checkpoint(emu, "evolution-choice.png");
+        trace.evolution_step(emu, "evolution-choice.png");
         emu.gb
             .set_buttons(Player::One, Buttons::default().with(Button::B, true));
         let result = messages::until(emu, &[cancel, complete, crash], deadline, trace);
@@ -44,6 +44,17 @@ impl Choices {
             "the game did not cancel evolution for player slot {next} at {}",
             emu.location()
         );
+        // Capture the confirmation after PrintText returns. The earlier
+        // animation frame shows the input, before the game reports the result.
+        for name in ["CancelEvolution", "ClearTileMap"] {
+            let point = emu.breakpoint(name)?;
+            ensure!(
+                messages::until(emu, &[point, crash], deadline, trace)? == point,
+                "game stopped before {name} for player slot {next} at {}",
+                emu.location()
+            );
+        }
+        trace.evolution_cancelled(emu);
         Ok(())
     }
 }

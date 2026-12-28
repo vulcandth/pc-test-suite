@@ -85,13 +85,16 @@ fn safe_name(name: &str) -> String {
         .collect()
 }
 
+type Snapshot = (&'static str, Option<usize>, Lcd);
+
 #[derive(Clone)]
 pub(crate) struct Trace {
     pub log: String,
     // The test software makes PNG files only after a failure.
-    frames: Vec<(&'static str, Option<usize>, Lcd)>,
+    frames: Vec<Snapshot>,
     screens: VecDeque<Lcd>,
-    evolution: Option<Lcd>,
+    // An evolution can occur several turns before the assertion.
+    evolution_frames: Vec<Snapshot>,
     pub messages: Messages,
     pub rewards: Vec<crate::RewardCheck>,
     pub transcript: String,
@@ -105,7 +108,7 @@ impl Trace {
             log,
             frames: Vec::new(),
             screens: VecDeque::new(),
-            evolution: None,
+            evolution_frames: Vec::new(),
             messages: Messages::default(),
             rewards: Vec::new(),
             transcript: String::from("Start\n"),
@@ -136,15 +139,23 @@ impl Trace {
     }
 
     // Let the LCD on a copy show the new text. Do not advance the cable clock.
+    fn display_frame(&mut self, emu: &Emulator, file: &'static str) -> Lcd {
+        emu.settled_lcd().unwrap_or_else(|e| {
+            self.log
+                .push_str(&format!("Display copy for {file} failed: {e:#}\n"));
+            emu.lcd()
+        })
+    }
+
     pub fn display_checkpoint(&mut self, emu: &Emulator, file: &'static str) {
-        match emu.settled_lcd() {
-            Ok(frame) => self.frames.push((file, None, frame)),
-            Err(e) => {
-                self.log
-                    .push_str(&format!("Display copy for {file} failed: {e:#}\n"));
-                self.checkpoint(emu, file);
-            }
-        }
+        let frame = self.display_frame(emu, file);
+        self.frames.push((file, None, frame));
+    }
+
+    pub fn evolution_cancelled(&mut self, emu: &Emulator) {
+        let file = "evolution-cancelled.png";
+        let frame = self.display_frame(emu, file);
+        self.evolution_frames.push((file, None, frame));
     }
 
     // Recovery can occur on a later strike. Keep the number of that strike.
@@ -182,10 +193,15 @@ impl Trace {
         self.screens.push_back(emu.lcd());
     }
 
-    pub fn evolved(&mut self) {
+    pub fn evolution_step(&mut self, emu: &Emulator, file: &'static str) {
+        self.evolution_frames.push((file, None, emu.lcd()));
+    }
+
+    pub fn evolution_message(&mut self, file: &'static str) {
         // The game clears the display before it updates the species name.
-        // Keep the last message even if the test continues for more turns.
-        self.evolution = self.screens.back().cloned();
+        if let Some(frame) = self.screens.back() {
+            self.evolution_frames.push((file, None, frame.clone()));
+        }
     }
 }
 
@@ -317,7 +333,7 @@ fn save(emu: &Emulator, root: &Path, trace: &Trace, reason: &str) -> Result<Path
     fs::write(dir.join("trace.txt"), &log)?;
     failure.save(dir.join("failure.png"))?;
     let mut copies = std::collections::HashMap::new();
-    for &(name, hit, ref frame) in &trace.frames {
+    for &(name, hit, ref frame) in trace.frames.iter().chain(&trace.evolution_frames) {
         let count = hit.unwrap_or_else(|| {
             let count = copies.entry(name).or_insert(0);
             *count += 1;
@@ -335,10 +351,6 @@ fn save(emu: &Emulator, root: &Path, trace: &Trace, reason: &str) -> Result<Path
         let file = format!("message-{:02}.png", index + 1);
         frame.save(dir.join(&file))?;
         log.push_str(&format!("Frame {}: {file}\n", frame.number));
-    }
-    if let Some(frame) = &trace.evolution {
-        frame.save(dir.join("evolution.png"))?;
-        log.push_str(&format!("Frame {}: evolution.png\n", frame.number));
     }
     match emu.settled_lcd() {
         Ok(frame) => {

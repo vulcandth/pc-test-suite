@@ -508,11 +508,15 @@ fn two_wild_choices_have_separate_images_and_cursor_positions() -> Result<()> {
 }
 
 #[test]
-fn a_speed_tie_roll_is_unused_for_different_priorities() -> Result<()> {
+fn a_second_speed_tie_roll_is_unused_for_different_priorities() -> Result<()> {
     let mut b = Battle::builder(mon(MEW, [QUICK_ATTACK]), mon(MEW, [SPLASH]))
         .artifacts(scratch())
         .start()?;
-    let err = b.speed_tie_roll(0).turn(QUICK_ATTACK, SPLASH).unwrap_err();
+    let err = b
+        .speed_tie_roll(0)
+        .speed_tie_roll(1)
+        .turn(QUICK_ATTACK, SPLASH)
+        .unwrap_err();
     assert!(
         format!("{err:#}").contains("unused Speed tie rolls"),
         "{err:#}"

@@ -363,7 +363,7 @@ assert!(t.after.player.focused());
 | `minimized()`, `identified()` | The effects of Minimize and Foresight. Check Evasion separately with `stage(Evasion)`. |
 | `unburdened()`, `flash_fire_active()` | The boost from Unburden or Flash Fire is active. |
 | `mean_look()` | This member used Mean Look to prevent the other member from leaving. |
-| `wrap_turns` | The count for Wrap, Fire Spin, or Whirlpool on this member. |
+| `wrap_turns` | The number of remaining checks for Wrap, Fire Spin, or Whirlpool. The last check releases the member without damage. |
 
 Use `after_first` to check an effect before the other side moves.
 The next example checks Destiny Bond before Tackle.
@@ -1049,7 +1049,13 @@ For two cancellations, give the two choices in the order of the animations.
 Use `frame_budget(3600)` if two members evolve on one turn.
 An unused choice causes an error.
 The game reads B during the animation.
-A failure report can include `before-evolution.png` and `evolution-choice.png`.
+The report keeps the images for each evolution attempt until the end of the battle.
+Check `before-evolution.png` for the start of the attempt.
+If the player presses B, compare `evolution-choice.png` with `evolution-cancelled.png`.
+The second image shows the confirmation on a copy of the display.
+For an accepted evolution, check `evolution.png`.
+A second image of the same kind has the suffix `-02`, for example `evolution-02.png`.
+See the [image tests](../tests/battles/diagnostics/evolution_choice.rs).
 See the [cancellation tests](../tests/battles/evolution/cancellation.rs) and the [rules for each method](mechanics.md#evolution-during-and-after-battle).
 Use `.form(form::SPIKY_EARED)` to select Spiky-eared Pichu for a control.
 
@@ -1242,9 +1248,11 @@ Refer to the [examples for both sides](../tests/battles/accuracy/rolls.rs).
 
 ### Speed ties
 
-Use `speed_tie_roll` to set the random byte for the final Speed comparison.
+Use `speed_tie_roll` to set the byte for a Speed tie in the move order routine.
+The game can use the byte before it compares move priority.
+A higher priority still takes precedence.
 Other Speed checks for items and abilities cannot use this value.
-In a normal battle, an odd value selects the player.
+At equal priority, an odd value selects the player in a normal battle.
 An even value selects the opponent.
 If the game does not need the value, the test fails.
 

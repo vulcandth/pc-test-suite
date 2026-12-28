@@ -112,7 +112,8 @@ fn opponent_focus_sash_stays_when_the_move_succeeds() -> Result<()> {
 
 fn band(side: Side, self_hit: bool, value: u8, expected: u16) -> Result<()> {
     let mut b = setup(side, ROCK_HEAD, FOCUS_BAND, false)?;
-    b.roll_in(3, u8::from(!self_hit)).optional_rolls([value]);
+    b.roll_in(3, u8::from(!self_hit))
+        .optional_roll_in(100, value);
     let attack = if self_hit {
         SPLASH
     } else {
@@ -121,7 +122,7 @@ fn band(side: Side, self_hit: bool, value: u8, expected: u16) -> Result<()> {
     };
     let t = play(&mut b, side, SPLASH, attack)?;
     assert_eq!(t.messages.contains("It hurt itself"), self_hit);
-    assert_eq!(t.optional_rolls, [value]);
+    assert_eq!(t.optional_ranges, [(100, value)]);
     let holder = t.after.active(side);
     assert_eq!(holder.hp, expected);
     assert_eq!(holder.item, FOCUS_BAND);
@@ -130,44 +131,44 @@ fn band(side: Side, self_hit: bool, value: u8, expected: u16) -> Result<()> {
 
 #[test]
 #[ignore = "Confusion bypasses the survival checks. See docs/regressions.md."]
-fn player_focus_band_stops_confusion_on_29() -> Result<()> {
-    band(Player, true, 29, 1)
+fn player_focus_band_stops_confusion_on_9() -> Result<()> {
+    band(Player, true, 9, 1)
 }
 
 #[test]
 #[ignore = "Confusion bypasses the survival checks. See docs/regressions.md."]
-fn player_focus_band_checks_confusion_and_fails_on_30() -> Result<()> {
-    band(Player, true, 30, 0)
+fn player_focus_band_checks_confusion_and_fails_on_10() -> Result<()> {
+    band(Player, true, 10, 0)
 }
 
 #[test]
-fn player_focus_band_stops_dragon_rage_on_29() -> Result<()> {
-    band(Player, false, 29, 1)
+fn player_focus_band_stops_dragon_rage_on_9() -> Result<()> {
+    band(Player, false, 9, 1)
 }
 
 #[test]
-fn player_focus_band_checks_dragon_rage_and_fails_on_30() -> Result<()> {
-    band(Player, false, 30, 0)
-}
-
-#[test]
-#[ignore = "Confusion bypasses the survival checks. See docs/regressions.md."]
-fn opponent_focus_band_stops_confusion_on_29() -> Result<()> {
-    band(Opponent, true, 29, 1)
+fn player_focus_band_checks_dragon_rage_and_fails_on_10() -> Result<()> {
+    band(Player, false, 10, 0)
 }
 
 #[test]
 #[ignore = "Confusion bypasses the survival checks. See docs/regressions.md."]
-fn opponent_focus_band_checks_confusion_and_fails_on_30() -> Result<()> {
-    band(Opponent, true, 30, 0)
+fn opponent_focus_band_stops_confusion_on_9() -> Result<()> {
+    band(Opponent, true, 9, 1)
 }
 
 #[test]
-fn opponent_focus_band_stops_dragon_rage_on_29() -> Result<()> {
-    band(Opponent, false, 29, 1)
+#[ignore = "Confusion bypasses the survival checks. See docs/regressions.md."]
+fn opponent_focus_band_checks_confusion_and_fails_on_10() -> Result<()> {
+    band(Opponent, true, 10, 0)
 }
 
 #[test]
-fn opponent_focus_band_checks_dragon_rage_and_fails_on_30() -> Result<()> {
-    band(Opponent, false, 30, 0)
+fn opponent_focus_band_stops_dragon_rage_on_9() -> Result<()> {
+    band(Opponent, false, 9, 1)
+}
+
+#[test]
+fn opponent_focus_band_checks_dragon_rage_and_fails_on_10() -> Result<()> {
+    band(Opponent, false, 10, 0)
 }

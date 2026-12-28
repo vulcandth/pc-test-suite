@@ -15,7 +15,6 @@ fn knockout(ability: Ability) -> Result<Battle> {
 }
 
 #[test]
-#[ignore = "The reference game stops at Crash when the target faints"]
 fn attacker_loses_the_targets_remaining_hp() -> Result<()> {
     let b = knockout(innards_out())?;
     assert_eq!(b.player().max_hp - b.player().hp, 10);

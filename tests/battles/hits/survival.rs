@@ -103,16 +103,15 @@ fn opponent_endure_precedes_sturdy_on_both_kicks() -> Result<()> {
     endure(Opponent, STURDY, NO_ITEM)
 }
 
-fn band(side: Side, bytes: &[u8], hp: u16) -> Result<()> {
+fn band(side: Side, rolls: &[u8], hp: u16) -> Result<()> {
     let mut b = ready(side, holder(ROCK_HEAD, FOCUS_BAND))?;
-    for _ in bytes {
-        b.roll_in(24, 23).roll_in(16, 15);
+    for &roll in rolls {
+        b.roll_in(24, 23).roll_in(16, 15).roll_in(100, roll);
     }
-    b.rolls(bytes.iter().copied());
     let t = kicks(&mut b, side, SPLASH)?;
-    assert_eq!(t.hits.len(), bytes.len());
-    for (hit, byte) in t.hits.iter().zip(bytes) {
-        assert_eq!(hit.survival, (*byte == 29).then_some(Survival::FocusBand));
+    assert_eq!(t.hits.len(), rolls.len());
+    for (hit, &roll) in t.hits.iter().zip(rolls) {
+        assert_eq!(hit.survival, (roll < 10).then_some(Survival::FocusBand));
     }
     assert_eq!(t.after.active(side).hp, hp);
     assert_eq!(t.after.active(side).item, FOCUS_BAND);
@@ -121,32 +120,32 @@ fn band(side: Side, bytes: &[u8], hp: u16) -> Result<()> {
 
 #[test]
 fn player_focus_band_can_survive_both_kicks() -> Result<()> {
-    band(Player, &[29, 29], 1)
+    band(Player, &[9, 9], 1)
 }
 
 #[test]
 fn player_focus_band_can_fail_on_the_second_kick() -> Result<()> {
-    band(Player, &[29, 30], 0)
+    band(Player, &[9, 10], 0)
 }
 
 #[test]
 fn player_focus_band_can_fail_on_the_first_kick() -> Result<()> {
-    band(Player, &[30], 0)
+    band(Player, &[10], 0)
 }
 
 #[test]
 fn opponent_focus_band_can_survive_both_kicks() -> Result<()> {
-    band(Opponent, &[29, 29], 1)
+    band(Opponent, &[9, 9], 1)
 }
 
 #[test]
 fn opponent_focus_band_can_fail_on_the_second_kick() -> Result<()> {
-    band(Opponent, &[29, 30], 0)
+    band(Opponent, &[9, 10], 0)
 }
 
 #[test]
 fn opponent_focus_band_can_fail_on_the_first_kick() -> Result<()> {
-    band(Opponent, &[30], 0)
+    band(Opponent, &[10], 0)
 }
 
 #[test]

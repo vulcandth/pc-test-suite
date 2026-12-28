@@ -1,7 +1,6 @@
 use pc_test_suite::prelude::*;
 
-// Exclude the direct hit from the total. Each turn costs 235 / 8 = 29 HP.
-fn damage(movement: Move, duration: u8, through: u8) -> Result<()> {
+fn start(movement: Move, duration: u8) -> Result<Battle> {
     let held = if duration == 7 {
         item::GRIP_CLAW
     } else {
@@ -16,10 +15,17 @@ fn damage(movement: Move, duration: u8, through: u8) -> Result<()> {
     if duration != 7 {
         b.rolls([duration - 4]);
     }
+    Ok(b)
+}
+
+// Exclude the direct hit from the total. Each turn costs 235 / 8 = 29 HP.
+fn damage(movement: Move, duration: u8, through: u8) -> Result<()> {
+    let mut b = start(movement, duration)?;
     let t = b.turn(movement, SPLASH)?;
     let target = t.before_residual.opponent;
     assert_eq!(target.max_hp, 235);
-    assert_eq!(target.wrap_turns, duration);
+    // The last check releases the target without damage.
+    assert_eq!(target.wrap_turns, duration + 1);
     for _ in 1..through {
         b.turn(SPLASH, SPLASH)?;
     }
@@ -28,100 +34,172 @@ fn damage(movement: Move, duration: u8, through: u8) -> Result<()> {
 }
 
 #[test]
-#[ignore = "The trap causes no damage on the last turn. See docs/regressions.md."]
+#[ignore = "The binding damage depends on the current HP. See docs/regressions.md."]
 fn wrap_without_grip_claw_damages_for_4_turns() -> Result<()> {
     damage(WRAP, 4, 4)
 }
 
 #[test]
+#[ignore = "The binding damage depends on the current HP. See docs/regressions.md."]
 fn wrap_without_grip_claw_through_turn_3_of_4() -> Result<()> {
     damage(WRAP, 4, 3)
 }
 
 #[test]
-#[ignore = "The trap causes no damage on the last turn. See docs/regressions.md."]
+#[ignore = "The binding damage depends on the current HP. See docs/regressions.md."]
 fn wrap_without_grip_claw_damages_for_5_turns() -> Result<()> {
     damage(WRAP, 5, 5)
 }
 
 #[test]
+#[ignore = "The binding damage depends on the current HP. See docs/regressions.md."]
 fn wrap_without_grip_claw_through_turn_4_of_5() -> Result<()> {
     damage(WRAP, 5, 4)
 }
 
 #[test]
-#[ignore = "The trap causes no damage on the last turn. See docs/regressions.md."]
+#[ignore = "The binding damage depends on the current HP. See docs/regressions.md."]
 fn wrap_with_grip_claw_damages_for_7_turns() -> Result<()> {
     damage(WRAP, 7, 7)
 }
 
 #[test]
+#[ignore = "The binding damage depends on the current HP. See docs/regressions.md."]
 fn wrap_with_grip_claw_through_turn_6_of_7() -> Result<()> {
     damage(WRAP, 7, 6)
 }
 
 #[test]
-#[ignore = "The trap causes no damage on the last turn. See docs/regressions.md."]
+#[ignore = "The binding damage depends on the current HP. See docs/regressions.md."]
 fn fire_spin_without_grip_claw_damages_for_4_turns() -> Result<()> {
     damage(FIRE_SPIN, 4, 4)
 }
 
 #[test]
+#[ignore = "The binding damage depends on the current HP. See docs/regressions.md."]
 fn fire_spin_without_grip_claw_through_turn_3_of_4() -> Result<()> {
     damage(FIRE_SPIN, 4, 3)
 }
 
 #[test]
-#[ignore = "The trap causes no damage on the last turn. See docs/regressions.md."]
+#[ignore = "The binding damage depends on the current HP. See docs/regressions.md."]
 fn fire_spin_without_grip_claw_damages_for_5_turns() -> Result<()> {
     damage(FIRE_SPIN, 5, 5)
 }
 
 #[test]
+#[ignore = "The binding damage depends on the current HP. See docs/regressions.md."]
 fn fire_spin_without_grip_claw_through_turn_4_of_5() -> Result<()> {
     damage(FIRE_SPIN, 5, 4)
 }
 
 #[test]
-#[ignore = "The trap causes no damage on the last turn. See docs/regressions.md."]
+#[ignore = "The binding damage depends on the current HP. See docs/regressions.md."]
 fn fire_spin_with_grip_claw_damages_for_7_turns() -> Result<()> {
     damage(FIRE_SPIN, 7, 7)
 }
 
 #[test]
+#[ignore = "The binding damage depends on the current HP. See docs/regressions.md."]
 fn fire_spin_with_grip_claw_through_turn_6_of_7() -> Result<()> {
     damage(FIRE_SPIN, 7, 6)
 }
 
 #[test]
-#[ignore = "The trap causes no damage on the last turn. See docs/regressions.md."]
+#[ignore = "The binding damage depends on the current HP. See docs/regressions.md."]
 fn whirlpool_without_grip_claw_damages_for_4_turns() -> Result<()> {
     damage(WHIRLPOOL, 4, 4)
 }
 
 #[test]
+#[ignore = "The binding damage depends on the current HP. See docs/regressions.md."]
 fn whirlpool_without_grip_claw_through_turn_3_of_4() -> Result<()> {
     damage(WHIRLPOOL, 4, 3)
 }
 
 #[test]
-#[ignore = "The trap causes no damage on the last turn. See docs/regressions.md."]
+#[ignore = "The binding damage depends on the current HP. See docs/regressions.md."]
 fn whirlpool_without_grip_claw_damages_for_5_turns() -> Result<()> {
     damage(WHIRLPOOL, 5, 5)
 }
 
 #[test]
+#[ignore = "The binding damage depends on the current HP. See docs/regressions.md."]
 fn whirlpool_without_grip_claw_through_turn_4_of_5() -> Result<()> {
     damage(WHIRLPOOL, 5, 4)
 }
 
 #[test]
-#[ignore = "The trap causes no damage on the last turn. See docs/regressions.md."]
+#[ignore = "The binding damage depends on the current HP. See docs/regressions.md."]
 fn whirlpool_with_grip_claw_damages_for_7_turns() -> Result<()> {
     damage(WHIRLPOOL, 7, 7)
 }
 
 #[test]
+#[ignore = "The binding damage depends on the current HP. See docs/regressions.md."]
 fn whirlpool_with_grip_claw_through_turn_6_of_7() -> Result<()> {
     damage(WHIRLPOOL, 7, 6)
+}
+
+// The target must lose HP on each damage turn. The total has a separate test.
+fn duration(movement: Move, count: u8) -> Result<()> {
+    let mut b = start(movement, count)?;
+    let t = b.turn(movement, SPLASH)?;
+    assert!(t.after.opponent.hp < t.before_residual.opponent.hp);
+    for _ in 1..count {
+        let t = b.turn(SPLASH, SPLASH)?;
+        assert!(t.after.opponent.hp < t.before.opponent.hp);
+        t.messages.assert_absent("released from");
+    }
+    assert!(b.opponent().hp > 0);
+    let release = b.turn(SPLASH, SPLASH)?;
+    assert_eq!(release.before.opponent.hp, release.after.opponent.hp);
+    release.messages.assert_contains("released from");
+    assert_eq!(release.after.opponent.wrap_turns, 0);
+    Ok(())
+}
+
+#[test]
+fn wrap_has_4_damage_turns_before_release() -> Result<()> {
+    duration(WRAP, 4)
+}
+
+#[test]
+fn wrap_has_5_damage_turns_before_release() -> Result<()> {
+    duration(WRAP, 5)
+}
+
+#[test]
+fn wrap_has_7_damage_turns_before_release() -> Result<()> {
+    duration(WRAP, 7)
+}
+
+#[test]
+fn fire_spin_has_4_damage_turns_before_release() -> Result<()> {
+    duration(FIRE_SPIN, 4)
+}
+
+#[test]
+fn fire_spin_has_5_damage_turns_before_release() -> Result<()> {
+    duration(FIRE_SPIN, 5)
+}
+
+#[test]
+fn fire_spin_has_7_damage_turns_before_release() -> Result<()> {
+    duration(FIRE_SPIN, 7)
+}
+
+#[test]
+fn whirlpool_has_4_damage_turns_before_release() -> Result<()> {
+    duration(WHIRLPOOL, 4)
+}
+
+#[test]
+fn whirlpool_has_5_damage_turns_before_release() -> Result<()> {
+    duration(WHIRLPOOL, 5)
+}
+
+#[test]
+fn whirlpool_has_7_damage_turns_before_release() -> Result<()> {
+    duration(WHIRLPOOL, 7)
 }

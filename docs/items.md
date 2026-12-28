@@ -10,8 +10,8 @@ A test can include more than one battle.
 The table does not measure all possible interactions.
 
 Use `cargo battle items::leftovers::` to check one module.
-Use `cargo battle items::` for the 504 usual tests.
-Use `cargo regressions items::` for the 14 [separate tests](regressions.md).
+Use `cargo battle items::` for the 506 usual tests.
+Use `cargo regressions items::` for the 20 [separate tests](regressions.md).
 Use `cargo coverage --write` to update this table.
 
 | Game constant | Usual tests | Separate tests |
@@ -25,7 +25,7 @@ Use `cargo coverage --write` to update this table.
 | [`BERRY_JUICE`](../tests/battles/items/berry_juice.rs) | 4 | 0 |
 | [`BERSERK_GENE`](../tests/battles/items/berserk_gene.rs) | 5 | 0 |
 | [`BIG_ROOT`](../tests/battles/items/big_root.rs) | 3 | 0 |
-| [`BINDING_BAND`](../tests/battles/items/binding_band.rs) | 3 | 0 |
+| [`BINDING_BAND`](../tests/battles/items/binding_band.rs) | 6 | 5 |
 | [`BLACKGLASSES`](../tests/battles/items/blackglasses.rs) | 3 | 0 |
 | [`BLACK_BELT`](../tests/battles/items/black_belt.rs) | 3 | 0 |
 | [`BLACK_SLUDGE`](../tests/battles/items/black_sludge.rs) | 2 | 0 |
@@ -63,7 +63,7 @@ Use `cargo coverage --write` to update this table.
 | [`GRIP_CLAW`](../tests/battles/items/grip_claw.rs) | 3 | 0 |
 | [`HARD_STONE`](../tests/battles/items/hard_stone.rs) | 3 | 0 |
 | [`HEAT_ROCK`](../tests/battles/items/heat_rock.rs) | 3 | 0 |
-| [`HEAVY_BOOTS`](../tests/battles/items/heavy_boots.rs) | 5 | 0 |
+| [`HEAVY_BOOTS`](../tests/battles/items/heavy_boots.rs) | 4 | 1 |
 | [`HONDEW_BERRY`](../tests/battles/items/hondew_berry.rs) | 2 | 0 |
 | [`ICY_ROCK`](../tests/battles/items/icy_rock.rs) | 3 | 0 |
 | [`IRON_BALL`](../tests/battles/items/iron_ball.rs) | 5 | 0 |

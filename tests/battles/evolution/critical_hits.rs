@@ -7,7 +7,7 @@ fn duck() -> Mon {
         .level(30)
 }
 
-fn hit(b: &mut Battle, critical: bool) -> Result<()> {
+pub(super) fn hit(b: &mut Battle, critical: bool) -> Result<()> {
     let turn = b
         .roll_in(24, if critical { 0 } else { 23 })
         .turn(QUICK_ATTACK, SPLASH)?;
@@ -393,5 +393,61 @@ fn the_b_button_can_stop_the_evolution_after_three_critical_hits() -> Result<()>
     b.cancel_evolution(1).finish()?;
     assert_eq!(b.party(Player, 1)?.species, FARFETCH_D);
     b.messages().assert_has("Huh? Farfetch'd stopped evolving!");
+    Ok(())
+}
+
+// A faint does not remove earlier critical hits. The member needs HP at victory.
+fn revive_before_victory(return_to_field: bool, third: bool) -> Result<Battle> {
+    let foe = mon(MAGIKARP, [SPLASH, DRAGON_RAGE]).level(5).hp(1);
+    let count = if return_to_field { 3 } else { 4 };
+    let mut b = Battle::builder(
+        [duck().hp(40), mon(RAICHU, [QUICK_ATTACK, SPLASH])],
+        vec![foe; count],
+    )
+    .bag([(item::REVIVE, 1)])
+    .evolution(AfterBattle)
+    .start()?;
+    hit(&mut b, true)?;
+    hit(&mut b, true)?;
+    if !return_to_field {
+        hit(&mut b, third)?;
+    }
+    b.turn(SPLASH, DRAGON_RAGE)?;
+    assert!(b.party(Player, 1)?.fainted());
+    b.turn(use_item(item::REVIVE).on(1), SPLASH)?;
+    assert!(!b.party(Player, 1)?.fainted());
+    if return_to_field {
+        b.turn(switch(1), SPLASH)?;
+    }
+    hit(&mut b, return_to_field && third)?;
+    b.finish()?;
+    Ok(b)
+}
+
+#[test]
+fn a_revived_farfetchd_can_evolve_from_the_bench() -> Result<()> {
+    let b = revive_before_victory(false, true)?;
+    assert_eq!(b.party(Player, 1)?.species, SIRFETCH_D);
+    Ok(())
+}
+
+#[test]
+fn two_critical_hits_before_a_revive_do_not_permit_evolution() -> Result<()> {
+    let b = revive_before_victory(false, false)?;
+    assert_eq!(b.party(Player, 1)?.species, FARFETCH_D);
+    Ok(())
+}
+
+#[test]
+fn a_critical_hit_after_a_revive_can_complete_the_three_hits() -> Result<()> {
+    let b = revive_before_victory(true, true)?;
+    assert_eq!(b.party(Player, 1)?.species, SIRFETCH_D);
+    Ok(())
+}
+
+#[test]
+fn an_ordinary_hit_after_a_revive_keeps_farfetchd() -> Result<()> {
+    let b = revive_before_victory(true, false)?;
+    assert_eq!(b.party(Player, 1)?.species, FARFETCH_D);
     Ok(())
 }

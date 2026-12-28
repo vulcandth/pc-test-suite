@@ -21,13 +21,11 @@ fn opponent_switches_first_without_items() -> Result<()> {
 }
 
 #[test]
-#[ignore = "Move order items change two switches. See docs/regressions.md."]
 fn player_custap_cannot_speed_up_a_switch() -> Result<()> {
     switches(Player, CUSTAP_BERRY, NO_ITEM)
 }
 
 #[test]
-#[ignore = "Move order items change two switches. See docs/regressions.md."]
 fn opponent_lagging_tail_cannot_delay_a_switch() -> Result<()> {
     switches(Player, NO_ITEM, LAGGING_TAIL)
 }
@@ -43,13 +41,11 @@ fn player_switches_first_without_items() -> Result<()> {
 }
 
 #[test]
-#[ignore = "Move order items change two switches. See docs/regressions.md."]
 fn opponent_custap_cannot_speed_up_a_switch() -> Result<()> {
     switches(Opponent, CUSTAP_BERRY, NO_ITEM)
 }
 
 #[test]
-#[ignore = "Move order items change two switches. See docs/regressions.md."]
 fn player_lagging_tail_cannot_delay_a_switch() -> Result<()> {
     switches(Opponent, NO_ITEM, LAGGING_TAIL)
 }

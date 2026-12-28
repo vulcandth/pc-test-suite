@@ -24,7 +24,6 @@ fn check(hp: u16, ours: Move, theirs: Move, first: Side, held: Item) -> Result<(
 }
 
 #[test]
-#[ignore = "Custap Berry stays in the item slot for unequal priorities. See docs/regressions.md."]
 fn eats_before_a_higher_priority_attack() -> Result<()> {
     check(32, SPLASH, QUICK_ATTACK, Opponent, NO_ITEM)
 }
@@ -35,7 +34,6 @@ fn keeps_above_the_limit_against_a_higher_priority_attack() -> Result<()> {
 }
 
 #[test]
-#[ignore = "Custap Berry stays in the item slot for unequal priorities. See docs/regressions.md."]
 fn eats_before_a_lower_priority_move() -> Result<()> {
     check(32, QUICK_ATTACK, SPLASH, Player, NO_ITEM)
 }
@@ -64,13 +62,11 @@ fn change(first: Mon, second: Mon, expected: Item) -> Result<()> {
 }
 
 #[test]
-#[ignore = "Custap Berry stays in the item slot for unequal priorities. See docs/regressions.md."]
 fn eats_when_the_other_team_switches() -> Result<()> {
     change(foe(), reserve(), NO_ITEM)
 }
 
 #[test]
-#[ignore = "Custap Berry stays in the item slot for unequal priorities. See docs/regressions.md."]
 fn eats_before_an_opponent_with_unnerve_enters() -> Result<()> {
     change(foe(), snake(ability::UNNERVE), NO_ITEM)
 }
@@ -81,7 +77,6 @@ fn unnerve_prevents_use_even_when_its_user_leaves() -> Result<()> {
 }
 
 #[test]
-#[ignore = "Custap Berry stays in the item slot for unequal priorities. See docs/regressions.md."]
 fn shed_skin_permits_use_when_its_user_leaves() -> Result<()> {
     change(snake(ability::SHED_SKIN), foe(), NO_ITEM)
 }
@@ -95,7 +90,6 @@ fn the_holder_keeps_the_berry_on_a_switch() -> Result<()> {
 }
 
 #[test]
-#[ignore = "Move order items change two switches. See docs/regressions.md."]
 fn the_holder_keeps_the_berry_when_both_teams_switch() -> Result<()> {
     let mut b = Battle::new([berry(32), reserve()], [foe(), reserve()])?;
     b.turn(switch(2), switch(2))?;
@@ -104,7 +98,6 @@ fn the_holder_keeps_the_berry_when_both_teams_switch() -> Result<()> {
 }
 
 #[test]
-#[ignore = "Custap Berry stays in the item slot for unequal priorities. See docs/regressions.md."]
 fn the_opponent_eats_before_a_player_switch() -> Result<()> {
     let mut b = Battle::new([foe(), reserve()], berry(32))?;
     let t = b.turn(switch(2), SPLASH)?;

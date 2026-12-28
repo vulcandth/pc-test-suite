@@ -1,3 +1,4 @@
+mod announcements;
 mod armor_tail;
 mod custap;
 mod held;

@@ -7,8 +7,8 @@ A test can include more than one battle.
 The table does not measure all possible interactions.
 
 Use `cargo battle abilities::chlorophyll::` to check one module.
-Use `cargo battle abilities::` for the 394 usual tests.
-Use `cargo regressions abilities::` for the 8 [separate tests](regressions.md).
+Use `cargo battle abilities::` for the 395 usual tests.
+Use `cargo regressions abilities::` for the 7 [separate tests](regressions.md).
 Use `cargo coverage --write` to update this table.
 
 | Game constant | Usual tests | Separate tests |
@@ -66,7 +66,7 @@ Use `cargo coverage --write` to update this table.
 | [`IMMUNITY`](../tests/battles/abilities/immunity.rs) | 2 | 0 |
 | [`IMPOSTER`](../tests/battles/abilities/imposter.rs) | 2 | 0 |
 | [`INFILTRATOR`](../tests/battles/abilities/infiltrator.rs) | 2 | 0 |
-| [`INNARDS_OUT`](../tests/battles/abilities/innards_out.rs) | 2 | 1 |
+| [`INNARDS_OUT`](../tests/battles/abilities/innards_out.rs) | 3 | 0 |
 | [`INNER_FOCUS`](../tests/battles/abilities/inner_focus.rs) | 2 | 0 |
 | [`INSOMNIA`](../tests/battles/abilities/insomnia.rs) | 2 | 0 |
 | [`INTIMIDATE`](../tests/battles/abilities/intimidate.rs) | 4 | 0 |

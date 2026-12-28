@@ -22,7 +22,14 @@ fn matchup(
     format: BattleFormat,
     blocked: bool,
 ) -> Result<()> {
-    let mut b = builder(side, mon(WOBBUFFET, [reply]), mon(species, [attack]))
+    // A flinch from Stench would prevent the reply before the type check.
+    let attacker = mon(species, [attack]);
+    let attacker = if species == GRIMER {
+        attacker.ability(ability::STICKY_HOLD)
+    } else {
+        attacker
+    };
+    let mut b = builder(side, mon(WOBBUFFET, [reply]), attacker)
         .format(format)
         .start()?;
     check(&mut b, side, reply, attack, blocked)

@@ -51,37 +51,33 @@ fn residual(side: Side, ability: Ability) -> Result<()> {
 }
 
 #[test]
-#[ignore = "The game stops at Crash when Innards Out activates. See docs/regressions.md."]
 fn player_a_noncontact_hit_costs_the_last_seventeen_hp() -> Result<()> {
     strike_count(Player, EARLY_BIRD, innards(), 17, 0, 17)
 }
 
 #[test]
-#[ignore = "The game stops at Crash when Innards Out activates. See docs/regressions.md."]
 fn player_a_second_hit_costs_the_total_loss() -> Result<()> {
     strike_count(Player, PARENTAL_BOND, innards(), 53, 0, 53)
 }
 
 #[test]
-#[ignore = "The game stops at Crash when Innards Out activates. See docs/regressions.md."]
+#[ignore = "Innards Out damages a user with Magic Guard. See docs/regressions.md."]
 fn player_magic_guard_prevents_damage_from_the_knockout() -> Result<()> {
     strike_count(Player, MAGIC_GUARD, innards(), 17, 0, 0)
 }
 
 #[test]
-#[ignore = "The game stops at Crash when Innards Out activates. See docs/regressions.md."]
 fn opponent_a_noncontact_hit_costs_the_last_seventeen_hp() -> Result<()> {
     strike_count(Opponent, EARLY_BIRD, innards(), 17, 0, 17)
 }
 
 #[test]
-#[ignore = "The game stops at Crash when Innards Out activates. See docs/regressions.md."]
 fn opponent_a_second_hit_costs_the_total_loss() -> Result<()> {
     strike_count(Opponent, PARENTAL_BOND, innards(), 53, 0, 53)
 }
 
 #[test]
-#[ignore = "The game stops at Crash when Innards Out activates. See docs/regressions.md."]
+#[ignore = "Innards Out damages a user with Magic Guard. See docs/regressions.md."]
 fn opponent_magic_guard_prevents_damage_from_the_knockout() -> Result<()> {
     strike_count(Opponent, MAGIC_GUARD, innards(), 17, 0, 0)
 }
