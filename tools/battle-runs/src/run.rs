@@ -36,7 +36,7 @@ pub fn battle(root: &Path, command: &str, args: &[String], ignored: bool) -> Res
     }) {
         return Ok(status(child.status()?));
     }
-    run(root, command, vec![child], None)
+    run(root, command, vec![child], None, Instant::now())
 }
 
 fn run(
@@ -44,8 +44,8 @@ fn run(
     command: &str,
     processes: Vec<Command>,
     expected: Option<usize>,
+    started: Instant,
 ) -> Result<i32> {
-    let started = Instant::now();
     let run = Run::create(root, command)?;
     let log_path = run.path.join("battles.log");
     let mut log = fs::File::create(&log_path)?;
@@ -58,8 +58,8 @@ fn run(
     let mut exit = 0;
     for (i, mut command) in processes.into_iter().enumerate() {
         if i != 0 {
-            log.write_all(NEXT_BATCH.as_bytes())?;
-            print!("{NEXT_BATCH}");
+            writeln!(log, "\n{NEXT_BATCH}")?;
+            println!("\n{NEXT_BATCH}");
         }
         let mut child = command
             .env("PC_ARTIFACTS", std::path::absolute(&run.path)?)
@@ -187,6 +187,8 @@ pub fn rerun(root: &Path, command: &str, text: &str, release: bool) -> Result<i3
         cmd.args(["--", "--include-ignored"]);
         cmd
     };
+    // The list command can compile the tests after a source change.
+    let started = Instant::now();
     let compiled = prepare().arg("--list").stderr(Stdio::inherit()).output()?;
     if !compiled.status.success() {
         return Ok(status(compiled.status));
@@ -200,7 +202,7 @@ pub fn rerun(root: &Path, command: &str, text: &str, release: bool) -> Result<i3
             cmd
         })
         .collect();
-    run(root, command, processes, Some(names.len()))
+    run(root, command, processes, Some(names.len()), started)
 }
 
 #[cfg(test)]

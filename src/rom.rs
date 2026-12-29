@@ -186,7 +186,9 @@ impl Rom {
         self.symbols
             .iter()
             .filter(|(_, sym)| sym.bank == bank && sym.address <= pc)
-            .max_by_key(|(_, sym)| sym.address)
+            // An address can have several labels, such as BattleTurn and
+            // BattleTurn.loop. Use the same label in each failure report.
+            .min_by_key(|(name, sym)| (std::cmp::Reverse(sym.address), name.contains('.'), *name))
             .map_or("?", |(name, _)| name)
     }
 }
@@ -260,6 +262,21 @@ mod tests {
             map["Battle.loop"].breakpoint().unwrap(),
             map["B"].breakpoint().unwrap()
         );
+    }
+
+    #[test]
+    fn a_report_prefers_a_global_label_at_the_nearest_address() -> Result<()> {
+        let rom = Rom {
+            bytes: Vec::new(),
+            symbols: parse_symbols(
+                "0f:4109 BattleTurn.loop\n0f:4109 StartTurn\n0f:4109 BattleTurn\n0f:4110 BattleTurn.next\n10:410a Other",
+            )?,
+            path: "probe".into(),
+        };
+        assert_eq!(rom.nearest(0x0f, 0x410a), "BattleTurn");
+        assert_eq!(rom.nearest(0x0f, 0x4111), "BattleTurn.next");
+        assert_eq!(rom.nearest(0x0f, 0x4108), "?");
+        Ok(())
     }
 
     #[test]

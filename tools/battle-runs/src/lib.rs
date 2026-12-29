@@ -14,7 +14,8 @@ use std::{
 };
 
 pub const HEADER: &str = "Battle run ";
-pub const NEXT_BATCH: &str = "\n--- Next battle test process ---\n";
+// A saved console log can have LF or CRLF line endings.
+pub const NEXT_BATCH: &str = "--- Next battle test process ---";
 
 #[derive(Debug, Default)]
 pub struct Report<'a> {
@@ -143,10 +144,12 @@ mod tests {
     fn the_batch_marker_is_required_between_results() -> Result<()> {
         let second = RUN.replace("moves::a", "moves::r#return::case");
         assert!(Report::read(&format!("{RUN}{second}")).is_err());
-        let text = format!("{RUN}{NEXT_BATCH}{second}");
+        let text = format!("{RUN}\n{NEXT_BATCH}\n{second}");
         let report = Report::read(&text)?;
         assert_eq!(report.passed, 2);
         assert_eq!(report.names(), "moves::a\nmoves::r#return::case\n");
+        let windows = text.replace('\n', "\r\n");
+        assert_eq!(Report::read(&windows)?.names(), report.names());
         assert!(Report::read(&format!("{RUN}{NEXT_BATCH}{RUN}")).is_err());
         assert!(Report::read(&format!("{RUN}{NEXT_BATCH}")).is_err());
         Ok(())
