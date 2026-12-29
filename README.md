@@ -88,12 +88,36 @@ For platform information, refer to the [game installation instructions](https://
 
 ## Select the tests
 
+By default, `cargo battle` skips tests that have the `#[ignore]` attribute.
+To include these tests, put `-- --include-ignored` after the test name or the module name.
+The first `--` tells Cargo to send the remaining arguments to the test program.
+
+```sh
+cargo battle abilities::chlorophyll:: -- --include-ignored
+```
+
+The test program still uses the filter.
+If the module has no ignored tests, `--include-ignored` does not change the list of tests.
+
+| Tests to run | Command |
+| --- | --- |
+| All Magic Bounce tests except the ignored tests | `cargo battle abilities::magic_bounce::` |
+| All Magic Bounce tests, including the ignored tests | `cargo battle abilities::magic_bounce:: -- --include-ignored` |
+| Only the ignored Magic Bounce tests | `cargo regressions abilities::magic_bounce::` |
+| All battle tests, including the ignored tests | `cargo battle -- --include-ignored` |
+
+To see the test names without a test run, add `--list` after `--include-ignored`.
+If a test fails, Cargo returns a failure code. Compare the results with the [known failures](docs/regressions.md).
+To check the log and the display images, refer to [Check all battles in one run](CONTRIBUTING.md#check-all-battles-in-one-run).
+
+### Other test commands
+
 | Command | Function |
 | --- | --- |
 | `cargo test --locked` | Check the test software without game files. |
-| `cargo battle` | Do the tests that use the game files. |
+| `cargo battle` | Do the battle tests except the ignored tests. |
 | `cargo coverage` | Compare the test index and the game constants. |
-| `cargo battle abilities::chlorophyll::` | Select all the Chlorophyll tests. |
+| `cargo battle abilities::chlorophyll::` | Select the usual Chlorophyll tests. |
 | `cargo battle moves::tackle::` | Select all the Tackle tests. |
 | `cargo battle moves::` | Select the tests in the move modules. |
 | `cargo battle copying::` | Check [Transform, Imposter, Sketch and Metronome](docs/mechanics.md#moves-and-abilities-that-copy-a-target). |
@@ -150,7 +174,7 @@ For platform information, refer to the [game installation instructions](https://
 | `cargo regressions evolution::` | Check [the separate evolution results](docs/regressions.md#everstone-and-the-evolution-method). |
 | `cargo regressions` | Check all [separate regression tests](docs/regressions.md). |
 | `cargo battle -- --list` | Show the names of the battle tests. |
-| `cargo test --locked --features rom` | Do both sets of tests. |
+| `cargo test --locked --features rom` | Do the Rust and battle tests except the ignored tests. |
 
 The tables give the test files and the number of tests in each group.
 
@@ -161,7 +185,6 @@ The tables give the test files and the number of tests in each group.
 
 See [the evolution tests](docs/mechanics.md#evolution-items) for items that a member needs for evolution.
 
-The usual command lists the separate tests as ignored.
 GitHub runs the Rust and documentation checks on pushes to `main` and on pull requests.
 These checks do not start the emulator.
 
@@ -175,6 +198,7 @@ The other game job checks the usual evolution tests and the separate item consum
 Use a test name or a module name to select the tests for a change.
 For example, use `cargo battle stages::damage::` to check the effect of stat stages on damage.
 For a long run, use `cargo battle --release`. The first build can take more time.
+To include the ignored tests in this run, use `cargo battle --release -- --include-ignored`.
 
 The software skips the title screen and disables the battle animations.
 The game executes the entry effects before the first decision.
