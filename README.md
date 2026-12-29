@@ -230,6 +230,8 @@ A direct `cargo test` command does not make a run list.
 
 ## Decrease the test time
 
+See the [test time measurements](docs/performance.md) for the full suite and the results of the speed tests.
+
 Use a test name or a module name to select the tests for a change.
 For example, use `cargo battle stages::damage::` to check the effect of stat stages on damage.
 

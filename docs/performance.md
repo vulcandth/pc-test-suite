@@ -1,0 +1,106 @@
+# Test time measurements
+
+Use `cargo battle -- --include-ignored` to run all the battle tests.
+Keep the default settings for the opening cache and the display waits.
+Keep the screen history. The test software uses these images in the failure reports.
+
+## Full test runs
+
+These measurements apply to [Polished Crystal 1df8af2c][game] and `vibe-emu-core` 0.1.0.
+The computer ran Windows 11 and Rust 1.98.1 with six test threads.
+The tests used the same game file and symbol file for each run.
+The [release build is now the default][release].
+
+Each run had 12,274 passes and the same [686 failures](regressions.md).
+The release build and the build with profile-guided optimization gave identical failure files.
+The comparison included 10,338 PNG files and 744 sets of messages, traces, and failure details.
+
+| Build | Elapsed time | CPU time | Average CPU cores in use by the tests |
+| --- | ---: | ---: | ---: |
+| Previous test profile with optimization for the emulator | 39 min 49 s | 5,762 s | 2.41 |
+| Release | 35 min 55 s | 5,187 s | 2.41 |
+| Release with profile-guided optimization | 41 min 32 s | 4,232 s | 1.70 |
+
+CPU time is the sum of the time that the processor spent on the test threads.
+Elapsed time includes the time that the threads waited for the processor.
+Other programs used more of the processor during the last run.
+The last run used 18.4% less CPU time than the release run. It took longer to finish.
+At 2.41 CPU cores, the estimate for the last run is 29 min 16 s.
+
+The table excludes the initial builds.
+The release measurement includes approximately four seconds for Cargo and the test runner.
+The other measurements used the test program directly.
+
+### Compiler training
+
+[Profile-guided optimization][pgo] uses measurements from a training run to optimize a second build.
+The first build, the training run, and the second build took approximately 17 min 31 s in total.
+The training run used 154 tests.
+Two comparisons used 283 other tests in all 47 test groups.
+The second comparison reversed the order of the builds.
+The optimized program used 20% less CPU time on average than the usual release program.
+The default commands do not require compiler training.
+
+## Experiments with the emulator and the test software
+
+The sample contained 283 tests. Each comparison used the same test names.
+The two control runs used 128 CPU seconds on average.
+Emulation used approximately 95% of the CPU time. The failure reports used less than 1%.
+The game already skips the title screen. The initial hardware setup used approximately 3%.
+
+| Change from the default settings | CPU time | Result |
+| --- | ---: | --- |
+| Disable display wait processing with `PC_BATCH_HALT=0` | 324 s | All results agreed. The tests used 2.5 times as much CPU time. |
+| Disable the opening cache with `PC_OPENING_CACHE=0` | 138 s | The game started 266 ordinary battles instead of 238. |
+| Increase the opening cache from 32 to 256 entries | 127 s | The number of starts stayed at 238. Peak memory increased from 88 to 230 MiB. |
+| Save and reuse complete turns | 135 s | The tests reused 23 turns. The extra work increased the total CPU time. |
+| Reuse the state before the title screen | 127 s | The change saved approximately one CPU second. |
+| Remove the screen history | 128 s | The failure reports lost 120 message images. |
+| Disable screen drawing | 123 s | The recorded checkpoints changed in 269 tests. |
+| Limit long game delays to three frames | 121 s | Two more tests failed. Synchronize did not return paralysis from Glare or poison from PoisonPowder. |
+
+The delay experiment changed the game timing.
+The two additional failures occurred only with this change.
+They are not part of the regression count for the standard game.
+
+### Breakpoint processing
+
+The emulator usually checks a list of breakpoints before it executes each instruction.
+The experimental code first checks whether the instruction address can match a breakpoint.
+For a possible match, it checks the full address and the ROM bank.
+It also processes some timer and display updates together.
+The emulator still executes each instruction.
+
+An early version changed the saved audio state.
+The revised version kept the same audio timing at each check.
+It agreed with the original emulator in 691 artificial test cases.
+It also agreed at 1,042 checkpoints across 407 different battle tests.
+The checks included the saved state and the state after one more instruction.
+
+| Run with the extra state checks | Original emulator | Revised emulator |
+| --- | ---: | ---: |
+| 283 tests from all 47 test groups | 155.7 CPU s | 105.5 CPU s |
+| 26 link battle tests | 118.2 CPU s | 95.3 CPU s |
+
+The extra state checks increased the CPU time in both runs.
+Use only the two values in the same row for a comparison.
+The revised emulator used 32% less CPU time on the 283 tests.
+The full comparison is incomplete. The suite still uses the published emulator.
+
+## Check a change
+
+1. Use the same game build, symbols, and test names for both runs.
+2. Build each test program before you measure the test time.
+3. Use the same number of test threads. Keep other work on the computer to a minimum.
+4. Run `cargo battle -- --include-ignored` for each build.
+5. Use `cargo runs` to find the two run numbers.
+6. Use `cargo failures 1` and `cargo failures 2` with the applicable run numbers.
+7. Compare the test names, messages, traces, and screenshots. Equal failure counts can hide differences.
+
+Use `cargo battle diagnostics::waits::` to check display waits.
+Use `cargo battle diagnostics::openings::` to compare fresh and repeated openings.
+See [the test commands](../README.md#decrease-the-test-time) for the PowerShell and Bash settings.
+
+[game]: https://github.com/Rangi42/polishedcrystal/commit/1df8af2c15eabd35ef7330c1211baa8c8a82eff0
+[release]: https://github.com/vulcandth/pc-test-suite/commit/b1daee6eb776ae452d644eb9b19c6752b271adcc
+[pgo]: https://doc.rust-lang.org/rustc/profile-guided-optimization.html
