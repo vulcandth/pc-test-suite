@@ -57,9 +57,10 @@ cargo regressions [FILTER]
 cargo runs
 cargo failures [NUMBER] [--summary]
 cargo failures --log LOG
-cargo rerun [NUMBER] [--release]
-cargo rerun --file LIST [--release]
+cargo rerun [NUMBER]
+cargo rerun --file LIST
 
+Battle tests use the release build by default.
 Without a number, use the last run. Use cargo runs to find an earlier run.
 The list must contain one full test name on each line."
         );
@@ -93,24 +94,20 @@ The list must contain one full test name on each line."
             }
         }
         "rerun" => {
-            let release = flag(&mut args, "--release");
+            // Keep commands and scripts that already specify the release build.
+            let explicit = flag(&mut args, "--release") || flag(&mut args, "-r");
             if let [option, path] = args.as_slice()
                 && option == "--file"
             {
-                return run::rerun(&root, &command, &input(path)?, release);
+                return run::rerun(&root, &command, &input(path)?);
             }
             let previous = select(&root, &args)?;
-            let release = release
-                || previous
-                    .read("command.txt")?
-                    .split_whitespace()
-                    .any(|s| s == "--release");
             let command = format!(
                 "cargo rerun {}{}",
                 previous.id,
-                if release { " --release" } else { "" }
+                if explicit { " --release" } else { "" }
             );
-            return run::rerun(&root, &command, &previous.failures()?, release);
+            return run::rerun(&root, &command, &previous.failures()?);
         }
         _ => {
             bail!("use cargo battle, cargo regressions, cargo runs, cargo failures or cargo rerun")

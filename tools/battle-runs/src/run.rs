@@ -11,9 +11,25 @@ use std::{
     time::Instant,
 };
 
-fn cargo() -> Command {
+fn cargo(args: &[String], ignored: bool) -> Command {
     let mut cmd = Command::new(env::var_os("CARGO").unwrap_or_else(|| "cargo".into()));
     cmd.args(["test", "--locked", "--features", "rom", "--test", "battles"]);
+    if ignored {
+        // The regression alias sends its filters directly to the test program.
+        cmd.args(["--release", "--", "--ignored"]);
+        cmd.args(
+            args.iter()
+                .filter(|s| !matches!(s.as_str(), "--release" | "-r")),
+        );
+    } else {
+        let explicit_profile = args.iter().take_while(|s| *s != "--").any(|s| {
+            matches!(s.as_str(), "--release" | "-r" | "--profile") || s.starts_with("--profile=")
+        });
+        if !explicit_profile {
+            cmd.arg("--release");
+        }
+        cmd.args(args);
+    }
     cmd
 }
 
@@ -22,12 +38,7 @@ fn status(s: ExitStatus) -> i32 {
 }
 
 pub fn battle(root: &Path, command: &str, args: &[String], ignored: bool) -> Result<i32> {
-    // Keep the original Cargo and libtest argument order for both aliases.
-    let mut child = cargo();
-    if ignored {
-        child.args(["--", "--ignored"]);
-    }
-    child.args(args);
+    let mut child = cargo(args, ignored);
     if args.iter().any(|s| {
         matches!(
             s.as_str(),
@@ -167,7 +178,7 @@ fn check_names(names: &BTreeSet<&str>, compiled: &str) -> Result<()> {
     Ok(())
 }
 
-pub fn rerun(root: &Path, command: &str, text: &str, release: bool) -> Result<i32> {
+pub fn rerun(root: &Path, command: &str, text: &str) -> Result<i32> {
     let names = text
         .trim_start_matches('\u{feff}')
         .lines()
@@ -180,10 +191,7 @@ pub fn rerun(root: &Path, command: &str, text: &str, release: bool) -> Result<i3
         return Ok(0);
     }
     let prepare = || {
-        let mut cmd = cargo();
-        if release {
-            cmd.arg("--release");
-        }
+        let mut cmd = cargo(&[], false);
         cmd.args(["--", "--include-ignored"]);
         cmd
     };
@@ -208,6 +216,42 @@ pub fn rerun(root: &Path, command: &str, text: &str, release: bool) -> Result<i3
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn options(input: &[&str], ignored: bool) -> Vec<String> {
+        let args = input.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        cargo(&args, ignored)
+            .get_args()
+            .skip_while(|s| *s != "battles")
+            .skip(1)
+            .map(|s| s.to_string_lossy().into_owned())
+            .collect()
+    }
+
+    #[test]
+    fn battle_and_replay_commands_select_release_once() {
+        assert_eq!(options(&[], false), ["--release"]);
+        let expected = ["--release", "moves::", "--", "--include-ignored"];
+        assert_eq!(options(&expected[1..], false), expected);
+        assert_eq!(options(&expected, false), expected);
+    }
+
+    #[test]
+    fn the_ignored_filter_follows_the_build_options() {
+        let expected = ["--release", "--", "--ignored", "items::"];
+        assert_eq!(options(&["items::"], true), expected);
+        assert_eq!(options(&["--release", "items::"], true), expected);
+    }
+
+    #[test]
+    fn an_explicit_cargo_profile_still_works() {
+        for args in [
+            vec!["--profile", "test"],
+            vec!["--profile=release"],
+            vec!["-r"],
+        ] {
+            assert_eq!(options(&args, false), args);
+        }
+    }
 
     #[test]
     fn a_missing_or_short_name_cannot_select_another_test() {
@@ -238,10 +282,7 @@ mod tests {
     #[test]
     fn an_empty_file_never_starts_the_suite() -> Result<()> {
         assert!(batches(&BTreeSet::new()).is_empty());
-        assert_eq!(
-            rerun(Path::new("unused"), "test", "\u{feff}\r\n ", false)?,
-            0
-        );
+        assert_eq!(rerun(Path::new("unused"), "test", "\u{feff}\r\n ")?, 0);
         Ok(())
     }
 }

@@ -175,7 +175,7 @@ To check the log and the display images, refer to [Check all battles in one run]
 | `cargo regressions evolution::` | Check [the separate evolution results](docs/regressions.md#everstone-and-the-evolution-method). |
 | `cargo regressions` | Check all [separate regression tests](docs/regressions.md). |
 | `cargo battle -- --list` | Show the names of the battle tests. |
-| `cargo test --locked --features rom` | Do the Rust and battle tests except the ignored tests. |
+| `cargo test --release --locked --features rom` | Do the Rust and battle tests except the ignored tests. |
 
 The tables give the test files and the number of tests in each group.
 
@@ -232,8 +232,12 @@ A direct `cargo test` command does not make a run list.
 
 Use a test name or a module name to select the tests for a change.
 For example, use `cargo battle stages::damage::` to check the effect of stat stages on damage.
-For a long run, use `cargo battle --release`. The first build can take more time.
-To include the ignored tests in this run, use `cargo battle --release -- --include-ignored`.
+
+`cargo battle`, `cargo regressions`, and `cargo rerun` use the optimized release build by default.
+The first build can take several minutes. Cargo uses the same build again if the code and build options do not change.
+You can keep `--release` in an existing command.
+To include the ignored tests, use `cargo battle -- --include-ignored`.
+The `cargo test` command also optimizes the code. Its default test profile keeps the debug assertions.
 
 The software skips the title screen and disables the battle animations.
 The game executes the entry effects before the first decision.

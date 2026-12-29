@@ -147,13 +147,13 @@ The game constants can also change between revisions.
 4. Check the game identifiers.
 
    ```sh
-   cargo run --locked --bin sync_ids -- /path/to/polishedcrystal --check
+   cargo run --release --locked --features rom --bin sync_ids -- /path/to/polishedcrystal --check
    ```
 
 5. If the identifiers changed, make a new list in a separate test checkout.
 
    ```sh
-   cargo run --locked --bin sync_ids -- /path/to/polishedcrystal
+   cargo run --release --locked --features rom --bin sync_ids -- /path/to/polishedcrystal
    ```
 
 6. Examine the changes with `git diff -- src/ids.rs`.
@@ -254,7 +254,7 @@ Keep game names, Rust identifiers, and commands exact.
    cargo clippy --locked --all-targets --all-features -- -D warnings
    ```
 
-4. Do the tests with `cargo test --locked --features rom`.
+4. Do the tests with `cargo test --release --locked --features rom`.
 5. For a change to evolution, do the [item tests](docs/mechanics.md#evolution-items).
 6. Examine the files in the commit. Do not include game files, save files, or local test results.
 

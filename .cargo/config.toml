@@ -1,7 +1,8 @@
 [alias]
-coverage = "run --locked --bin coverage --"
-battle = "test --quiet --locked -p battle-runs --test driver -- battle"
-regressions = "test --quiet --locked -p battle-runs --test driver -- regressions"
-runs = "test --quiet --locked -p battle-runs --test driver -- runs"
-failures = "test --quiet --locked -p battle-runs --test driver -- failures"
-rerun = "test --quiet --locked -p battle-runs --test driver -- rerun"
+# Use the same feature set as the battle tests. Cargo builds this binary for both commands.
+coverage = "run --release --locked --features rom --bin coverage --"
+battle = "test --release --quiet --locked -p battle-runs --test driver -- battle"
+regressions = "test --release --quiet --locked -p battle-runs --test driver -- regressions"
+runs = "test --release --quiet --locked -p battle-runs --test driver -- runs"
+failures = "test --release --quiet --locked -p battle-runs --test driver -- failures"
+rerun = "test --release --quiet --locked -p battle-runs --test driver -- rerun"

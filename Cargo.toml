@@ -26,7 +26,8 @@ battle-runs = { path = "tools/battle-runs" }
 png = "0.18"
 vibe-emu-core = { version = "0.1.0", default-features = false }
 
-[profile.test.package.vibe-emu-core]
+# Optimize direct cargo test commands too. Keep the test profile's assertions.
+[profile.test]
 opt-level = 3
 
 [profile.dev.package.vibe-emu-core]
