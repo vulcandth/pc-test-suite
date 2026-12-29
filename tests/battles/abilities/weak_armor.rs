@@ -8,7 +8,6 @@ fn hit(ability: Ability, attack: Move) -> Result<Battle> {
 }
 
 #[test]
-#[ignore = "Weak Armor does not activate on a physical hit in the reference game"]
 fn physical_damage_lowers_defense() -> Result<()> {
     let b = hit(ability::WEAK_ARMOR, TACKLE)?;
     assert_eq!(b.player().stage(Defense), -1);
@@ -30,7 +29,6 @@ fn special_damage_does_not_lower_defense() -> Result<()> {
 }
 
 #[test]
-#[ignore = "Weak Armor does not activate on a physical hit in the reference game"]
 fn physical_damage_raises_speed_by_two() -> Result<()> {
     let b = hit(ability::WEAK_ARMOR, TACKLE)?;
     assert_eq!(b.player().stage(Speed), 2);

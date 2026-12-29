@@ -70,7 +70,6 @@ fn thaw(side: Side, roll: u8, expected: Status) -> Result<()> {
 }
 
 #[test]
-#[ignore = "Sunlight permits freeze and bypasses the status checks. See docs/regressions.md."]
 fn player_sun_prevents_freeze_from_ice_beam() -> Result<()> {
     freeze(Player, SUNNY_DAY, ICE_BEAM, DAMP, 0, Healthy)
 }
@@ -91,7 +90,6 @@ fn player_ice_beam_cannot_freeze_on_ten_in_sun() -> Result<()> {
 }
 
 #[test]
-#[ignore = "Sunlight permits freeze and bypasses the status checks. See docs/regressions.md."]
 fn player_sun_prevents_freeze_from_ice_punch() -> Result<()> {
     freeze(Player, SUNNY_DAY, ICE_PUNCH, DAMP, 0, Healthy)
 }
@@ -112,7 +110,6 @@ fn player_ice_punch_cannot_freeze_on_ten_in_sun() -> Result<()> {
 }
 
 #[test]
-#[ignore = "Sunlight permits freeze and bypasses the status checks. See docs/regressions.md."]
 fn player_sun_prevents_freeze_from_blizzard() -> Result<()> {
     freeze(Player, SUNNY_DAY, BLIZZARD, DAMP, 0, Healthy)
 }
@@ -133,7 +130,6 @@ fn player_blizzard_cannot_freeze_on_ten_in_sun() -> Result<()> {
 }
 
 #[test]
-#[ignore = "Sunlight permits freeze and bypasses the status checks. See docs/regressions.md."]
 fn player_ice_type_resists_freeze_in_sun() -> Result<()> {
     attempt(
         Player,
@@ -146,7 +142,6 @@ fn player_ice_type_resists_freeze_in_sun() -> Result<()> {
 }
 
 #[test]
-#[ignore = "Sunlight permits freeze and bypasses the status checks. See docs/regressions.md."]
 fn player_ice_beam_keeps_the_burn_in_sun() -> Result<()> {
     attempt(
         Player,
@@ -159,7 +154,6 @@ fn player_ice_beam_keeps_the_burn_in_sun() -> Result<()> {
 }
 
 #[test]
-#[ignore = "Sunlight permits freeze and bypasses the status checks. See docs/regressions.md."]
 fn player_ice_beam_keeps_poison_in_sun() -> Result<()> {
     attempt(
         Player,
@@ -172,7 +166,6 @@ fn player_ice_beam_keeps_poison_in_sun() -> Result<()> {
 }
 
 #[test]
-#[ignore = "Sunlight permits freeze and bypasses the status checks. See docs/regressions.md."]
 fn player_safeguard_prevents_freeze_in_sun() -> Result<()> {
     safeguard(Player, SUNNY_DAY, Healthy)
 }
@@ -229,7 +222,6 @@ fn player_sun_allows_the_usual_thaw_on_zero() -> Result<()> {
 }
 
 #[test]
-#[ignore = "Sunlight permits freeze and bypasses the status checks. See docs/regressions.md."]
 fn opponent_sun_prevents_freeze_from_ice_beam() -> Result<()> {
     freeze(Opponent, SUNNY_DAY, ICE_BEAM, DAMP, 0, Healthy)
 }
@@ -250,7 +242,6 @@ fn opponent_ice_beam_cannot_freeze_on_ten_in_sun() -> Result<()> {
 }
 
 #[test]
-#[ignore = "Sunlight permits freeze and bypasses the status checks. See docs/regressions.md."]
 fn opponent_sun_prevents_freeze_from_ice_punch() -> Result<()> {
     freeze(Opponent, SUNNY_DAY, ICE_PUNCH, DAMP, 0, Healthy)
 }
@@ -271,7 +262,6 @@ fn opponent_ice_punch_cannot_freeze_on_ten_in_sun() -> Result<()> {
 }
 
 #[test]
-#[ignore = "Sunlight permits freeze and bypasses the status checks. See docs/regressions.md."]
 fn opponent_sun_prevents_freeze_from_blizzard() -> Result<()> {
     freeze(Opponent, SUNNY_DAY, BLIZZARD, DAMP, 0, Healthy)
 }
@@ -292,7 +282,6 @@ fn opponent_blizzard_cannot_freeze_on_ten_in_sun() -> Result<()> {
 }
 
 #[test]
-#[ignore = "Sunlight permits freeze and bypasses the status checks. See docs/regressions.md."]
 fn opponent_ice_type_resists_freeze_in_sun() -> Result<()> {
     attempt(
         Opponent,
@@ -305,7 +294,6 @@ fn opponent_ice_type_resists_freeze_in_sun() -> Result<()> {
 }
 
 #[test]
-#[ignore = "Sunlight permits freeze and bypasses the status checks. See docs/regressions.md."]
 fn opponent_ice_beam_keeps_the_burn_in_sun() -> Result<()> {
     attempt(
         Opponent,
@@ -318,7 +306,6 @@ fn opponent_ice_beam_keeps_the_burn_in_sun() -> Result<()> {
 }
 
 #[test]
-#[ignore = "Sunlight permits freeze and bypasses the status checks. See docs/regressions.md."]
 fn opponent_ice_beam_keeps_poison_in_sun() -> Result<()> {
     attempt(
         Opponent,
@@ -331,7 +318,6 @@ fn opponent_ice_beam_keeps_poison_in_sun() -> Result<()> {
 }
 
 #[test]
-#[ignore = "Sunlight permits freeze and bypasses the status checks. See docs/regressions.md."]
 fn opponent_safeguard_prevents_freeze_in_sun() -> Result<()> {
     safeguard(Opponent, SUNNY_DAY, Healthy)
 }

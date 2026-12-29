@@ -57,7 +57,6 @@ fn player_limber_does_not_boost_brave_bird() -> Result<()> {
 }
 
 #[test]
-#[ignore = "Reckless gives no bonus to Flare Blitz. See docs/regressions.md."]
 fn player_reckless_boosts_flare_blitz() -> Result<()> {
     damage(Player, FLARE_BLITZ, RECKLESS, 75)
 }
@@ -138,7 +137,6 @@ fn opponent_limber_does_not_boost_brave_bird() -> Result<()> {
 }
 
 #[test]
-#[ignore = "Reckless gives no bonus to Flare Blitz. See docs/regressions.md."]
 fn opponent_reckless_boosts_flare_blitz() -> Result<()> {
     damage(Opponent, FLARE_BLITZ, RECKLESS, 75)
 }

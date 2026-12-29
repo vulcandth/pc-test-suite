@@ -113,6 +113,15 @@ impl LinkTurn {
     #[track_caller]
     pub fn assert_synced(&self) {
         let [a, b] = &self.views;
+        // Show the two ability names before a full record comparison.
+        assert_eq!(
+            a.after.player.ability, b.after.opponent.ability,
+            "player ability differs between consoles"
+        );
+        assert_eq!(
+            a.after.opponent.ability, b.after.player.ability,
+            "opponent ability differs between consoles"
+        );
         assert_eq!(
             a.after.player, b.after.opponent,
             "player record differs between consoles"

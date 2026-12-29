@@ -419,6 +419,19 @@ Each test has a separate battle and separate failure files.
 Use `cargo battle status::sleep::rest_blocks_two_turns` to run both tests.
 Add `::opponent` to select only the opponent test.
 
+For a [known difference](../CONTRIBUTING.md#examine-a-difference), use the last parameter to select the separate test.
+
+| Parameter | Tests that run with `cargo regressions` |
+| --- | --- |
+| `ignore_player = "reason"` | Only the player test. |
+| `ignore_opponent = "reason"` | Only the opponent test. |
+| `ignore_both = "reason"` | Both tests. |
+
+Write the cause of the difference in place of `reason`.
+Give each failed test its own row in the [report](regressions.md).
+If both sides pass, remove the parameter.
+See the [link entry tests](../tests/battles/link/entry.rs) for an example with one failure and one pass.
+
 Use a separate example and a control for each rule.
 An exchange of roles does not replace the control.
 Use `#[test]` in each ability, move, held item, and Bag item module.

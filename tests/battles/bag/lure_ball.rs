@@ -1,10 +1,10 @@
 use crate::support::capture::*;
 use pc_test_suite::prelude::*;
 
+// Upstream commit 81ab797b uses a multiplier of four only in Faithful.
 #[test]
-#[ignore = "The Lure Ball rate differs from PolishedDex on 8d20fd09. See docs/regressions.md."]
-fn quadruples_the_rate_with_a_rod() -> Result<()> {
-    rate(wild().wild_at(WildLocation::Fishing), item::LURE_BALL, 60)
+fn a_rod_gives_five_times_the_rate() -> Result<()> {
+    rate(wild().wild_at(WildLocation::Fishing), item::LURE_BALL, 75)
 }
 
 #[test]

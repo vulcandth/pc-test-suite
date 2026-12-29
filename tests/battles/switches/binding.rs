@@ -54,7 +54,12 @@ fn next(side: Side, movement: Move, defense: Move) -> Result<(Battle, Turn)> {
     b.accuracy_roll(side.other(), 0);
     let t = play(&mut b, side, SPLASH, movement)?;
     assert_eq!(t.after.active(side).wrap_turns, 7);
+    if defense == RAPID_SPIN {
+        // A critical hit can end the battle before the next switch check.
+        b.roll_in(24, 23);
+    }
     let t = play(&mut b, side, defense, SPLASH)?;
+    assert!(t.after.active(side.other()).hp > 0);
     assert_eq!(
         t.after.active(side).behind_substitute(),
         defense == SUBSTITUTE
@@ -108,7 +113,6 @@ fn player_wrap_damage_ends_when_the_target_uses_substitute() -> Result<()> {
 }
 
 #[test]
-#[ignore = "The binding damage depends on the current HP. See docs/regressions.md."]
 fn player_wrap_still_damages_the_target_after_splash() -> Result<()> {
     damage(Player, WRAP, SPLASH, true)
 }
@@ -149,7 +153,6 @@ fn player_fire_spin_damage_ends_when_the_target_uses_substitute() -> Result<()> 
 }
 
 #[test]
-#[ignore = "The binding damage depends on the current HP. See docs/regressions.md."]
 fn player_fire_spin_still_damages_the_target_after_splash() -> Result<()> {
     damage(Player, FIRE_SPIN, SPLASH, true)
 }
@@ -190,7 +193,6 @@ fn player_whirlpool_damage_ends_when_the_target_uses_substitute() -> Result<()> 
 }
 
 #[test]
-#[ignore = "The binding damage depends on the current HP. See docs/regressions.md."]
 fn player_whirlpool_still_damages_the_target_after_splash() -> Result<()> {
     damage(Player, WHIRLPOOL, SPLASH, true)
 }
@@ -291,7 +293,6 @@ fn opponent_wrap_damage_ends_when_the_target_uses_substitute() -> Result<()> {
 }
 
 #[test]
-#[ignore = "The binding damage depends on the current HP. See docs/regressions.md."]
 fn opponent_wrap_still_damages_the_target_after_splash() -> Result<()> {
     damage(Opponent, WRAP, SPLASH, true)
 }
@@ -332,7 +333,6 @@ fn opponent_fire_spin_damage_ends_when_the_target_uses_substitute() -> Result<()
 }
 
 #[test]
-#[ignore = "The binding damage depends on the current HP. See docs/regressions.md."]
 fn opponent_fire_spin_still_damages_the_target_after_splash() -> Result<()> {
     damage(Opponent, FIRE_SPIN, SPLASH, true)
 }
@@ -373,7 +373,6 @@ fn opponent_whirlpool_damage_ends_when_the_target_uses_substitute() -> Result<()
 }
 
 #[test]
-#[ignore = "The binding damage depends on the current HP. See docs/regressions.md."]
 fn opponent_whirlpool_still_damages_the_target_after_splash() -> Result<()> {
     damage(Opponent, WHIRLPOOL, SPLASH, true)
 }

@@ -51,7 +51,6 @@ fn mist_stops_the_drop_from_growl() -> Result<()> {
 }
 
 #[test]
-#[ignore = "Infiltrator does not bypass Mist. See docs/regressions.md."]
 fn infiltrator_bypasses_mist_with_growl() -> Result<()> {
     drop(GROWL, Attack, INFILTRATOR, true, -1)
 }
@@ -67,7 +66,6 @@ fn mist_stops_the_drop_from_leer() -> Result<()> {
 }
 
 #[test]
-#[ignore = "Infiltrator does not bypass Mist. See docs/regressions.md."]
 fn infiltrator_bypasses_mist_with_leer() -> Result<()> {
     drop(LEER, Defense, INFILTRATOR, true, -1)
 }
@@ -83,7 +81,6 @@ fn mist_stops_the_drop_from_screech() -> Result<()> {
 }
 
 #[test]
-#[ignore = "Infiltrator does not bypass Mist. See docs/regressions.md."]
 fn infiltrator_bypasses_mist_with_screech() -> Result<()> {
     drop(SCREECH, Defense, INFILTRATOR, true, -2)
 }
@@ -99,7 +96,6 @@ fn mist_stops_the_drop_from_charm() -> Result<()> {
 }
 
 #[test]
-#[ignore = "Infiltrator does not bypass Mist. See docs/regressions.md."]
 fn infiltrator_bypasses_mist_with_charm() -> Result<()> {
     drop(CHARM, Attack, INFILTRATOR, true, -2)
 }
@@ -115,7 +111,6 @@ fn mist_stops_the_drop_from_string_shot() -> Result<()> {
 }
 
 #[test]
-#[ignore = "Infiltrator does not bypass Mist. See docs/regressions.md."]
 fn infiltrator_bypasses_mist_with_string_shot() -> Result<()> {
     drop(STRING_SHOT, Speed, INFILTRATOR, true, -2)
 }
@@ -131,7 +126,6 @@ fn mist_stops_the_drop_from_flash() -> Result<()> {
 }
 
 #[test]
-#[ignore = "Infiltrator does not bypass Mist. See docs/regressions.md."]
 fn infiltrator_bypasses_mist_with_flash() -> Result<()> {
     drop(FLASH, Accuracy, INFILTRATOR, true, -1)
 }
@@ -147,7 +141,6 @@ fn mist_stops_the_drop_from_mud_slap() -> Result<()> {
 }
 
 #[test]
-#[ignore = "Infiltrator does not bypass Mist. See docs/regressions.md."]
 fn infiltrator_bypasses_mist_with_mud_slap() -> Result<()> {
     drop(MUD_SLAP, Accuracy, INFILTRATOR, true, -1)
 }
@@ -163,7 +156,6 @@ fn mist_stops_the_drop_from_bulldoze() -> Result<()> {
 }
 
 #[test]
-#[ignore = "Infiltrator does not bypass Mist. See docs/regressions.md."]
 fn infiltrator_bypasses_mist_with_bulldoze() -> Result<()> {
     drop(BULLDOZE, Speed, INFILTRATOR, true, -1)
 }
@@ -179,7 +171,6 @@ fn mist_stops_the_drop_from_shadow_ball() -> Result<()> {
 }
 
 #[test]
-#[ignore = "Infiltrator does not bypass Mist. See docs/regressions.md."]
 fn infiltrator_bypasses_mist_with_shadow_ball() -> Result<()> {
     drop(SHADOW_BALL, SpDefense, INFILTRATOR, true, -1)
 }

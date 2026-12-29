@@ -192,7 +192,6 @@ fn the_limit_at_the_exact_rate_cap_is_21() -> Result<()> {
 }
 
 #[test]
-#[ignore = "The critical capture uses the rate before the limit of 255. See docs/regressions.md."]
 fn the_limit_above_the_rate_cap_stays_at_21() -> Result<()> {
     let (_b, c) = capped(68)?;
     assert_eq!(c.critical_limit, 21);
@@ -207,7 +206,6 @@ fn roll_21_is_not_critical_at_69_hp() -> Result<()> {
 }
 
 #[test]
-#[ignore = "The critical capture uses the rate before the limit of 255. See docs/regressions.md."]
 fn roll_21_is_not_critical_at_68_hp() -> Result<()> {
     let (_b, c) = capped(68)?;
     assert!(!c.critical);

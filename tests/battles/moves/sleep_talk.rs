@@ -12,7 +12,7 @@ fn sleep_talk(status: Status) -> Result<Battle> {
 }
 
 #[test]
-#[ignore = "Sleep Talk selects the wrong slot on 8d20fd09. See docs/regressions.md."]
+#[ignore = "Sleep Talk selects the wrong slot. See docs/regressions.md."]
 fn uses_the_other_move_during_sleep() -> Result<()> {
     let b = sleep_talk(Status::Sleep(3))?;
     assert_eq!(b.player().stage(Attack), 2);
@@ -52,7 +52,7 @@ fn using_the_move_directly_costs_one_pp() -> Result<()> {
 }
 
 #[test]
-#[ignore = "Sleep Talk selects the wrong slot on 8d20fd09. See docs/regressions.md."]
+#[ignore = "Sleep Talk selects the wrong slot. See docs/regressions.md."]
 fn uses_the_only_eligible_move_in_three_slots() -> Result<()> {
     let mut b = Battle::new(
         mon(EEVEE, [SLEEP_TALK, SWORDS_DANCE, DIG]).status(Status::Sleep(3)),

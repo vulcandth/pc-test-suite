@@ -477,8 +477,13 @@ pub(crate) fn execute(
                 emu.gb.step();
             }
             "CompareMovePriority" => {
-                ensure!(order.is_none(), "a second priority comparison occurred");
-                order = Some(MoveOrder::compare(emu, deadline, trace)?);
+                if let Some(decision) = MoveOrder::compare(emu, deadline, trace)? {
+                    ensure!(
+                        order.is_none(),
+                        "a second final priority comparison occurred"
+                    );
+                    order = Some(decision);
+                }
             }
             "CheckSpeed" => {
                 if first.is_none() {

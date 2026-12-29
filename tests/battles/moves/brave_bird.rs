@@ -2,7 +2,6 @@ use crate::support::moves::recoil;
 use pc_test_suite::prelude::*;
 
 #[test]
-#[ignore = "The reference game uses one quarter. Check the intended Brave Bird rule"]
 fn recoil_costs_one_third_of_damage() -> Result<()> {
     let b = recoil(BRAVE_BIRD, ability::UNNERVE)?;
     let loss = b.opponent().max_hp - b.opponent().hp;

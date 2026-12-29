@@ -1,5 +1,6 @@
 //! A console owns its local team. The other console gets a copy over the cable.
 mod choices;
+mod entry;
 mod parties;
 mod random;
 mod results;

@@ -23,11 +23,13 @@ fn empty(side: Side, held: Item, ability: Ability, first_pp: u8, expected: Move)
 }
 
 #[test]
+#[ignore = "The Choice item selects a different move slot. See docs/regressions.md."]
 fn player_band_requires_struggle_when_the_locked_move_is_empty() -> Result<()> {
     empty(Player, CHOICE_BAND, ANGER_POINT, 1, STRUGGLE)
 }
 
 #[test]
+#[ignore = "The Choice item selects a different move slot. See docs/regressions.md."]
 fn player_band_allows_the_last_pp_of_the_locked_move() -> Result<()> {
     empty(Player, CHOICE_BAND, ANGER_POINT, 2, TACKLE)
 }
@@ -38,6 +40,7 @@ fn player_specs_requires_struggle_when_the_locked_move_is_empty() -> Result<()> 
 }
 
 #[test]
+#[ignore = "The Choice item selects a different move slot. See docs/regressions.md."]
 fn player_specs_allows_the_last_pp_of_the_locked_move() -> Result<()> {
     empty(Player, CHOICE_SPECS, ANGER_POINT, 2, TACKLE)
 }
@@ -48,26 +51,31 @@ fn player_scarf_requires_struggle_when_the_locked_move_is_empty() -> Result<()> 
 }
 
 #[test]
+#[ignore = "The Choice item selects a different move slot. See docs/regressions.md."]
 fn player_scarf_allows_the_last_pp_of_the_locked_move() -> Result<()> {
     empty(Player, CHOICE_SCARF, ANGER_POINT, 2, TACKLE)
 }
 
 #[test]
+#[ignore = "Gorilla Tactics does not lock the move that the attacker used. See docs/regressions.md."]
 fn player_gorilla_tactics_requires_struggle_when_the_locked_move_is_empty() -> Result<()> {
     empty(Player, NO_ITEM, GORILLA_TACTICS, 1, STRUGGLE)
 }
 
 #[test]
+#[ignore = "Gorilla Tactics does not lock the move that the attacker used. See docs/regressions.md."]
 fn player_gorilla_tactics_allows_the_last_pp_of_the_locked_move() -> Result<()> {
     empty(Player, NO_ITEM, GORILLA_TACTICS, 2, TACKLE)
 }
 
 #[test]
+#[ignore = "The Choice item selects a different move slot. See docs/regressions.md."]
 fn opponent_band_requires_struggle_when_the_locked_move_is_empty() -> Result<()> {
     empty(Opponent, CHOICE_BAND, ANGER_POINT, 1, STRUGGLE)
 }
 
 #[test]
+#[ignore = "The Choice item selects a different move slot. See docs/regressions.md."]
 fn opponent_band_allows_the_last_pp_of_the_locked_move() -> Result<()> {
     empty(Opponent, CHOICE_BAND, ANGER_POINT, 2, TACKLE)
 }
@@ -78,6 +86,7 @@ fn opponent_specs_requires_struggle_when_the_locked_move_is_empty() -> Result<()
 }
 
 #[test]
+#[ignore = "The Choice item selects a different move slot. See docs/regressions.md."]
 fn opponent_specs_allows_the_last_pp_of_the_locked_move() -> Result<()> {
     empty(Opponent, CHOICE_SPECS, ANGER_POINT, 2, TACKLE)
 }
@@ -88,16 +97,19 @@ fn opponent_scarf_requires_struggle_when_the_locked_move_is_empty() -> Result<()
 }
 
 #[test]
+#[ignore = "The Choice item selects a different move slot. See docs/regressions.md."]
 fn opponent_scarf_allows_the_last_pp_of_the_locked_move() -> Result<()> {
     empty(Opponent, CHOICE_SCARF, ANGER_POINT, 2, TACKLE)
 }
 
 #[test]
+#[ignore = "Gorilla Tactics does not lock the move that the attacker used. See docs/regressions.md."]
 fn opponent_gorilla_tactics_requires_struggle_when_the_locked_move_is_empty() -> Result<()> {
     empty(Opponent, NO_ITEM, GORILLA_TACTICS, 1, STRUGGLE)
 }
 
 #[test]
+#[ignore = "Gorilla Tactics does not lock the move that the attacker used. See docs/regressions.md."]
 fn opponent_gorilla_tactics_allows_the_last_pp_of_the_locked_move() -> Result<()> {
     empty(Opponent, NO_ITEM, GORILLA_TACTICS, 2, TACKLE)
 }
@@ -115,13 +127,11 @@ fn quarter(side: Side, hp_evs: u8, hp: u16, cost: u16) -> Result<()> {
 }
 
 #[test]
-#[ignore = "The game discards the fraction of the Struggle recoil. See docs/regressions.md."]
 fn player_recoil_rounds_up_at_half_hp() -> Result<()> {
     quarter(Player, 0, 130, 33)
 }
 
 #[test]
-#[ignore = "The game discards the fraction of the Struggle recoil. See docs/regressions.md."]
 fn player_recoil_rounds_up_at_three_quarters() -> Result<()> {
     quarter(Player, 8, 131, 33)
 }
@@ -137,13 +147,11 @@ fn player_recoil_rounds_down_at_one_quarter() -> Result<()> {
 }
 
 #[test]
-#[ignore = "The game discards the fraction of the Struggle recoil. See docs/regressions.md."]
 fn opponent_recoil_rounds_up_at_half_hp() -> Result<()> {
     quarter(Opponent, 0, 130, 33)
 }
 
 #[test]
-#[ignore = "The game discards the fraction of the Struggle recoil. See docs/regressions.md."]
 fn opponent_recoil_rounds_up_at_three_quarters() -> Result<()> {
     quarter(Opponent, 8, 131, 33)
 }

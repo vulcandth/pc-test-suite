@@ -111,7 +111,6 @@ fn tangling_hair_stays_inactive_with_an_intact_substitute() -> Result<()> {
 }
 
 #[test]
-#[ignore = "The game uses the remaining substitute instead of the target of the hit. See docs/regressions.md."]
 fn tangling_hair_stays_inactive_with_a_broken_substitute() -> Result<()> {
     hair(50, SUBSTITUTE)
 }

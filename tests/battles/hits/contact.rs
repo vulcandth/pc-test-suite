@@ -254,7 +254,6 @@ fn an_intact_substitute_prevents_iron_barbs() -> Result<()> {
 }
 
 #[test]
-#[ignore = "The game uses the remaining substitute instead of the target of the hit. See docs/regressions.md."]
 fn a_broken_substitute_prevents_iron_barbs() -> Result<()> {
     shield(IRON_BARBS, NO_ITEM, SUBSTITUTE, 50)
 }
@@ -270,7 +269,6 @@ fn an_intact_substitute_prevents_rocky_helmet() -> Result<()> {
 }
 
 #[test]
-#[ignore = "The game uses the remaining substitute instead of the target of the hit. See docs/regressions.md."]
 fn a_broken_substitute_prevents_rocky_helmet() -> Result<()> {
     shield(SLUSH_RUSH, ROCKY_HELMET, SUBSTITUTE, 50)
 }

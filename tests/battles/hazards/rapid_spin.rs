@@ -32,7 +32,6 @@ fn a_hit_removes_spikes() -> Result<()> {
 }
 
 #[test]
-#[ignore = "Sheer Force does not prevent removal. See docs/regressions.md."]
 fn sheer_force_leaves_spikes_on_the_field() -> Result<()> {
     let b = spin(ability::SHEER_FORCE, SPIKES)?;
     assert_eq!(b.player().spikes, 1);
@@ -47,7 +46,6 @@ fn a_hit_removes_toxic_spikes() -> Result<()> {
 }
 
 #[test]
-#[ignore = "Sheer Force does not prevent removal. See docs/regressions.md."]
 fn sheer_force_leaves_toxic_spikes_on_the_field() -> Result<()> {
     let b = spin(ability::SHEER_FORCE, TOXIC_SPIKES)?;
     assert_eq!(b.player().toxic_spikes, 1);
@@ -122,7 +120,6 @@ fn an_ordinary_hit_removes_leech_seed() -> Result<()> {
 }
 
 #[test]
-#[ignore = "Sheer Force does not prevent removal. See docs/regressions.md."]
 fn sheer_force_keeps_leech_seed_active() -> Result<()> {
     let mut b = Battle::new(
         spinner(ability::SHEER_FORCE),
@@ -149,7 +146,6 @@ fn an_ordinary_hit_releases_the_user_from_wrap() -> Result<()> {
 }
 
 #[test]
-#[ignore = "Sheer Force does not prevent removal. See docs/regressions.md."]
 fn sheer_force_keeps_wrap_active() -> Result<()> {
     let mut b = Battle::new(spinner(ability::SHEER_FORCE), mon(DRATINI, [WRAP, SPLASH]))?;
     b.roll_in(100, 0).turn(SPLASH, WRAP)?;

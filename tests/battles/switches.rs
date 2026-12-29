@@ -2,6 +2,7 @@ mod activation;
 mod binding;
 mod history;
 mod opening;
+mod other_side;
 mod pack;
 mod precedence;
 mod pursuit;

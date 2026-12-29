@@ -216,7 +216,11 @@ pub(super) fn verify(log: &str, root: &Path) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::{io::Cursor, path::PathBuf};
+    use std::{
+        io::{Cursor, ErrorKind},
+        path::PathBuf,
+        sync::atomic::{AtomicUsize, Ordering},
+    };
 
     const LOG: &str = "test a ... ok\ntest b ... FAILED\n\ntest result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out;\n";
 
@@ -264,17 +268,36 @@ mod tests {
     }
 
     fn in_scratch(test: impl FnOnce(&Path) -> Result<()>) -> Result<()> {
-        let root = std::env::temp_dir().join(format!(
-            "pc-suite-reports-{}-{}",
-            std::process::id(),
-            std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)?
-                .as_nanos()
-        ));
-        fs::create_dir(&root)?;
+        // Parallel tests can read the same system time on Windows.
+        static NEXT: AtomicUsize = AtomicUsize::new(0);
+        let parent = std::env::temp_dir();
+        let root = loop {
+            let id = NEXT.fetch_add(1, Ordering::Relaxed);
+            let path = parent.join(format!("pc-suite-reports-{}-{id}", std::process::id()));
+            match fs::create_dir(&path) {
+                Ok(()) => break path,
+                Err(e) if e.kind() == ErrorKind::AlreadyExists => continue,
+                Err(e) => return Err(e.into()),
+            }
+        };
         let result = test(&root);
         fs::remove_dir_all(&root)?;
         result
+    }
+
+    #[test]
+    fn overlapping_reports_have_separate_directories() -> Result<()> {
+        in_scratch(|first| {
+            let file = first.join("trace.txt");
+            fs::write(&file, "first")?;
+            in_scratch(|second| {
+                assert_ne!(first, second);
+                assert!(!second.join("trace.txt").exists());
+                Ok(())
+            })?;
+            assert_eq!(fs::read_to_string(file)?, "first");
+            Ok(())
+        })
     }
 
     #[test]

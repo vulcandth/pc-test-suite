@@ -7,8 +7,8 @@ A test can include more than one battle.
 The table does not measure all possible interactions.
 
 Use `cargo battle moves::tackle::` to check one module.
-Use `cargo battle moves::` for the 818 usual tests.
-Use `cargo regressions moves::` for the 18 [separate tests](regressions.md).
+Use `cargo battle moves::` for the 821 usual tests.
+Use `cargo regressions moves::` for the 15 [separate tests](regressions.md).
 Use `cargo coverage --write` to update this table.
 
 | Game constant | Usual tests | Separate tests |
@@ -30,13 +30,13 @@ Use `cargo coverage --write` to update this table.
 | [`AURORA_BEAM`](../tests/battles/moves/aurora_beam.rs) | 2 | 0 |
 | [`AVALANCHE`](../tests/battles/moves/avalanche.rs) | 2 | 0 |
 | [`BARRIER`](../tests/battles/moves/barrier.rs) | 2 | 0 |
-| [`BATON_PASS`](../tests/battles/moves/baton_pass.rs) | 4 | 0 |
+| [`BATON_PASS`](../tests/battles/moves/baton_pass.rs) | 3 | 1 |
 | [`BELLY_DRUM`](../tests/battles/moves/belly_drum.rs) | 4 | 0 |
 | [`BITE`](../tests/battles/moves/bite.rs) | 2 | 0 |
 | [`BLIZZARD`](../tests/battles/moves/blizzard.rs) | 2 | 0 |
 | [`BODY_SLAM`](../tests/battles/moves/body_slam.rs) | 2 | 0 |
 | [`BONEMERANG`](../tests/battles/moves/bonemerang.rs) | 2 | 0 |
-| [`BRAVE_BIRD`](../tests/battles/moves/brave_bird.rs) | 2 | 1 |
+| [`BRAVE_BIRD`](../tests/battles/moves/brave_bird.rs) | 3 | 0 |
 | [`BRICK_BREAK`](../tests/battles/moves/brick_break.rs) | 4 | 0 |
 | [`BUBBLE_BEAM`](../tests/battles/moves/bubble_beam.rs) | 2 | 0 |
 | [`BUG_BITE`](../tests/battles/moves/bug_bite.rs) | 4 | 0 |
@@ -92,7 +92,7 @@ Use `cargo coverage --write` to update this table.
 | [`FEINT_ATTACK`](../tests/battles/moves/feint_attack.rs) | 2 | 0 |
 | [`FIRE_BLAST`](../tests/battles/moves/fire_blast.rs) | 2 | 0 |
 | [`FIRE_PUNCH`](../tests/battles/moves/fire_punch.rs) | 2 | 0 |
-| [`FIRE_SPIN`](../tests/battles/moves/fire_spin.rs) | 4 | 1 |
+| [`FIRE_SPIN`](../tests/battles/moves/fire_spin.rs) | 5 | 0 |
 | [`FLAMETHROWER`](../tests/battles/moves/flamethrower.rs) | 2 | 0 |
 | [`FLAME_CHARGE`](../tests/battles/moves/flame_charge.rs) | 2 | 0 |
 | [`FLARE_BLITZ`](../tests/battles/moves/flare_blitz.rs) | 4 | 0 |
@@ -186,7 +186,7 @@ Use `cargo coverage --write` to update this table.
 | [`RECOVER`](../tests/battles/moves/recover.rs) | 3 | 0 |
 | [`REFLECT`](../tests/battles/moves/reflect.rs) | 4 | 0 |
 | [`REST`](../tests/battles/moves/rest.rs) | 4 | 0 |
-| [`RETURN`](../tests/battles/moves/return.rs) | 5 | 1 |
+| [`RETURN`](../tests/battles/moves/return.rs) | 6 | 0 |
 | [`REVERSAL`](../tests/battles/moves/reversal.rs) | 2 | 0 |
 | [`ROAR`](../tests/battles/moves/roar.rs) | 2 | 0 |
 | [`ROCK_BLAST`](../tests/battles/moves/rock_blast.rs) | 4 | 0 |
@@ -260,7 +260,7 @@ Use `cargo coverage --write` to update this table.
 | [`WATERFALL`](../tests/battles/moves/waterfall.rs) | 2 | 0 |
 | [`WATER_GUN`](../tests/battles/moves/water_gun.rs) | 3 | 0 |
 | [`WATER_PULSE`](../tests/battles/moves/water_pulse.rs) | 2 | 0 |
-| [`WHIRLPOOL`](../tests/battles/moves/whirlpool.rs) | 4 | 1 |
+| [`WHIRLPOOL`](../tests/battles/moves/whirlpool.rs) | 5 | 0 |
 | [`WILD_CHARGE`](../tests/battles/moves/wild_charge.rs) | 2 | 0 |
 | [`WILL_O_WISP`](../tests/battles/moves/will_o_wisp.rs) | 2 | 0 |
 | [`WING_ATTACK`](../tests/battles/moves/wing_attack.rs) | 3 | 0 |

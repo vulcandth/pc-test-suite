@@ -1,3 +1,5 @@
+mod target_item;
+
 use super::*;
 use Source::*;
 use ability::{
@@ -98,31 +100,26 @@ fn player_headbutt_fails_against_covert_cloak_on_29() -> Result<()> {
 }
 
 #[test]
-#[ignore = "A flinch bypasses Covert Cloak. See docs/regressions.md."]
 fn player_kings_rock_fails_against_covert_cloak_on_9() -> Result<()> {
     cloak(Player, KingsRock, COVERT_CLOAK, 9, false)
 }
 
 #[test]
-#[ignore = "A flinch bypasses Covert Cloak. See docs/regressions.md."]
 fn player_razor_fang_fails_against_covert_cloak_on_9() -> Result<()> {
     cloak(Player, RazorFang, COVERT_CLOAK, 9, false)
 }
 
 #[test]
-#[ignore = "A flinch bypasses Covert Cloak. See docs/regressions.md."]
 fn player_stench_fails_against_covert_cloak_on_9() -> Result<()> {
     cloak(Player, Stench, COVERT_CLOAK, 9, false)
 }
 
 #[test]
-#[ignore = "A flinch bypasses Covert Cloak. See docs/regressions.md."]
 fn player_serene_grace_with_kings_rock_fails_against_covert_cloak_on_19() -> Result<()> {
     cloak(Player, GraceRock, COVERT_CLOAK, 19, false)
 }
 
 #[test]
-#[ignore = "A flinch bypasses Covert Cloak. See docs/regressions.md."]
 fn player_serene_grace_with_razor_fang_fails_against_covert_cloak_on_19() -> Result<()> {
     cloak(Player, GraceFang, COVERT_CLOAK, 19, false)
 }
@@ -133,31 +130,26 @@ fn opponent_headbutt_fails_against_covert_cloak_on_29() -> Result<()> {
 }
 
 #[test]
-#[ignore = "A flinch bypasses Covert Cloak. See docs/regressions.md."]
 fn opponent_kings_rock_fails_against_covert_cloak_on_9() -> Result<()> {
     cloak(Opponent, KingsRock, COVERT_CLOAK, 9, false)
 }
 
 #[test]
-#[ignore = "A flinch bypasses Covert Cloak. See docs/regressions.md."]
 fn opponent_razor_fang_fails_against_covert_cloak_on_9() -> Result<()> {
     cloak(Opponent, RazorFang, COVERT_CLOAK, 9, false)
 }
 
 #[test]
-#[ignore = "A flinch bypasses Covert Cloak. See docs/regressions.md."]
 fn opponent_stench_fails_against_covert_cloak_on_9() -> Result<()> {
     cloak(Opponent, Stench, COVERT_CLOAK, 9, false)
 }
 
 #[test]
-#[ignore = "A flinch bypasses Covert Cloak. See docs/regressions.md."]
 fn opponent_serene_grace_with_kings_rock_fails_against_covert_cloak_on_19() -> Result<()> {
     cloak(Opponent, GraceRock, COVERT_CLOAK, 19, false)
 }
 
 #[test]
-#[ignore = "A flinch bypasses Covert Cloak. See docs/regressions.md."]
 fn opponent_serene_grace_with_razor_fang_fails_against_covert_cloak_on_19() -> Result<()> {
     cloak(Opponent, GraceFang, COVERT_CLOAK, 19, false)
 }
@@ -351,7 +343,6 @@ fn player_headbutt_cannot_flinch_through_an_intact_substitute() -> Result<()> {
 }
 
 #[test]
-#[ignore = "The hit that breaks a substitute also causes a flinch. See docs/regressions.md."]
 fn player_kings_rock_cannot_flinch_through_a_broken_substitute() -> Result<()> {
     substitute(Player, KingsRock, true)
 }
@@ -362,7 +353,6 @@ fn player_kings_rock_cannot_flinch_through_an_intact_substitute() -> Result<()> 
 }
 
 #[test]
-#[ignore = "The hit that breaks a substitute also causes a flinch. See docs/regressions.md."]
 fn player_razor_fang_cannot_flinch_through_a_broken_substitute() -> Result<()> {
     substitute(Player, RazorFang, true)
 }
@@ -373,7 +363,6 @@ fn player_razor_fang_cannot_flinch_through_an_intact_substitute() -> Result<()> 
 }
 
 #[test]
-#[ignore = "The hit that breaks a substitute also causes a flinch. See docs/regressions.md."]
 fn player_stench_cannot_flinch_through_a_broken_substitute() -> Result<()> {
     substitute(Player, Stench, true)
 }
@@ -394,7 +383,6 @@ fn opponent_headbutt_cannot_flinch_through_an_intact_substitute() -> Result<()> 
 }
 
 #[test]
-#[ignore = "The hit that breaks a substitute also causes a flinch. See docs/regressions.md."]
 fn opponent_kings_rock_cannot_flinch_through_a_broken_substitute() -> Result<()> {
     substitute(Opponent, KingsRock, true)
 }
@@ -405,7 +393,6 @@ fn opponent_kings_rock_cannot_flinch_through_an_intact_substitute() -> Result<()
 }
 
 #[test]
-#[ignore = "The hit that breaks a substitute also causes a flinch. See docs/regressions.md."]
 fn opponent_razor_fang_cannot_flinch_through_a_broken_substitute() -> Result<()> {
     substitute(Opponent, RazorFang, true)
 }
@@ -416,7 +403,6 @@ fn opponent_razor_fang_cannot_flinch_through_an_intact_substitute() -> Result<()
 }
 
 #[test]
-#[ignore = "The hit that breaks a substitute also causes a flinch. See docs/regressions.md."]
 fn opponent_stench_cannot_flinch_through_a_broken_substitute() -> Result<()> {
     substitute(Opponent, Stench, true)
 }

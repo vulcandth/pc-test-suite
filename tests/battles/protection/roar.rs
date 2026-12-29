@@ -125,13 +125,11 @@ fn player_dig_avoids_roar() -> Result<()> {
 }
 
 #[test]
-#[ignore = "Roar ignores No Guard during Fly and Dig. See docs/regressions.md."]
 fn player_no_guard_roar_hits_during_fly() -> Result<()> {
     hidden(Player, FLY, ability::NO_GUARD, 2)
 }
 
 #[test]
-#[ignore = "Roar ignores No Guard during Fly and Dig. See docs/regressions.md."]
 fn player_no_guard_roar_hits_during_dig() -> Result<()> {
     hidden(Player, DIG, ability::NO_GUARD, 2)
 }
@@ -152,19 +150,16 @@ fn opponent_dig_avoids_roar() -> Result<()> {
 }
 
 #[test]
-#[ignore = "Roar ignores No Guard during Fly and Dig. See docs/regressions.md."]
 fn opponent_no_guard_roar_hits_during_fly() -> Result<()> {
     hidden(Opponent, FLY, ability::NO_GUARD, 2)
 }
 
 #[test]
-#[ignore = "Roar ignores No Guard during Fly and Dig. See docs/regressions.md."]
 fn opponent_no_guard_roar_hits_during_dig() -> Result<()> {
     hidden(Opponent, DIG, ability::NO_GUARD, 2)
 }
 
 #[test]
-#[ignore = "Roar ignores No Guard during Fly and Dig. See docs/regressions.md."]
 fn player_no_guard_target_takes_roar_during_fly() -> Result<()> {
     target_ability(Player, FLY, ability::NO_GUARD, 2)
 }
@@ -175,7 +170,6 @@ fn player_guts_target_avoids_roar_during_fly() -> Result<()> {
 }
 
 #[test]
-#[ignore = "Roar ignores No Guard during Fly and Dig. See docs/regressions.md."]
 fn player_no_guard_target_takes_roar_during_dig() -> Result<()> {
     target_ability(Player, DIG, ability::NO_GUARD, 2)
 }
@@ -186,7 +180,6 @@ fn player_guts_target_avoids_roar_during_dig() -> Result<()> {
 }
 
 #[test]
-#[ignore = "Roar ignores No Guard during Fly and Dig. See docs/regressions.md."]
 fn opponent_no_guard_target_takes_roar_during_fly() -> Result<()> {
     target_ability(Opponent, FLY, ability::NO_GUARD, 2)
 }
@@ -197,7 +190,6 @@ fn opponent_guts_target_avoids_roar_during_fly() -> Result<()> {
 }
 
 #[test]
-#[ignore = "Roar ignores No Guard during Fly and Dig. See docs/regressions.md."]
 fn opponent_no_guard_target_takes_roar_during_dig() -> Result<()> {
     target_ability(Opponent, DIG, ability::NO_GUARD, 2)
 }

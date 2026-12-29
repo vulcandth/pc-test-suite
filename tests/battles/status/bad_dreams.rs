@@ -150,5 +150,9 @@ both_sides!(
 );
 both_sides!(a_sleeping_member_faints_at_one_hp, last_hp(2, true));
 both_sides!(a_member_wakes_up_at_one_hp, last_hp(1, false));
-both_sides!(a_sleeping_replacement_loses_hp, bench(true));
+both_sides!(
+    a_sleeping_replacement_loses_hp,
+    bench(true),
+    ignore_opponent = "A switch changes the other side's battle state. See docs/regressions.md."
+);
 both_sides!(a_sleeping_member_on_the_bench_keeps_its_hp, bench(false));

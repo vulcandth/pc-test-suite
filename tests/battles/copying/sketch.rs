@@ -275,7 +275,11 @@ both_sides!(
 
 both_sides!(a_new_move_releases_choice_band, band(SKETCH, true));
 
-both_sides!(splash_keeps_the_choice_band_lock, band(SPLASH, false));
+both_sides!(
+    splash_keeps_the_choice_band_lock,
+    band(SPLASH, false),
+    ignore_both = "The Choice item selects a different move slot. See docs/regressions.md."
+);
 
 both_sides!(
     a_transformed_user_cannot_learn_growl,

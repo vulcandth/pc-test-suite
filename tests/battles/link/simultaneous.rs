@@ -217,12 +217,16 @@ fn player_iron_barbs_first_faint_is_a_loss() -> Result<()> {
 }
 
 #[test]
-#[ignore = "The losing console changes the link loss to a draw. See docs/regressions.md."]
+#[ignore = "The consoles disagree about the final knockout. See docs/regressions.md."]
 fn opponent_iron_barbs_first_faint_is_a_loss() -> Result<()> {
     loss(Opponent, Cause::IronBarbs)
 }
 
-both_sides!(iron_barbs_second_faint_is_a_win, win(Cause::IronBarbs));
+both_sides!(
+    iron_barbs_second_faint_is_a_win,
+    win(Cause::IronBarbs),
+    ignore_player = "The consoles disagree about the final knockout. See docs/regressions.md."
+);
 
 #[test]
 #[ignore = "The losing console changes the link loss to a draw. See docs/regressions.md."]
@@ -231,12 +235,16 @@ fn player_aftermath_first_faint_is_a_loss() -> Result<()> {
 }
 
 #[test]
-#[ignore = "The losing console changes the link loss to a draw. See docs/regressions.md."]
+#[ignore = "The consoles disagree about the final knockout. See docs/regressions.md."]
 fn opponent_aftermath_first_faint_is_a_loss() -> Result<()> {
     loss(Opponent, Cause::Aftermath)
 }
 
-both_sides!(aftermath_second_faint_is_a_win, win(Cause::Aftermath));
+both_sides!(
+    aftermath_second_faint_is_a_win,
+    win(Cause::Aftermath),
+    ignore_player = "The consoles disagree about the final knockout. See docs/regressions.md."
+);
 
 #[test]
 #[ignore = "The losing console changes the link loss to a draw. See docs/regressions.md."]
@@ -245,12 +253,16 @@ fn player_liquid_ooze_first_faint_is_a_loss() -> Result<()> {
 }
 
 #[test]
-#[ignore = "The losing console changes the link loss to a draw. See docs/regressions.md."]
+#[ignore = "The consoles disagree about the final knockout. See docs/regressions.md."]
 fn opponent_liquid_ooze_first_faint_is_a_loss() -> Result<()> {
     loss(Opponent, Cause::LiquidOoze)
 }
 
-both_sides!(liquid_ooze_second_faint_is_a_win, win(Cause::LiquidOoze));
+both_sides!(
+    liquid_ooze_second_faint_is_a_win,
+    win(Cause::LiquidOoze),
+    ignore_player = "The consoles disagree about the final knockout. See docs/regressions.md."
+);
 
 #[test]
 #[ignore = "The losing console changes the link loss to a draw. See docs/regressions.md."]

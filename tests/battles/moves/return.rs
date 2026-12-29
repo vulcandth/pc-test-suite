@@ -39,7 +39,6 @@ fn minimum_power(happiness: u8) -> Result<()> {
 }
 
 #[test]
-#[ignore = "The minimum power rule for Return needs confirmation. See docs/regressions.md."]
 fn minimum_power_at_zero_friendship() -> Result<()> {
     minimum_power(0)
 }

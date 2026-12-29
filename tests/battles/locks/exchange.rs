@@ -28,29 +28,28 @@ fn player_band_received_before_tackle_locks_tackle() -> Result<()> {
 }
 
 #[test]
-#[ignore = "The new item restricts the holder to the earlier move. See docs/regressions.md."]
 fn player_band_received_after_tackle_allows_water_gun() -> Result<()> {
     receive(Player, CHOICE_BAND, false)
 }
 
 #[test]
+#[ignore = "The Choice item selects a different move slot. See docs/regressions.md."]
 fn player_scarf_received_before_tackle_locks_tackle() -> Result<()> {
     receive(Player, CHOICE_SCARF, true)
 }
 
 #[test]
-#[ignore = "The new item restricts the holder to the earlier move. See docs/regressions.md."]
 fn player_scarf_received_after_tackle_allows_water_gun() -> Result<()> {
     receive(Player, CHOICE_SCARF, false)
 }
 
 #[test]
+#[ignore = "The Choice item selects a different move slot. See docs/regressions.md."]
 fn player_specs_received_before_tackle_locks_tackle() -> Result<()> {
     receive(Player, CHOICE_SPECS, true)
 }
 
 #[test]
-#[ignore = "The new item restricts the holder to the earlier move. See docs/regressions.md."]
 fn player_specs_received_after_tackle_allows_water_gun() -> Result<()> {
     receive(Player, CHOICE_SPECS, false)
 }
@@ -61,29 +60,28 @@ fn opponent_band_received_before_tackle_locks_tackle() -> Result<()> {
 }
 
 #[test]
-#[ignore = "The new item restricts the holder to the earlier move. See docs/regressions.md."]
 fn opponent_band_received_after_tackle_allows_water_gun() -> Result<()> {
     receive(Opponent, CHOICE_BAND, false)
 }
 
 #[test]
+#[ignore = "The Choice item selects a different move slot. See docs/regressions.md."]
 fn opponent_scarf_received_before_tackle_locks_tackle() -> Result<()> {
     receive(Opponent, CHOICE_SCARF, true)
 }
 
 #[test]
-#[ignore = "The new item restricts the holder to the earlier move. See docs/regressions.md."]
 fn opponent_scarf_received_after_tackle_allows_water_gun() -> Result<()> {
     receive(Opponent, CHOICE_SCARF, false)
 }
 
 #[test]
+#[ignore = "The Choice item selects a different move slot. See docs/regressions.md."]
 fn opponent_specs_received_before_tackle_locks_tackle() -> Result<()> {
     receive(Opponent, CHOICE_SPECS, true)
 }
 
 #[test]
-#[ignore = "The new item restricts the holder to the earlier move. See docs/regressions.md."]
 fn opponent_specs_received_after_tackle_allows_water_gun() -> Result<()> {
     receive(Opponent, CHOICE_SPECS, false)
 }
@@ -104,19 +102,16 @@ fn take(side: Side, held: Item) -> Result<()> {
 }
 
 #[test]
-#[ignore = "The new item restricts the holder to the earlier move. See docs/regressions.md."]
 fn player_trick_does_not_lock_itself_when_it_takes_the_band() -> Result<()> {
     take(Player, CHOICE_BAND)
 }
 
 #[test]
-#[ignore = "The new item restricts the holder to the earlier move. See docs/regressions.md."]
 fn player_trick_does_not_lock_itself_when_it_takes_the_scarf() -> Result<()> {
     take(Player, CHOICE_SCARF)
 }
 
 #[test]
-#[ignore = "The new item restricts the holder to the earlier move. See docs/regressions.md."]
 fn player_trick_does_not_lock_itself_when_it_takes_the_specs() -> Result<()> {
     take(Player, CHOICE_SPECS)
 }
@@ -127,19 +122,16 @@ fn player_trick_does_not_lock_itself_when_it_takes_leftovers() -> Result<()> {
 }
 
 #[test]
-#[ignore = "The new item restricts the holder to the earlier move. See docs/regressions.md."]
 fn opponent_trick_does_not_lock_itself_when_it_takes_the_band() -> Result<()> {
     take(Opponent, CHOICE_BAND)
 }
 
 #[test]
-#[ignore = "The new item restricts the holder to the earlier move. See docs/regressions.md."]
 fn opponent_trick_does_not_lock_itself_when_it_takes_the_scarf() -> Result<()> {
     take(Opponent, CHOICE_SCARF)
 }
 
 #[test]
-#[ignore = "The new item restricts the holder to the earlier move. See docs/regressions.md."]
 fn opponent_trick_does_not_lock_itself_when_it_takes_the_specs() -> Result<()> {
     take(Opponent, CHOICE_SPECS)
 }

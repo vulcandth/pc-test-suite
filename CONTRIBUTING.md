@@ -67,7 +67,11 @@ One value causes a hit. The other value causes a miss.
 14. Add `<!-- observed 15, expected 45 -->` with the actual values from the assertion after the test name.
 15. For other failures, put the first error message after `observed`.
 16. Put controls that pass in a separate table.
-17. Use `bash scripts/report-regressions.sh` to compare the results with the report.
+17. Add a paragraph that starts with `**Cause.**` for each group. Link to the applicable game routine at the tested revision.
+18. If the cause is uncertain, use `**Likely cause.**`. Give the evidence and the check that can confirm it.
+19. If you know a correction, give it under `**Possible correction.**`. Identify the exact revision for a comparison with a modified game.
+20. If the expected rule depends on a design decision, add `**Rule to confirm.**` and give both results.
+21. Use `bash scripts/report-regressions.sh` to compare the results with the report.
 
 A memory address or a flag can show what the game did.
 The expected result must come from a rule or from an independent control.
@@ -153,7 +157,7 @@ The game constants can also change between revisions.
    ```
 
 6. Examine the changes with `git diff -- src/ids.rs`.
-7. Check the memory layouts, the option bits, and the [battle routines](https://github.com/Rangi42/polishedcrystal/blob/18e2f134134f5fa2702c53451e94231fd1ee0b64/engine/battle/core.asm).
+7. Check the memory layouts, the option bits, and the [battle routines](https://github.com/Rangi42/polishedcrystal/blob/1df8af2c15eabd35ef7330c1211baa8c8a82eff0/engine/battle/core.asm).
 8. Start the tests with the new game file.
 
 The generator reads the species, move, item, ability, nature, type, trainer class, and map constants.
@@ -166,8 +170,40 @@ The list also includes Exp. Share.
 The standard build uses `BRICK_BREAK` for slot 249.
 Rust also accepts `ROCK_SMASH` for this slot.
 
-For a permanent revision change, run all separate tests with the new game file first.
-Keep the previous revision file and report for this comparison.
+### Check all battles in one run
+
+Use these commands in Bash to test a new game revision.
+Keep the previous revision file and report for the comparison.
+Use a new directory for each run.
+
+```sh
+mkdir -p target
+run=$(mktemp -d target/battles.XXXXXXXX)
+PC_ARTIFACTS="$run/files" cargo battle -- --include-ignored > "$run/battles.log" 2>&1 || test "$?" -eq 101
+cargo coverage --artifacts "$run/battles.log" "$run/files"
+```
+
+Cargo can return 101 when a test fails.
+Read the log. Make sure that the run finished.
+Examine each change in the [results](docs/regressions.md).
+Update the report, the game commit, and the `ignore` settings.
+Then check the saved log against the two lists of compiled tests.
+
+```sh
+cargo battle -- --list > "$run/all.list"
+cargo regressions --list > "$run/separate.list"
+cargo coverage --full "$run/battles.log" "$run/all.list" "$run/separate.list"
+```
+
+The last command checks every test name and the final counts.
+Each ordinary test must pass. Each separate test must give the recorded failure.
+The check rejects duplicate, missing, filtered, or ignored tests.
+You can repeat this check without another battle after a change to the report or an `ignore` setting.
+If you change a test condition, an assertion, the test software, or the game, run the tests again.
+
+### Check only the separate tests
+
+To check the previous failures alone, use these commands.
 
 ```sh
 bash scripts/report-regressions.sh
@@ -179,8 +215,10 @@ The second command repeats the comparison without another battle.
 For a complete run, it lists all new passes and changed failures.
 For each pass, check that the game reached the condition under test.
 For example, a healthy opponent cannot prove that Synchronize worked if neither member got poison.
-If the game has the correction, remove the failure row and the `ignore` attribute.
-Update the group count and the total. Remove groups with no failures.
+If the game has the correction, remove the failure row and the applicable `ignore` setting.
+For a [test on each side](docs/tests.md#a-test-for-each-side), keep only the setting for a side that still fails.
+Remove an empty group and its summary row.
+Update the group count and the total. Check the links in the other documents.
 Update [the game commit](scripts/game-revision.txt) and all current report links after you verify each result.
 If necessary, change the default file name and the [GitHub Actions workflow](.github/workflows/test.yml).
 

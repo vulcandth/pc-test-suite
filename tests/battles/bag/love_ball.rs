@@ -11,7 +11,6 @@ fn pair(species: pc_test_suite::Species, player: bool, foe: bool, expected: u8) 
 }
 
 #[test]
-#[ignore = "No Love Ball increase for the same species on 8d20fd09. See docs/regressions.md."]
 fn same_species_and_opposite_sexes_get_the_bonus() -> Result<()> {
     pair(EEVEE, false, true, 120)
 }
@@ -27,7 +26,6 @@ fn different_species_get_no_bonus() -> Result<()> {
 }
 
 #[test]
-#[ignore = "No Love Ball increase for the same species on 8d20fd09. See docs/regressions.md."]
 fn the_female_player_can_also_get_the_bonus() -> Result<()> {
     pair(EEVEE, true, false, 120)
 }

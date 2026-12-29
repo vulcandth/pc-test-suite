@@ -280,7 +280,7 @@ impl Active {
         self.substatus[3] & 1 != 0
     }
     pub fn raging(&self) -> bool {
-        self.substatus[3] & 0x40 != 0
+        self.substatus[1] & 1 != 0
     }
     pub fn flinched(&self) -> bool {
         self.substatus[3] & 0x20 != 0

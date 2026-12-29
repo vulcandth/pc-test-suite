@@ -2,6 +2,7 @@
 use super::Choices;
 use crate::{Emulator, Side, artifacts::Trace};
 use anyhow::{Result, ensure};
+use vibe_emu_core::gameboy::Breakpoint;
 
 /// The game can end a turn before it compares the selected actions.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -21,10 +22,27 @@ impl MoveOrder {
         }
     }
 
-    pub(super) fn compare(emu: &mut Emulator, deadline: u64, trace: &mut Trace) -> Result<Self> {
+    // CheckMoveSpeed can compare priority to order item messages.
+    // SetFastestTurn can also compare Speed for items and abilities.
+    // Only the final comparisons return directly to DetermineMoveOrder.
+    fn decision_return(emu: &mut Emulator) -> Result<Option<Breakpoint>> {
+        let done = emu.caller_in("DetermineMoveOrder", "DetermineMoveOrder.player_first")?;
+        if done.is_none() {
+            emu.gb.step();
+        }
+        Ok(done)
+    }
+
+    pub(super) fn compare(
+        emu: &mut Emulator,
+        deadline: u64,
+        trace: &mut Trace,
+    ) -> Result<Option<Self>> {
+        let Some(done) = Self::decision_return(emu)? else {
+            return Ok(None);
+        };
         // CompareMovePriority leaves the two values in B and A.
         // The game inverts bit 7 before the comparison.
-        let done = emu.caller()?;
         let crash = emu.breakpoint("Crash")?;
         ensure!(
             emu.until(&[done, crash], deadline)? == done,
@@ -40,7 +58,7 @@ impl MoveOrder {
             "Priority: player {}, opponent {}\n",
             order.player_priority, order.opponent_priority
         ));
-        Ok(order)
+        Ok(Some(order))
     }
 
     pub(super) fn speed(
@@ -49,12 +67,7 @@ impl MoveOrder {
         deadline: u64,
         trace: &mut Trace,
     ) -> Result<Option<u8>> {
-        // SetFastestTurn also calls CheckSpeed for items, abilities, and effects.
-        // Only the final comparison returns directly to DetermineMoveOrder.
-        // The call can occur before or after the priority check.
-        let Some(done) = emu.caller_in("DetermineMoveOrder", "DetermineMoveOrder.player_first")?
-        else {
-            emu.gb.step();
+        let Some(done) = Self::decision_return(emu)? else {
             return Ok(None);
         };
         let random = emu.breakpoint("BattleRandom")?;

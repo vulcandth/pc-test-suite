@@ -12,85 +12,71 @@ fn ooze(side: Side, attack: Move, ability: Ability, target: Ability, expected: u
 }
 
 #[test]
-#[ignore = "Liquid Ooze bypasses Magic Guard. See docs/regressions.md."]
 fn player_magic_guard_prevents_ooze_damage_from_absorb() -> Result<()> {
     ooze(Player, ABSORB, MAGIC_GUARD, LIQUID_OOZE, 60)
 }
 
 #[test]
-#[ignore = "Liquid Ooze bypasses Magic Guard. See docs/regressions.md."]
 fn player_magic_guard_prevents_ooze_damage_from_mega_drain() -> Result<()> {
     ooze(Player, MEGA_DRAIN, MAGIC_GUARD, LIQUID_OOZE, 60)
 }
 
 #[test]
-#[ignore = "Liquid Ooze bypasses Magic Guard. See docs/regressions.md."]
 fn player_magic_guard_prevents_ooze_damage_from_giga_drain() -> Result<()> {
     ooze(Player, GIGA_DRAIN, MAGIC_GUARD, LIQUID_OOZE, 60)
 }
 
 #[test]
-#[ignore = "Liquid Ooze bypasses Magic Guard. See docs/regressions.md."]
 fn player_magic_guard_prevents_ooze_damage_from_drain_punch() -> Result<()> {
     ooze(Player, DRAIN_PUNCH, MAGIC_GUARD, LIQUID_OOZE, 60)
 }
 
 #[test]
-#[ignore = "Liquid Ooze bypasses Magic Guard. See docs/regressions.md."]
 fn player_magic_guard_prevents_ooze_damage_from_leech_life() -> Result<()> {
     ooze(Player, LEECH_LIFE, MAGIC_GUARD, LIQUID_OOZE, 60)
 }
 
 #[test]
-#[ignore = "Liquid Ooze bypasses Magic Guard. See docs/regressions.md."]
 fn player_magic_guard_prevents_ooze_damage_from_draining_kiss() -> Result<()> {
     ooze(Player, DRAINING_KISS, MAGIC_GUARD, LIQUID_OOZE, 60)
 }
 
 #[test]
-#[ignore = "Liquid Ooze bypasses Magic Guard. See docs/regressions.md."]
 fn player_magic_guard_prevents_ooze_damage_from_dream_eater() -> Result<()> {
     ooze(Player, DREAM_EATER, MAGIC_GUARD, LIQUID_OOZE, 60)
 }
 
 #[test]
-#[ignore = "Liquid Ooze bypasses Magic Guard. See docs/regressions.md."]
 fn opponent_magic_guard_prevents_ooze_damage_from_absorb() -> Result<()> {
     ooze(Opponent, ABSORB, MAGIC_GUARD, LIQUID_OOZE, 60)
 }
 
 #[test]
-#[ignore = "Liquid Ooze bypasses Magic Guard. See docs/regressions.md."]
 fn opponent_magic_guard_prevents_ooze_damage_from_mega_drain() -> Result<()> {
     ooze(Opponent, MEGA_DRAIN, MAGIC_GUARD, LIQUID_OOZE, 60)
 }
 
 #[test]
-#[ignore = "Liquid Ooze bypasses Magic Guard. See docs/regressions.md."]
 fn opponent_magic_guard_prevents_ooze_damage_from_giga_drain() -> Result<()> {
     ooze(Opponent, GIGA_DRAIN, MAGIC_GUARD, LIQUID_OOZE, 60)
 }
 
 #[test]
-#[ignore = "Liquid Ooze bypasses Magic Guard. See docs/regressions.md."]
 fn opponent_magic_guard_prevents_ooze_damage_from_drain_punch() -> Result<()> {
     ooze(Opponent, DRAIN_PUNCH, MAGIC_GUARD, LIQUID_OOZE, 60)
 }
 
 #[test]
-#[ignore = "Liquid Ooze bypasses Magic Guard. See docs/regressions.md."]
 fn opponent_magic_guard_prevents_ooze_damage_from_leech_life() -> Result<()> {
     ooze(Opponent, LEECH_LIFE, MAGIC_GUARD, LIQUID_OOZE, 60)
 }
 
 #[test]
-#[ignore = "Liquid Ooze bypasses Magic Guard. See docs/regressions.md."]
 fn opponent_magic_guard_prevents_ooze_damage_from_draining_kiss() -> Result<()> {
     ooze(Opponent, DRAINING_KISS, MAGIC_GUARD, LIQUID_OOZE, 60)
 }
 
 #[test]
-#[ignore = "Liquid Ooze bypasses Magic Guard. See docs/regressions.md."]
 fn opponent_magic_guard_prevents_ooze_damage_from_dream_eater() -> Result<()> {
     ooze(Opponent, DREAM_EATER, MAGIC_GUARD, LIQUID_OOZE, 60)
 }

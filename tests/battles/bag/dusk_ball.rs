@@ -6,13 +6,11 @@ fn outdoors(time: TimeOfDay, expected: u8) -> Result<()> {
 }
 
 #[test]
-#[ignore = "No Dusk Ball increase outdoors on 8d20fd09. See docs/regressions.md."]
 fn triples_the_rate_at_night() -> Result<()> {
     outdoors(TimeOfDay::Night, 45)
 }
 
 #[test]
-#[ignore = "No Dusk Ball increase outdoors on 8d20fd09. See docs/regressions.md."]
 fn triples_the_rate_in_the_evening() -> Result<()> {
     outdoors(TimeOfDay::Evening, 45)
 }

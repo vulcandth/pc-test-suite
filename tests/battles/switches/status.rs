@@ -64,7 +64,6 @@ fn player_a_sleeping_reserve_keeps_its_sleep_count() -> Result<()> {
 }
 
 #[test]
-#[ignore = "Baton Pass keeps the previous bad poison count. See docs/regressions.md."]
 fn player_baton_pass_starts_a_new_toxic_count() -> Result<()> {
     toxic(Player, Status::Toxic, BATON_PASS.into(), true)
 }
@@ -80,7 +79,6 @@ fn player_a_normal_switch_starts_a_new_toxic_count() -> Result<()> {
 }
 
 #[test]
-#[ignore = "Baton Pass keeps the previous bad poison count. See docs/regressions.md."]
 fn player_baton_pass_starts_at_one_sixteenth_after_poison() -> Result<()> {
     toxic(Player, Status::Toxic, BATON_PASS.into(), false)
 }
@@ -126,7 +124,6 @@ fn opponent_a_sleeping_reserve_keeps_its_sleep_count() -> Result<()> {
 }
 
 #[test]
-#[ignore = "Baton Pass keeps the previous bad poison count. See docs/regressions.md."]
 fn opponent_baton_pass_starts_a_new_toxic_count() -> Result<()> {
     toxic(Opponent, Status::Toxic, BATON_PASS.into(), true)
 }
@@ -142,7 +139,6 @@ fn opponent_a_normal_switch_starts_a_new_toxic_count() -> Result<()> {
 }
 
 #[test]
-#[ignore = "Baton Pass keeps the previous bad poison count. See docs/regressions.md."]
 fn opponent_baton_pass_starts_at_one_sixteenth_after_poison() -> Result<()> {
     toxic(Opponent, Status::Toxic, BATON_PASS.into(), false)
 }

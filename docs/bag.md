@@ -10,8 +10,8 @@ A test can include more than one battle.
 The table does not measure all possible interactions.
 
 Use `cargo battle bag::potion::` to check one module.
-Use `cargo battle bag::` for the 245 usual tests.
-Use `cargo regressions bag::` for the 12 [separate tests](regressions.md).
+Use `cargo battle bag::` for the 261 usual tests.
+Use `cargo regressions bag::` for the 4 [separate tests](regressions.md).
 Use `cargo coverage --write` to update this table.
 
 | Game constant | Usual tests | Separate tests |
@@ -29,7 +29,7 @@ Use `cargo coverage --write` to update this table.
 | [`DIRE_HIT`](../tests/battles/bag/dire_hit.rs) | 2 | 0 |
 | [`DIVE_BALL`](../tests/battles/bag/dive_ball.rs) | 3 | 0 |
 | [`DREAM_BALL`](../tests/battles/bag/dream_ball.rs) | 4 | 0 |
-| [`DUSK_BALL`](../tests/battles/bag/dusk_ball.rs) | 5 | 2 |
+| [`DUSK_BALL`](../tests/battles/bag/dusk_ball.rs) | 7 | 0 |
 | [`ELIXIR`](../tests/battles/bag/elixir.rs) | 3 | 0 |
 | [`ENERGYPOWDER`](../tests/battles/bag/energypowder.rs) | 3 | 0 |
 | [`ENERGY_ROOT`](../tests/battles/bag/energy_root.rs) | 3 | 0 |
@@ -54,11 +54,11 @@ Use `cargo coverage --write` to update this table.
 | [`LANSAT_BERRY`](../tests/battles/bag/lansat_berry.rs) | 2 | 0 |
 | [`LEMONADE`](../tests/battles/bag/lemonade.rs) | 2 | 0 |
 | [`LEPPA_BERRY`](../tests/battles/bag/leppa_berry.rs) | 3 | 0 |
-| [`LEVEL_BALL`](../tests/battles/bag/level_ball.rs) | 6 | 6 |
+| [`LEVEL_BALL`](../tests/battles/bag/level_ball.rs) | 16 | 4 |
 | [`LIECHI_BERRY`](../tests/battles/bag/liechi_berry.rs) | 2 | 0 |
-| [`LOVE_BALL`](../tests/battles/bag/love_ball.rs) | 3 | 2 |
+| [`LOVE_BALL`](../tests/battles/bag/love_ball.rs) | 5 | 0 |
 | [`LUM_BERRY`](../tests/battles/bag/lum_berry.rs) | 7 | 0 |
-| [`LURE_BALL`](../tests/battles/bag/lure_ball.rs) | 2 | 1 |
+| [`LURE_BALL`](../tests/battles/bag/lure_ball.rs) | 3 | 0 |
 | [`LUXURY_BALL`](../tests/battles/bag/luxury_ball.rs) | 3 | 0 |
 | [`MARANGABERRY`](../tests/battles/bag/marangaberry.rs) | 2 | 0 |
 | [`MASTER_BALL`](../tests/battles/bag/master_ball.rs) | 2 | 0 |
@@ -93,7 +93,7 @@ Use `cargo coverage --write` to update this table.
 | [`SODA_POP`](../tests/battles/bag/soda_pop.rs) | 2 | 0 |
 | [`STARF_BERRY`](../tests/battles/bag/starf_berry.rs) | 2 | 0 |
 | [`SUPER_POTION`](../tests/battles/bag/super_potion.rs) | 2 | 0 |
-| [`TIMER_BALL`](../tests/battles/bag/timer_ball.rs) | 5 | 1 |
+| [`TIMER_BALL`](../tests/battles/bag/timer_ball.rs) | 6 | 0 |
 | [`ULTRA_BALL`](../tests/battles/bag/ultra_ball.rs) | 3 | 0 |
 | [`X_ACCURACY`](../tests/battles/bag/x_accuracy.rs) | 2 | 0 |
 | [`X_ATTACK`](../tests/battles/bag/x_attack.rs) | 2 | 0 |

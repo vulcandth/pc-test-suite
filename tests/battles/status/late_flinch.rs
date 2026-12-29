@@ -41,7 +41,6 @@ fn late(
 }
 
 #[test]
-#[ignore = "A late flinch cancels recharge. See docs/regressions.md."]
 fn player_hyper_beam_still_needs_recharge_after_kings_rock_on_9() -> Result<()> {
     late(Player, HYPER_BEAM, LEVITATE, KINGS_ROCK, TACKLE, 9)
 }
@@ -52,7 +51,6 @@ fn player_hyper_beam_still_needs_recharge_after_kings_rock_on_10() -> Result<()>
 }
 
 #[test]
-#[ignore = "A late flinch cancels recharge. See docs/regressions.md."]
 fn player_hyper_beam_still_needs_recharge_after_razor_fang_on_9() -> Result<()> {
     late(Player, HYPER_BEAM, LEVITATE, RAZOR_FANG, TACKLE, 9)
 }
@@ -63,7 +61,6 @@ fn player_hyper_beam_still_needs_recharge_after_razor_fang_on_10() -> Result<()>
 }
 
 #[test]
-#[ignore = "A late flinch cancels recharge. See docs/regressions.md."]
 fn player_hyper_beam_still_needs_recharge_after_stench_on_9() -> Result<()> {
     late(Player, HYPER_BEAM, STENCH, NO_ITEM, TACKLE, 9)
 }
@@ -84,7 +81,6 @@ fn player_hyper_beam_still_needs_recharge_after_headbutt_on_30() -> Result<()> {
 }
 
 #[test]
-#[ignore = "A late flinch cancels recharge. See docs/regressions.md."]
 fn player_giga_impact_still_needs_recharge_after_kings_rock_on_9() -> Result<()> {
     late(Player, GIGA_IMPACT, LEVITATE, KINGS_ROCK, TACKLE, 9)
 }
@@ -95,7 +91,6 @@ fn player_giga_impact_still_needs_recharge_after_kings_rock_on_10() -> Result<()
 }
 
 #[test]
-#[ignore = "A late flinch cancels recharge. See docs/regressions.md."]
 fn player_giga_impact_still_needs_recharge_after_razor_fang_on_9() -> Result<()> {
     late(Player, GIGA_IMPACT, LEVITATE, RAZOR_FANG, TACKLE, 9)
 }
@@ -106,7 +101,6 @@ fn player_giga_impact_still_needs_recharge_after_razor_fang_on_10() -> Result<()
 }
 
 #[test]
-#[ignore = "A late flinch cancels recharge. See docs/regressions.md."]
 fn player_giga_impact_still_needs_recharge_after_stench_on_9() -> Result<()> {
     late(Player, GIGA_IMPACT, STENCH, NO_ITEM, TACKLE, 9)
 }
@@ -127,7 +121,6 @@ fn player_giga_impact_still_needs_recharge_after_headbutt_on_30() -> Result<()> 
 }
 
 #[test]
-#[ignore = "A late flinch cancels recharge. See docs/regressions.md."]
 fn opponent_hyper_beam_still_needs_recharge_after_kings_rock_on_9() -> Result<()> {
     late(Opponent, HYPER_BEAM, LEVITATE, KINGS_ROCK, TACKLE, 9)
 }
@@ -138,7 +131,6 @@ fn opponent_hyper_beam_still_needs_recharge_after_kings_rock_on_10() -> Result<(
 }
 
 #[test]
-#[ignore = "A late flinch cancels recharge. See docs/regressions.md."]
 fn opponent_hyper_beam_still_needs_recharge_after_razor_fang_on_9() -> Result<()> {
     late(Opponent, HYPER_BEAM, LEVITATE, RAZOR_FANG, TACKLE, 9)
 }
@@ -149,7 +141,6 @@ fn opponent_hyper_beam_still_needs_recharge_after_razor_fang_on_10() -> Result<(
 }
 
 #[test]
-#[ignore = "A late flinch cancels recharge. See docs/regressions.md."]
 fn opponent_hyper_beam_still_needs_recharge_after_stench_on_9() -> Result<()> {
     late(Opponent, HYPER_BEAM, STENCH, NO_ITEM, TACKLE, 9)
 }
@@ -170,7 +161,6 @@ fn opponent_hyper_beam_still_needs_recharge_after_headbutt_on_30() -> Result<()>
 }
 
 #[test]
-#[ignore = "A late flinch cancels recharge. See docs/regressions.md."]
 fn opponent_giga_impact_still_needs_recharge_after_kings_rock_on_9() -> Result<()> {
     late(Opponent, GIGA_IMPACT, LEVITATE, KINGS_ROCK, TACKLE, 9)
 }
@@ -181,7 +171,6 @@ fn opponent_giga_impact_still_needs_recharge_after_kings_rock_on_10() -> Result<
 }
 
 #[test]
-#[ignore = "A late flinch cancels recharge. See docs/regressions.md."]
 fn opponent_giga_impact_still_needs_recharge_after_razor_fang_on_9() -> Result<()> {
     late(Opponent, GIGA_IMPACT, LEVITATE, RAZOR_FANG, TACKLE, 9)
 }
@@ -192,7 +181,6 @@ fn opponent_giga_impact_still_needs_recharge_after_razor_fang_on_10() -> Result<
 }
 
 #[test]
-#[ignore = "A late flinch cancels recharge. See docs/regressions.md."]
 fn opponent_giga_impact_still_needs_recharge_after_stench_on_9() -> Result<()> {
     late(Opponent, GIGA_IMPACT, STENCH, NO_ITEM, TACKLE, 9)
 }

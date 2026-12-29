@@ -460,30 +460,28 @@ both_sides!(
 );
 
 #[test]
-#[ignore = "Transform uses a different eligibility rule. See docs/regressions.md."]
+#[ignore = "A switch changes No Guard to Suction Cups. See docs/regressions.md."]
 fn player_no_guard_allows_a_copy_during_fly() -> Result<()> {
     airborne(Player, ability::NO_GUARD, true)
 }
 
 #[test]
-#[ignore = "Transform uses a different eligibility rule. See docs/regressions.md."]
 fn opponent_no_guard_allows_a_copy_during_fly() -> Result<()> {
     airborne(Opponent, ability::NO_GUARD, true)
 }
 
 both_sides!(
     guts_does_not_allow_a_copy_during_fly,
-    airborne(ability::GUTS, false)
+    airborne(ability::GUTS, false),
+    ignore_player = "A switch changes the other side's battle state. See docs/regressions.md."
 );
 
 #[test]
-#[ignore = "Transform uses a different eligibility rule. See docs/regressions.md."]
 fn player_no_guard_allows_a_copy_during_dig() -> Result<()> {
     underground(Player, ability::NO_GUARD, true)
 }
 
 #[test]
-#[ignore = "Transform uses a different eligibility rule. See docs/regressions.md."]
 fn opponent_no_guard_allows_a_copy_during_dig() -> Result<()> {
     underground(Opponent, ability::NO_GUARD, true)
 }

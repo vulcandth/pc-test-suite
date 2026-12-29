@@ -2,7 +2,6 @@ use crate::support::items::trap_item;
 use pc_test_suite::prelude::*;
 
 #[test]
-#[ignore = "The binding damage depends on the current HP. See docs/regressions.md."]
 fn wrap_removes_a_sixth_each_turn() -> Result<()> {
     let (_b, t) = trap_item(item::BINDING_BAND)?;
     let target = t.before_residual.opponent;
@@ -51,13 +50,11 @@ fn player_without_the_band_at_208_hp() -> Result<()> {
 }
 
 #[test]
-#[ignore = "The binding damage depends on the current HP. See docs/regressions.md."]
 fn player_without_the_band_at_216_hp() -> Result<()> {
     amount(Player, item::NO_ITEM, 218, 29)
 }
 
 #[test]
-#[ignore = "The binding damage depends on the current HP. See docs/regressions.md."]
 fn player_with_the_band_at_208_hp() -> Result<()> {
     amount(Player, item::BINDING_BAND, 210, 39)
 }
@@ -73,13 +70,11 @@ fn opponent_without_the_band_at_208_hp() -> Result<()> {
 }
 
 #[test]
-#[ignore = "The binding damage depends on the current HP. See docs/regressions.md."]
 fn opponent_without_the_band_at_216_hp() -> Result<()> {
     amount(Opponent, item::NO_ITEM, 218, 29)
 }
 
 #[test]
-#[ignore = "The binding damage depends on the current HP. See docs/regressions.md."]
 fn opponent_with_the_band_at_208_hp() -> Result<()> {
     amount(Opponent, item::BINDING_BAND, 210, 39)
 }

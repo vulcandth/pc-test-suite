@@ -151,6 +151,12 @@ fn both(side: Side, slower: Item, ours: Move, theirs: Move, first: Side) -> Resu
     assert!(b.state().active(side).speed < b.state().active(side.other()).speed);
     b.roll_in(100, 19);
     let t = play(&mut b, side, ours, theirs)?;
+    let order = t.order.expect("missing final priority comparison");
+    assert_eq!(order.priority(side), i8::from(ours == QUICK_ATTACK));
+    assert_eq!(
+        order.priority(side.other()),
+        i8::from(theirs == QUICK_ATTACK)
+    );
     assert_eq!(t.first, first);
     let notices: Vec<_> = t
         .messages
@@ -175,7 +181,6 @@ fn player_quick_claw_announces_second_at_equal_priority() -> Result<()> {
 }
 
 #[test]
-#[ignore = "The item messages use Speed before move priority. See docs/regressions.md."]
 fn player_quick_claw_must_announce_before_the_faster_foe_on_quick_attack() -> Result<()> {
     both(Player, QUICK_CLAW, QUICK_ATTACK, SPLASH, Player)
 }
@@ -191,7 +196,6 @@ fn player_custap_berry_announces_second_at_equal_priority() -> Result<()> {
 }
 
 #[test]
-#[ignore = "The item messages use Speed before move priority. See docs/regressions.md."]
 fn player_custap_berry_must_announce_before_the_faster_foe_on_quick_attack() -> Result<()> {
     both(Player, CUSTAP_BERRY, QUICK_ATTACK, SPLASH, Player)
 }
@@ -207,7 +211,6 @@ fn opponent_quick_claw_announces_second_at_equal_priority() -> Result<()> {
 }
 
 #[test]
-#[ignore = "The item messages use Speed before move priority. See docs/regressions.md."]
 fn opponent_quick_claw_must_announce_before_the_faster_foe_on_quick_attack() -> Result<()> {
     both(Opponent, QUICK_CLAW, QUICK_ATTACK, SPLASH, Opponent)
 }
@@ -223,7 +226,6 @@ fn opponent_custap_berry_announces_second_at_equal_priority() -> Result<()> {
 }
 
 #[test]
-#[ignore = "The item messages use Speed before move priority. See docs/regressions.md."]
 fn opponent_custap_berry_must_announce_before_the_faster_foe_on_quick_attack() -> Result<()> {
     both(Opponent, CUSTAP_BERRY, QUICK_ATTACK, SPLASH, Opponent)
 }

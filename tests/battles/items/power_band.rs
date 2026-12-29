@@ -27,13 +27,11 @@ fn stops_at_the_stat_limit() -> Result<()> {
 }
 
 #[test]
-#[ignore = "The Speed reduction is absent on 8d20fd09. See docs/regressions.md."]
 fn halves_the_holders_speed() -> Result<()> {
     training_speed(item::POWER_BAND, 2)
 }
 
 #[test]
-#[ignore = "The Speed reduction is absent on 8d20fd09. See docs/regressions.md."]
 fn the_holder_moves_after_eevee() -> Result<()> {
     crate::support::items::training_order(item::POWER_BAND, Opponent)
 }

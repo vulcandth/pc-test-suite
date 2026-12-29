@@ -17,7 +17,6 @@ fn a_miss_allows_a_switch() -> Result<()> {
 }
 
 #[test]
-#[ignore = "The binding damage depends on the current HP. See docs/regressions.md."]
 fn takes_one_eighth_of_max_hp_after_the_hit() -> Result<()> {
     let (_b, t) = trap(FIRE_SPIN, 89)?;
     let target = t.before_residual.opponent;

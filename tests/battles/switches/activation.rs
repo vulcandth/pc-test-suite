@@ -89,7 +89,6 @@ fn player_eject_button_activates_when_the_holder_survives_at_one_hp() -> Result<
 }
 
 #[test]
-#[ignore = "A hit on the substitute activates the switch item. See docs/regressions.md."]
 fn player_eject_button_does_not_activate_on_a_substitute() -> Result<()> {
     shield(Player, EJECT_BUTTON, SUBSTITUTE, EJECT_BUTTON)
 }
@@ -157,7 +156,6 @@ fn player_red_card_activates_when_the_holder_survives_at_one_hp() -> Result<()> 
 }
 
 #[test]
-#[ignore = "A hit on the substitute activates the switch item. See docs/regressions.md."]
 fn player_red_card_does_not_activate_on_a_substitute() -> Result<()> {
     shield(Player, RED_CARD, SUBSTITUTE, RED_CARD)
 }
@@ -213,7 +211,6 @@ fn opponent_eject_button_activates_when_the_holder_survives_at_one_hp() -> Resul
 }
 
 #[test]
-#[ignore = "A hit on the substitute activates the switch item. See docs/regressions.md."]
 fn opponent_eject_button_does_not_activate_on_a_substitute() -> Result<()> {
     shield(Opponent, EJECT_BUTTON, SUBSTITUTE, EJECT_BUTTON)
 }
@@ -287,7 +284,6 @@ fn opponent_red_card_activates_when_the_holder_survives_at_one_hp() -> Result<()
 }
 
 #[test]
-#[ignore = "A hit on the substitute activates the switch item. See docs/regressions.md."]
 fn opponent_red_card_does_not_activate_on_a_substitute() -> Result<()> {
     shield(Opponent, RED_CARD, SUBSTITUTE, RED_CARD)
 }
@@ -354,13 +350,11 @@ fn single(
 }
 
 #[test]
-#[ignore = "A hit on the substitute activates the switch item. See docs/regressions.md."]
 fn player_eject_button_does_not_switch_with_one_substitute_hp_left() -> Result<()> {
     single(Player, EJECT_BUTTON, ability::INNER_FOCUS, 42, 1, 1)
 }
 
 #[test]
-#[ignore = "A hit on the substitute activates the switch item. See docs/regressions.md."]
 fn player_eject_button_does_not_switch_when_the_substitute_breaks() -> Result<()> {
     single(Player, EJECT_BUTTON, ability::INNER_FOCUS, 43, 0, 1)
 }
@@ -371,13 +365,11 @@ fn player_eject_button_switches_on_an_infiltrator_hit() -> Result<()> {
 }
 
 #[test]
-#[ignore = "A hit on the substitute activates the switch item. See docs/regressions.md."]
 fn player_red_card_does_not_switch_with_one_substitute_hp_left() -> Result<()> {
     single(Player, RED_CARD, ability::INNER_FOCUS, 42, 1, 1)
 }
 
 #[test]
-#[ignore = "A hit on the substitute activates the switch item. See docs/regressions.md."]
 fn player_red_card_does_not_switch_when_the_substitute_breaks() -> Result<()> {
     single(Player, RED_CARD, ability::INNER_FOCUS, 43, 0, 1)
 }
@@ -388,13 +380,11 @@ fn player_red_card_switches_on_an_infiltrator_hit() -> Result<()> {
 }
 
 #[test]
-#[ignore = "A hit on the substitute activates the switch item. See docs/regressions.md."]
 fn opponent_eject_button_does_not_switch_with_one_substitute_hp_left() -> Result<()> {
     single(Opponent, EJECT_BUTTON, ability::INNER_FOCUS, 42, 1, 1)
 }
 
 #[test]
-#[ignore = "A hit on the substitute activates the switch item. See docs/regressions.md."]
 fn opponent_eject_button_does_not_switch_when_the_substitute_breaks() -> Result<()> {
     single(Opponent, EJECT_BUTTON, ability::INNER_FOCUS, 43, 0, 1)
 }
@@ -405,13 +395,11 @@ fn opponent_eject_button_switches_on_an_infiltrator_hit() -> Result<()> {
 }
 
 #[test]
-#[ignore = "A hit on the substitute activates the switch item. See docs/regressions.md."]
 fn opponent_red_card_does_not_switch_with_one_substitute_hp_left() -> Result<()> {
     single(Opponent, RED_CARD, ability::INNER_FOCUS, 42, 1, 1)
 }
 
 #[test]
-#[ignore = "A hit on the substitute activates the switch item. See docs/regressions.md."]
 fn opponent_red_card_does_not_switch_when_the_substitute_breaks() -> Result<()> {
     single(Opponent, RED_CARD, ability::INNER_FOCUS, 43, 0, 1)
 }

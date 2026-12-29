@@ -32,12 +32,16 @@ fn reflect(side: Side, ability: Ability, item: Item) -> Result<()> {
 
 both_sides!(
     synchronize_returns_paralysis_before_the_lum_message,
-    reflect(SYNCHRONIZE, NO_ITEM)
+    reflect(SYNCHRONIZE, NO_ITEM),
+    ignore_player =
+        "The status does not return before the Lum Berry activates. See docs/regressions.md."
 );
 
 both_sides!(
     the_attacker_uses_cheri_before_the_target_uses_lum,
-    reflect(SYNCHRONIZE, CHERI_BERRY)
+    reflect(SYNCHRONIZE, CHERI_BERRY),
+    ignore_player =
+        "The status does not return before the Lum Berry activates. See docs/regressions.md."
 );
 
 both_sides!(

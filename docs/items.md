@@ -10,8 +10,8 @@ A test can include more than one battle.
 The table does not measure all possible interactions.
 
 Use `cargo battle items::leftovers::` to check one module.
-Use `cargo battle items::` for the 506 usual tests.
-Use `cargo regressions items::` for the 20 [separate tests](regressions.md).
+Use `cargo battle items::` for the 523 usual tests.
+Use `cargo regressions items::` for the 3 [separate tests](regressions.md).
 Use `cargo coverage --write` to update this table.
 
 | Game constant | Usual tests | Separate tests |
@@ -25,7 +25,7 @@ Use `cargo coverage --write` to update this table.
 | [`BERRY_JUICE`](../tests/battles/items/berry_juice.rs) | 4 | 0 |
 | [`BERSERK_GENE`](../tests/battles/items/berserk_gene.rs) | 5 | 0 |
 | [`BIG_ROOT`](../tests/battles/items/big_root.rs) | 3 | 0 |
-| [`BINDING_BAND`](../tests/battles/items/binding_band.rs) | 6 | 5 |
+| [`BINDING_BAND`](../tests/battles/items/binding_band.rs) | 11 | 0 |
 | [`BLACKGLASSES`](../tests/battles/items/blackglasses.rs) | 3 | 0 |
 | [`BLACK_BELT`](../tests/battles/items/black_belt.rs) | 3 | 0 |
 | [`BLACK_SLUDGE`](../tests/battles/items/black_sludge.rs) | 2 | 0 |
@@ -36,8 +36,8 @@ Use `cargo coverage --write` to update this table.
 | [`CHERI_BERRY`](../tests/battles/items/cheri_berry.rs) | 5 | 0 |
 | [`CHESTO_BERRY`](../tests/battles/items/chesto_berry.rs) | 5 | 0 |
 | [`CHOICE_BAND`](../tests/battles/items/choice_band.rs) | 5 | 0 |
-| [`CHOICE_SCARF`](../tests/battles/items/choice_scarf.rs) | 5 | 0 |
-| [`CHOICE_SPECS`](../tests/battles/items/choice_specs.rs) | 5 | 0 |
+| [`CHOICE_SCARF`](../tests/battles/items/choice_scarf.rs) | 4 | 1 |
+| [`CHOICE_SPECS`](../tests/battles/items/choice_specs.rs) | 4 | 1 |
 | [`CLEANSE_TAG`](../tests/battles/items/cleanse_tag.rs) | 2 | 0 |
 | [`CLEAR_AMULET`](../tests/battles/items/clear_amulet.rs) | 2 | 0 |
 | [`COVERT_CLOAK`](../tests/battles/items/covert_cloak.rs) | 4 | 0 |
@@ -86,7 +86,7 @@ Use `cargo coverage --write` to update this table.
 | [`LUCKY_EGG`](../tests/battles/items/lucky_egg.rs) | 2 | 0 |
 | [`LUCKY_PUNCH`](../tests/battles/items/lucky_punch.rs) | 4 | 0 |
 | [`LUM_BERRY`](../tests/battles/items/lum_berry.rs) | 12 | 0 |
-| [`MACHO_BRACE`](../tests/battles/items/macho_brace.rs) | 4 | 2 |
+| [`MACHO_BRACE`](../tests/battles/items/macho_brace.rs) | 6 | 0 |
 | [`MAGNET`](../tests/battles/items/magnet.rs) | 3 | 0 |
 | [`MARANGABERRY`](../tests/battles/items/marangaberry.rs) | 4 | 0 |
 | [`MENTAL_HERB`](../tests/battles/items/mental_herb.rs) | 5 | 0 |
@@ -108,13 +108,13 @@ Use `cargo coverage --write` to update this table.
 | [`POISON_BARB`](../tests/battles/items/poison_barb.rs) | 3 | 0 |
 | [`POMEG_BERRY`](../tests/battles/items/pomeg_berry.rs) | 2 | 0 |
 | [`PORTRAITMAIL`](../tests/battles/items/portraitmail.rs) | 3 | 0 |
-| [`POWER_ANKLET`](../tests/battles/items/power_anklet.rs) | 3 | 2 |
-| [`POWER_BAND`](../tests/battles/items/power_band.rs) | 3 | 2 |
-| [`POWER_BELT`](../tests/battles/items/power_belt.rs) | 3 | 2 |
-| [`POWER_BRACER`](../tests/battles/items/power_bracer.rs) | 3 | 2 |
+| [`POWER_ANKLET`](../tests/battles/items/power_anklet.rs) | 5 | 0 |
+| [`POWER_BAND`](../tests/battles/items/power_band.rs) | 5 | 0 |
+| [`POWER_BELT`](../tests/battles/items/power_belt.rs) | 5 | 0 |
+| [`POWER_BRACER`](../tests/battles/items/power_bracer.rs) | 5 | 0 |
 | [`POWER_HERB`](../tests/battles/items/power_herb.rs) | 4 | 0 |
-| [`POWER_LENS`](../tests/battles/items/power_lens.rs) | 3 | 2 |
-| [`POWER_WEIGHT`](../tests/battles/items/power_weight.rs) | 3 | 2 |
+| [`POWER_LENS`](../tests/battles/items/power_lens.rs) | 5 | 0 |
+| [`POWER_WEIGHT`](../tests/battles/items/power_weight.rs) | 5 | 0 |
 | [`PROTECT_PADS`](../tests/battles/items/protect_pads.rs) | 3 | 0 |
 | [`PUNCHINGLOVE`](../tests/battles/items/punchinglove.rs) | 4 | 0 |
 | [`QUALOT_BERRY`](../tests/battles/items/qualot_berry.rs) | 2 | 0 |

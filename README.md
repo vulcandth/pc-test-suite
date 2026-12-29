@@ -65,7 +65,7 @@ The default symbol file has the same path as the game file with a `.sym` extensi
 
 ### Make a game build
 
-The [build script](scripts/build-rom.sh) uses [revision 18e2f134](https://github.com/Rangi42/polishedcrystal/commit/18e2f134134f5fa2702c53451e94231fd1ee0b64).
+The [build script](scripts/build-rom.sh) uses [revision 1df8af2c](https://github.com/Rangi42/polishedcrystal/commit/1df8af2c15eabd35ef7330c1211baa8c8a82eff0).
 The default game file is `.local/polishedcrystal/polishedcrystal-3.3.0.gbc`.
 If `.local/polishedcrystal` already contains a checkout, the script keeps its current revision.
 
@@ -84,7 +84,7 @@ If `.local/polishedcrystal` already contains a checkout, the script keeps its cu
    cargo battle
    ```
 
-For platform information, refer to the [game installation instructions](https://github.com/Rangi42/polishedcrystal/blob/18e2f134134f5fa2702c53451e94231fd1ee0b64/INSTALL.md).
+For platform information, refer to the [game installation instructions](https://github.com/Rangi42/polishedcrystal/blob/1df8af2c15eabd35ef7330c1211baa8c8a82eff0/INSTALL.md).
 
 ## Select the tests
 
@@ -105,7 +105,7 @@ For platform information, refer to the [game installation instructions](https://
 | `cargo battle pay_day::` | Check Pay Day hits, coin totals, messages and payments. |
 | `cargo battle items::leftovers::` | Select the Leftovers tests. |
 | `cargo battle link::` | Check both games in a [Colosseum battle](docs/tests.md#link-battles). |
-| `cargo regressions link::` | Repeat the [link checks that failed](docs/regressions.md#link-results-after-two-final-knockouts). |
+| `cargo regressions link::` | Repeat the [link checks that failed](docs/mechanics.md#link-battles). |
 | `cargo battle ai::` | Check trainer decisions, items, and switches. |
 | `cargo battle switches::` | Check replacements, traps, Baton Pass, Pursuit, and switch items. |
 | `cargo battle switches::opening::` | Check party selections before turn 1. |
@@ -193,6 +193,32 @@ It still runs each instruction and completes each frame.
 Set `PC_BATCH_HALT` to `0` to disable this function.
 Use `cargo battle diagnostics::waits::` to compare the frames with the usual emulator steps.
 
+Set each variable in the shell that runs Cargo.
+These examples disable one function at a time.
+
+**PowerShell**
+
+```powershell
+$env:PC_OPENING_CACHE = '0'
+cargo battle bag::lure_ball::
+Remove-Item Env:PC_OPENING_CACHE
+
+$env:PC_BATCH_HALT = '0'
+cargo battle bag::lure_ball::
+Remove-Item Env:PC_BATCH_HALT
+```
+
+**Bash or WSL**
+
+In Bash, each setting applies to one command.
+
+```bash
+PC_OPENING_CACHE=0 cargo battle bag::lure_ball::
+PC_BATCH_HALT=0 cargo battle bag::lure_ball::
+```
+
+Run the diagnostics with both variables removed to check the default behavior.
+
 ## Write a battle test
 
 1. Select a file in [tests/battles](tests/battles).
@@ -245,6 +271,7 @@ Refer to [Message tests](docs/tests.md#message-tests) for partial text, message 
 - The [passing test audit](docs/passing-audit.md) gives the findings and the changes to the tests.
 - The [catalog audit](docs/catalog-audit.md) links each ability, move, and item to its test and article.
 - [Contributor instructions](CONTRIBUTING.md) give the checks for a change to the test software or the game.
+- Use [one battle run](CONTRIBUTING.md#check-all-battles-in-one-run) to check all results against the regression report.
 
 ## Write a link battle test
 

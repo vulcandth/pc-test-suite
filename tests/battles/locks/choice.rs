@@ -54,7 +54,6 @@ fn check(b: &Battle, side: Side, ability: Ability, locked: bool) -> Result<()> {
 }
 
 #[test]
-#[ignore = "A first selection with no move use starts the lock. See docs/regressions.md."]
 fn player_band_permits_another_move_after_sleep_stops_the_first() -> Result<()> {
     initial(
         Player,
@@ -67,6 +66,7 @@ fn player_band_permits_another_move_after_sleep_stops_the_first() -> Result<()> 
 }
 
 #[test]
+#[ignore = "The Choice item selects a different move slot. See docs/regressions.md."]
 fn player_band_locks_the_move_on_waking() -> Result<()> {
     initial(
         Player,
@@ -79,7 +79,6 @@ fn player_band_locks_the_move_on_waking() -> Result<()> {
 }
 
 #[test]
-#[ignore = "A first selection with no move use starts the lock. See docs/regressions.md."]
 fn opponent_band_permits_another_move_after_sleep_stops_the_first() -> Result<()> {
     initial(
         Opponent,
@@ -92,6 +91,7 @@ fn opponent_band_permits_another_move_after_sleep_stops_the_first() -> Result<()
 }
 
 #[test]
+#[ignore = "The Choice item selects a different move slot. See docs/regressions.md."]
 fn opponent_band_locks_the_move_on_waking() -> Result<()> {
     initial(
         Opponent,
@@ -104,7 +104,6 @@ fn opponent_band_locks_the_move_on_waking() -> Result<()> {
 }
 
 #[test]
-#[ignore = "A first selection with no move use starts the lock. See docs/regressions.md."]
 fn player_specs_permits_another_move_after_sleep_stops_the_first() -> Result<()> {
     initial(
         Player,
@@ -117,6 +116,7 @@ fn player_specs_permits_another_move_after_sleep_stops_the_first() -> Result<()>
 }
 
 #[test]
+#[ignore = "The Choice item selects a different move slot. See docs/regressions.md."]
 fn player_specs_locks_the_move_on_waking() -> Result<()> {
     initial(
         Player,
@@ -129,7 +129,6 @@ fn player_specs_locks_the_move_on_waking() -> Result<()> {
 }
 
 #[test]
-#[ignore = "A first selection with no move use starts the lock. See docs/regressions.md."]
 fn opponent_specs_permits_another_move_after_sleep_stops_the_first() -> Result<()> {
     initial(
         Opponent,
@@ -142,6 +141,7 @@ fn opponent_specs_permits_another_move_after_sleep_stops_the_first() -> Result<(
 }
 
 #[test]
+#[ignore = "The Choice item selects a different move slot. See docs/regressions.md."]
 fn opponent_specs_locks_the_move_on_waking() -> Result<()> {
     initial(
         Opponent,
@@ -154,7 +154,6 @@ fn opponent_specs_locks_the_move_on_waking() -> Result<()> {
 }
 
 #[test]
-#[ignore = "A first selection with no move use starts the lock. See docs/regressions.md."]
 fn player_scarf_permits_another_move_after_sleep_stops_the_first() -> Result<()> {
     initial(
         Player,
@@ -167,6 +166,7 @@ fn player_scarf_permits_another_move_after_sleep_stops_the_first() -> Result<()>
 }
 
 #[test]
+#[ignore = "The Choice item selects a different move slot. See docs/regressions.md."]
 fn player_scarf_locks_the_move_on_waking() -> Result<()> {
     initial(
         Player,
@@ -179,7 +179,6 @@ fn player_scarf_locks_the_move_on_waking() -> Result<()> {
 }
 
 #[test]
-#[ignore = "A first selection with no move use starts the lock. See docs/regressions.md."]
 fn opponent_scarf_permits_another_move_after_sleep_stops_the_first() -> Result<()> {
     initial(
         Opponent,
@@ -192,6 +191,7 @@ fn opponent_scarf_permits_another_move_after_sleep_stops_the_first() -> Result<(
 }
 
 #[test]
+#[ignore = "The Choice item selects a different move slot. See docs/regressions.md."]
 fn opponent_scarf_locks_the_move_on_waking() -> Result<()> {
     initial(
         Opponent,
@@ -204,7 +204,6 @@ fn opponent_scarf_locks_the_move_on_waking() -> Result<()> {
 }
 
 #[test]
-#[ignore = "A first selection with no move use starts the lock. See docs/regressions.md."]
 fn player_gorilla_tactics_permits_another_move_after_sleep_stops_the_first() -> Result<()> {
     initial(
         Player,
@@ -217,6 +216,7 @@ fn player_gorilla_tactics_permits_another_move_after_sleep_stops_the_first() -> 
 }
 
 #[test]
+#[ignore = "Gorilla Tactics does not lock the move that the attacker used. See docs/regressions.md."]
 fn player_gorilla_tactics_locks_the_move_on_waking() -> Result<()> {
     initial(
         Player,
@@ -229,7 +229,6 @@ fn player_gorilla_tactics_locks_the_move_on_waking() -> Result<()> {
 }
 
 #[test]
-#[ignore = "A first selection with no move use starts the lock. See docs/regressions.md."]
 fn opponent_gorilla_tactics_permits_another_move_after_sleep_stops_the_first() -> Result<()> {
     initial(
         Opponent,
@@ -242,6 +241,7 @@ fn opponent_gorilla_tactics_permits_another_move_after_sleep_stops_the_first() -
 }
 
 #[test]
+#[ignore = "Gorilla Tactics does not lock the move that the attacker used. See docs/regressions.md."]
 fn opponent_gorilla_tactics_locks_the_move_on_waking() -> Result<()> {
     initial(
         Opponent,
@@ -254,7 +254,6 @@ fn opponent_gorilla_tactics_locks_the_move_on_waking() -> Result<()> {
 }
 
 #[test]
-#[ignore = "A first selection with no move use starts the lock. See docs/regressions.md."]
 fn band_permits_another_move_after_full_paralysis() -> Result<()> {
     initial(
         Player,
@@ -267,6 +266,7 @@ fn band_permits_another_move_after_full_paralysis() -> Result<()> {
 }
 
 #[test]
+#[ignore = "The Choice item selects a different move slot. See docs/regressions.md."]
 fn band_locks_the_move_if_paralysis_permits_the_attack() -> Result<()> {
     initial(
         Player,
@@ -279,7 +279,6 @@ fn band_locks_the_move_if_paralysis_permits_the_attack() -> Result<()> {
 }
 
 #[test]
-#[ignore = "A first selection with no move use starts the lock. See docs/regressions.md."]
 fn band_permits_another_move_after_freeze_stops_the_first() -> Result<()> {
     initial(
         Opponent,
@@ -292,6 +291,7 @@ fn band_permits_another_move_after_freeze_stops_the_first() -> Result<()> {
 }
 
 #[test]
+#[ignore = "The Choice item selects a different move slot. See docs/regressions.md."]
 fn band_locks_the_move_after_a_thaw() -> Result<()> {
     initial(
         Opponent,
@@ -304,7 +304,6 @@ fn band_locks_the_move_after_a_thaw() -> Result<()> {
 }
 
 #[test]
-#[ignore = "A first selection with no move use starts the lock. See docs/regressions.md."]
 fn gorilla_tactics_permits_another_move_after_full_paralysis() -> Result<()> {
     initial(
         Player,
@@ -317,6 +316,7 @@ fn gorilla_tactics_permits_another_move_after_full_paralysis() -> Result<()> {
 }
 
 #[test]
+#[ignore = "Gorilla Tactics does not lock the move that the attacker used. See docs/regressions.md."]
 fn gorilla_tactics_locks_the_move_if_paralysis_permits_the_attack() -> Result<()> {
     initial(
         Player,
@@ -329,7 +329,6 @@ fn gorilla_tactics_locks_the_move_if_paralysis_permits_the_attack() -> Result<()
 }
 
 #[test]
-#[ignore = "A first selection with no move use starts the lock. See docs/regressions.md."]
 fn gorilla_tactics_permits_another_move_after_freeze_stops_the_first() -> Result<()> {
     initial(
         Opponent,
@@ -342,6 +341,7 @@ fn gorilla_tactics_permits_another_move_after_freeze_stops_the_first() -> Result
 }
 
 #[test]
+#[ignore = "Gorilla Tactics does not lock the move that the attacker used. See docs/regressions.md."]
 fn gorilla_tactics_locks_the_move_after_a_thaw() -> Result<()> {
     initial(
         Opponent,
@@ -372,45 +372,45 @@ fn flinch(side: Side, held: Item, ability: Ability, value: u8, used: bool) -> Re
 }
 
 #[test]
-#[ignore = "A first selection with no move use starts the lock. See docs/regressions.md."]
 fn player_band_permits_another_move_after_a_flinch() -> Result<()> {
     flinch(Player, CHOICE_BAND, ANGER_POINT, 29, false)
 }
 
 #[test]
+#[ignore = "The Choice item selects a different move slot. See docs/regressions.md."]
 fn player_band_locks_the_move_without_a_flinch() -> Result<()> {
     flinch(Player, CHOICE_BAND, ANGER_POINT, 30, true)
 }
 
 #[test]
-#[ignore = "A first selection with no move use starts the lock. See docs/regressions.md."]
 fn opponent_band_permits_another_move_after_a_flinch() -> Result<()> {
     flinch(Opponent, CHOICE_BAND, ANGER_POINT, 29, false)
 }
 
 #[test]
+#[ignore = "The Choice item selects a different move slot. See docs/regressions.md."]
 fn opponent_band_locks_the_move_without_a_flinch() -> Result<()> {
     flinch(Opponent, CHOICE_BAND, ANGER_POINT, 30, true)
 }
 
 #[test]
-#[ignore = "A first selection with no move use starts the lock. See docs/regressions.md."]
 fn player_gorilla_tactics_permits_another_move_after_a_flinch() -> Result<()> {
     flinch(Player, NO_ITEM, GORILLA_TACTICS, 29, false)
 }
 
 #[test]
+#[ignore = "Gorilla Tactics does not lock the move that the attacker used. See docs/regressions.md."]
 fn player_gorilla_tactics_locks_the_move_without_a_flinch() -> Result<()> {
     flinch(Player, NO_ITEM, GORILLA_TACTICS, 30, true)
 }
 
 #[test]
-#[ignore = "A first selection with no move use starts the lock. See docs/regressions.md."]
 fn opponent_gorilla_tactics_permits_another_move_after_a_flinch() -> Result<()> {
     flinch(Opponent, NO_ITEM, GORILLA_TACTICS, 29, false)
 }
 
 #[test]
+#[ignore = "Gorilla Tactics does not lock the move that the attacker used. See docs/regressions.md."]
 fn opponent_gorilla_tactics_locks_the_move_without_a_flinch() -> Result<()> {
     flinch(Opponent, NO_ITEM, GORILLA_TACTICS, 30, true)
 }
@@ -432,61 +432,73 @@ fn attempt(held: Item, ability: Ability, reply: Move, missed: bool) -> Result<()
 }
 
 #[test]
+#[ignore = "The Choice item selects a different move slot. See docs/regressions.md."]
 fn band_locks_a_hit() -> Result<()> {
     attempt(CHOICE_BAND, ANGER_POINT, SPLASH, false)
 }
 
 #[test]
+#[ignore = "The Choice item selects a different move slot. See docs/regressions.md."]
 fn band_locks_a_miss() -> Result<()> {
     attempt(CHOICE_BAND, ANGER_POINT, SPLASH, true)
 }
 
 #[test]
+#[ignore = "The Choice item selects a different move slot. See docs/regressions.md."]
 fn band_locks_an_attack_into_protect() -> Result<()> {
     attempt(CHOICE_BAND, ANGER_POINT, PROTECT, false)
 }
 
 #[test]
+#[ignore = "The Choice item selects a different move slot. See docs/regressions.md."]
 fn specs_locks_a_hit() -> Result<()> {
     attempt(CHOICE_SPECS, ANGER_POINT, SPLASH, false)
 }
 
 #[test]
+#[ignore = "The Choice item selects a different move slot. See docs/regressions.md."]
 fn specs_locks_a_miss() -> Result<()> {
     attempt(CHOICE_SPECS, ANGER_POINT, SPLASH, true)
 }
 
 #[test]
+#[ignore = "The Choice item selects a different move slot. See docs/regressions.md."]
 fn specs_locks_an_attack_into_protect() -> Result<()> {
     attempt(CHOICE_SPECS, ANGER_POINT, PROTECT, false)
 }
 
 #[test]
+#[ignore = "The Choice item selects a different move slot. See docs/regressions.md."]
 fn scarf_locks_a_hit() -> Result<()> {
     attempt(CHOICE_SCARF, ANGER_POINT, SPLASH, false)
 }
 
 #[test]
+#[ignore = "The Choice item selects a different move slot. See docs/regressions.md."]
 fn scarf_locks_a_miss() -> Result<()> {
     attempt(CHOICE_SCARF, ANGER_POINT, SPLASH, true)
 }
 
 #[test]
+#[ignore = "The Choice item selects a different move slot. See docs/regressions.md."]
 fn scarf_locks_an_attack_into_protect() -> Result<()> {
     attempt(CHOICE_SCARF, ANGER_POINT, PROTECT, false)
 }
 
 #[test]
+#[ignore = "Gorilla Tactics does not lock the move that the attacker used. See docs/regressions.md."]
 fn gorilla_tactics_locks_a_hit() -> Result<()> {
     attempt(NO_ITEM, GORILLA_TACTICS, SPLASH, false)
 }
 
 #[test]
+#[ignore = "Gorilla Tactics does not lock the move that the attacker used. See docs/regressions.md."]
 fn gorilla_tactics_locks_a_miss() -> Result<()> {
     attempt(NO_ITEM, GORILLA_TACTICS, SPLASH, true)
 }
 
 #[test]
+#[ignore = "Gorilla Tactics does not lock the move that the attacker used. See docs/regressions.md."]
 fn gorilla_tactics_locks_an_attack_into_protect() -> Result<()> {
     attempt(NO_ITEM, GORILLA_TACTICS, PROTECT, false)
 }

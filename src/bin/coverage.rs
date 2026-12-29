@@ -185,6 +185,13 @@ fn regression_rows<'a>(report: &'a str, revision: &str) -> Result<BTreeMap<&'a s
 }
 
 // A correct grand total can hide two incorrect group counts.
+#[derive(Default)]
+struct RegressionGroup {
+    expected: usize,
+    actual: usize,
+    has_cause: bool,
+}
+
 fn check_summary(report: &str, total: usize, short: &str, revision: &str) -> Result<()> {
     let heading = format!(
         "**{total} checks failed on [reference game {short}](https://github.com/Rangi42/polishedcrystal/commit/{revision}).**"
@@ -193,6 +200,7 @@ fn check_summary(report: &str, total: usize, short: &str, revision: &str) -> Res
         report.lines().any(|line| line == heading),
         "check the total and game commit in docs/regressions.md"
     );
+    let game_source = format!("](https://github.com/Rangi42/polishedcrystal/blob/{revision}/");
     let mut counts = BTreeMap::new();
     let mut current = None;
     for line in report.lines() {
@@ -209,22 +217,45 @@ fn check_summary(report: &str, total: usize, short: &str, revision: &str) -> Res
             let count = count.parse::<usize>()?;
             ensure!(count > 0, "remove the empty group {title}");
             ensure!(
-                counts.insert(title, (count, 0usize)).is_none(),
+                counts
+                    .insert(
+                        title,
+                        RegressionGroup {
+                            expected: count,
+                            ..Default::default()
+                        },
+                    )
+                    .is_none(),
                 "duplicate summary row for {title}"
             );
         } else if line.contains("<!-- test ") {
             let title = current.context("test outside a group")?;
-            let (_, actual) = counts
+            let group = counts
                 .get_mut(title)
                 .with_context(|| format!("missing summary row for {title}"))?;
-            *actual += 1;
+            group.actual += 1;
+        } else if let Some(title) = current
+            && let Some(group) = counts.get_mut(title)
+            && let Some(reason) = line
+                .strip_prefix("**Cause.** ")
+                .or_else(|| line.strip_prefix("**Likely cause.** "))
+        {
+            ensure!(!reason.trim().is_empty(), "empty cause for {title}");
+            ensure!(
+                reason.contains(&game_source),
+                "link the cause for {title} to the game source at {revision}"
+            );
+            group.has_cause = true;
         }
     }
-    for (title, (expected, actual)) in counts {
+    for (title, group) in counts {
         ensure!(
-            actual == expected,
-            "{title} has {actual} failed checks. The summary gives {expected}"
+            group.actual == group.expected,
+            "{title} has {} failed checks. The summary gives {}",
+            group.actual,
+            group.expected
         );
+        ensure!(group.has_cause, "add a cause or a likely cause for {title}");
     }
     Ok(())
 }
@@ -263,7 +294,13 @@ fn observation(output: &str) -> Result<String> {
     Ok(format!("{actual}, expected {expected}"))
 }
 
-fn compare_results(log: &str, mut records: BTreeMap<&str, &str>) -> Result<()> {
+fn compare_results(
+    log: &str,
+    mut records: BTreeMap<&str, &str>,
+    ordinary: Option<BTreeSet<&str>>,
+) -> Result<()> {
+    let full_counts = ordinary.as_ref().map(|set| (set.len(), records.len()));
+    let mut ordinary = ordinary.unwrap_or_default();
     let mut names = records.keys().copied().collect::<BTreeSet<_>>();
     let mut passed = BTreeSet::new();
     for line in log.lines() {
@@ -273,6 +310,10 @@ fn compare_results(log: &str, mut records: BTreeMap<&str, &str>) -> Result<()> {
         else {
             continue;
         };
+        if ordinary.remove(name) {
+            ensure!(result == "ok", "ordinary test {name} gave {result}");
+            continue;
+        }
         ensure!(names.remove(name), "unexpected or duplicate test {name}");
         match result {
             "FAILED" => {}
@@ -287,6 +328,12 @@ fn compare_results(log: &str, mut records: BTreeMap<&str, &str>) -> Result<()> {
         names.is_empty(),
         "the report has tests that did not run: {names:?}"
     );
+    if let Some(name) = ordinary.first() {
+        anyhow::bail!(
+            "missing {} ordinary tests, including {name}",
+            ordinary.len()
+        );
+    }
 
     let mut changed = BTreeMap::new();
     for section in log.split("\n---- ").skip(1) {
@@ -329,6 +376,20 @@ fn compare_results(log: &str, mut records: BTreeMap<&str, &str>) -> Result<()> {
         }
         anyhow::bail!(report);
     }
+    if let Some((passes, failures)) = full_counts {
+        let outcome = if failures == 0 { "ok" } else { "FAILED" };
+        let expected = format!(
+            "test result: {outcome}. {passes} passed; {failures} failed; 0 ignored; 0 measured; 0 filtered out;"
+        );
+        let mut summaries = log.lines().filter(|line| line.starts_with("test result: "));
+        ensure!(
+            summaries
+                .next()
+                .is_some_and(|line| line.starts_with(&expected))
+                && summaries.next().is_none(),
+            "expected one complete battle run with {passes} passes and {failures} failures"
+        );
+    }
     Ok(())
 }
 
@@ -336,7 +397,7 @@ fn check_regressions(log: &str) -> Result<()> {
     let revision = include_str!("../../scripts/game-revision.txt").trim();
     let report =
         fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("docs/regressions.md"))?;
-    compare_results(log, regression_rows(&report, revision)?)
+    compare_results(log, regression_rows(&report, revision)?, None)
 }
 // Rust filters use a substring. A nested module can change an unrelated filter.
 fn test_list(text: &str) -> Result<BTreeSet<&str>> {
@@ -377,7 +438,7 @@ fn compiled_counts<'a>(
     Ok(counts)
 }
 
-fn compiled(all: &str, separate: &str) -> Result<()> {
+fn compiled(all: &str, separate: &str, full_run: Option<&str>) -> Result<()> {
     coverage(false)?;
     let all = test_list(all)?;
     let separate = test_list(separate)?;
@@ -418,6 +479,11 @@ fn compiled(all: &str, separate: &str) -> Result<()> {
         all.len(),
         separate.len()
     );
+    if let Some(log) = full_run {
+        let ordinary = all.difference(&separate).copied().collect();
+        compare_results(log, records, Some(ordinary))?;
+        println!("All ordinary tests passed. All separate results match the report.");
+    }
     Ok(())
 }
 
@@ -432,11 +498,18 @@ fn main() -> Result<()> {
         [option, file, root] if option == "--artifacts" => {
             diagnostics::verify(&fs::read_to_string(file)?, Path::new(root))
         }
-        [option, all, separate] if option == "--compiled" => {
-            compiled(&fs::read_to_string(all)?, &fs::read_to_string(separate)?)
-        }
+        [option, all, separate] if option == "--compiled" => compiled(
+            &fs::read_to_string(all)?,
+            &fs::read_to_string(separate)?,
+            None,
+        ),
+        [option, log, all, separate] if option == "--full" => compiled(
+            &fs::read_to_string(all)?,
+            &fs::read_to_string(separate)?,
+            Some(&fs::read_to_string(log)?),
+        ),
         _ => anyhow::bail!(
-            "Use cargo coverage [--write | --regressions LOG | --artifacts LOG DIR | --compiled ALL SEPARATE]"
+            "Use cargo coverage [--write | --regressions LOG | --artifacts LOG DIR | --compiled ALL SEPARATE | --full LOG ALL SEPARATE]"
         ),
     }
 }
@@ -468,12 +541,20 @@ mod tests {
 | [One](#one) | 1 | First group |
 | [Two](#two) | 2 | Second group |
 ## One
+**Cause.** The [first move](https://github.com/Rangi42/polishedcrystal/blob/abcdef/move.asm#L2) clears the status.
 | A <!-- test a --> |
 ## Two
+**Likely cause.** The [game](https://github.com/Rangi42/polishedcrystal/blob/abcdef/item.asm#L3) reads the wrong slot.
 | B <!-- test b --> |
 | C <!-- test c --> |";
         let check = |text: &str| check_summary(text, 3, "abcd", "abcdef");
         check(report)?;
+        let missing = report.replace("**Cause.**", "**Note.**");
+        assert!(check(&missing).unwrap_err().to_string().contains("One"));
+        let empty = report.replace("**Likely cause.** ", "**Likely cause.**   \n");
+        assert!(check(&empty).is_err());
+        let old = report.replace("/blob/abcdef/item.asm", "/blob/123456/item.asm");
+        assert!(check(&old).unwrap_err().to_string().contains("Two"));
         let wrong = report
             .replace("(#one) | 1", "(#one) | 2")
             .replace("(#two) | 2", "(#two) | 1");
@@ -497,7 +578,7 @@ mod tests {
             ---- d stdout ----\nError: unknown turn\n\n\
             ---- b stdout ----\nthread 'b' panicked at tests/b.rs:7:4:\nwrong item\n\n\
             ---- e stdout ----\nthread 'e' panicked at tests/e.rs:7:4:\nsame failure\n";
-        let error = compare_results(log, records).unwrap_err().to_string();
+        let error = compare_results(log, records, None).unwrap_err().to_string();
         assert!(error.contains("2 passes and 2 changed failures"), "{error}");
         assert!(error.contains("PASS  a\n  PASS  c"), "{error}");
         assert!(
@@ -516,8 +597,8 @@ mod tests {
         let log = "test bag::case ... FAILED\n\n---- bag::case stdout ----\n\n\
             thread 'bag::case' (42) panicked at tests/case.rs:1:1:\n\
             assertion `left == right` failed: DUSK_BALL\n  left: Some(15)\n right: Some(45)\n";
-        compare_results(log, records.clone())?;
-        compare_results(&log.replace('\n', "\r\n"), records.clone())?;
+        compare_results(log, records.clone(), None)?;
+        compare_results(&log.replace('\n', "\r\n"), records.clone(), None)?;
         for changed in [
             log.replace("FAILED", "ok"),
             log.replace("Some(15)", "Some(16)"),
@@ -528,7 +609,37 @@ mod tests {
             format!("{log}{log}"),
             String::new(),
         ] {
-            assert!(compare_results(&changed, records.clone()).is_err());
+            assert!(compare_results(&changed, records.clone(), None).is_err());
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn a_full_run_requires_every_control_and_the_exact_failures() -> Result<()> {
+        let records = BTreeMap::from([("case", "item remains")]);
+        let compare =
+            |log: &str| compare_results(log, records.clone(), Some(BTreeSet::from(["control"])));
+        let results = "test case ... FAILED\ntest control ... ok\n\n\
+            ---- case stdout ----\nthread 'case' panicked at tests/case.rs:1:1:\nitem remains\n";
+        let summary = "test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s\n";
+        let log = format!("{results}{summary}");
+        compare(&log)?;
+        compare(&log.replace('\n', "\r\n"))?;
+        assert!(compare_results(&log, records.clone(), None).is_err());
+        for invalid in [
+            results.to_owned(),
+            format!("{log}{summary}"),
+            format!("test control ... ok\n{log}"),
+            log.replace("test control ... ok\n", ""),
+            log.replace("control", "unknown"),
+            log.replace("... ok", "... FAILED"),
+            log.replace("... ok", "... ignored"),
+            log.replace("... FAILED", "... ok"),
+            log.replace("item remains", "unexpected message"),
+            log.replace("1 passed", "2 passed"),
+            log.replace("0 filtered", "1 filtered"),
+        ] {
+            assert!(compare(&invalid).is_err(), "{invalid}");
         }
         Ok(())
     }

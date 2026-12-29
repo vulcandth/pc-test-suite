@@ -61,7 +61,6 @@ fn player_a_second_hit_costs_the_total_loss() -> Result<()> {
 }
 
 #[test]
-#[ignore = "Innards Out damages a user with Magic Guard. See docs/regressions.md."]
 fn player_magic_guard_prevents_damage_from_the_knockout() -> Result<()> {
     strike_count(Player, MAGIC_GUARD, innards(), 17, 0, 0)
 }
@@ -77,7 +76,6 @@ fn opponent_a_second_hit_costs_the_total_loss() -> Result<()> {
 }
 
 #[test]
-#[ignore = "Innards Out damages a user with Magic Guard. See docs/regressions.md."]
 fn opponent_magic_guard_prevents_damage_from_the_knockout() -> Result<()> {
     strike_count(Opponent, MAGIC_GUARD, innards(), 17, 0, 0)
 }

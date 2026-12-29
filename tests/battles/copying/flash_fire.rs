@@ -56,7 +56,8 @@ fn damage(side: Side, first: Move, ability: Ability, expected: u16) -> Result<()
 
 both_sides!(
     the_users_flash_fire_state_survives_transform,
-    charge(EMBER, true)
+    charge(EMBER, true),
+    ignore_opponent = "A switch changes the other side's battle state. See docs/regressions.md."
 );
 
 both_sides!(
@@ -76,7 +77,8 @@ both_sides!(
 
 both_sides!(
     ember_keeps_the_bonus_with_flash_fire,
-    damage(EMBER, FLASH_FIRE, 30)
+    damage(EMBER, FLASH_FIRE, 30),
+    ignore_opponent = "A switch changes the other side's battle state. See docs/regressions.md."
 );
 
 both_sides!(
@@ -91,7 +93,6 @@ fn player_ember_loses_the_bonus_after_copying_guts() -> Result<()> {
 }
 
 #[test]
-#[ignore = "The Flash Fire bonus continues after Transform replaces the ability. See docs/regressions.md."]
 fn opponent_ember_loses_the_bonus_after_copying_guts() -> Result<()> {
     damage(Opponent, EMBER, GUTS, 21)
 }

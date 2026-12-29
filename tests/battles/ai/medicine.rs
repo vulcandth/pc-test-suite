@@ -35,7 +35,6 @@ fn falkner_attacks_at_full_hp() -> Result<()> {
 }
 
 #[test]
-#[ignore = "Trainer potions use old HP values. See docs/regressions.md."]
 fn the_super_potion_restores_sixty_hp() -> Result<()> {
     let mut b = falkner(1)?;
     b.turn(SPLASH, Auto)?;
@@ -125,7 +124,6 @@ fn whitney_saves_the_hyper_potion_at_full_hp() -> Result<()> {
 }
 
 #[test]
-#[ignore = "Trainer potions use old HP values. See docs/regressions.md."]
 fn the_hyper_potion_restores_120_hp() -> Result<()> {
     let mut b = whitney(1)?;
     b.turn(SPLASH, Auto)?;

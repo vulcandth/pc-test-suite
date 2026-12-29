@@ -70,13 +70,12 @@ fn player_dream_eater_costs_hp_with_ooze_on_a_partial_hit() -> Result<()> {
 }
 
 #[test]
-#[ignore = "Brave Bird uses one quarter. See docs/regressions.md."]
+#[ignore = "The move uses one quarter for recoil when the substitute breaks. See docs/regressions.md."]
 fn player_brave_bird_recoil_on_a_break() -> Result<()> {
     recoil(Player, BRAVE_BIRD, 3, true)
 }
 
 #[test]
-#[ignore = "Brave Bird uses one quarter. See docs/regressions.md."]
 fn player_brave_bird_recoil_on_a_partial_hit() -> Result<()> {
     recoil(Player, BRAVE_BIRD, 3, false)
 }
@@ -102,13 +101,12 @@ fn opponent_dream_eater_costs_hp_with_ooze_on_a_partial_hit() -> Result<()> {
 }
 
 #[test]
-#[ignore = "Brave Bird uses one quarter. See docs/regressions.md."]
+#[ignore = "The move uses one quarter for recoil when the substitute breaks. See docs/regressions.md."]
 fn opponent_brave_bird_recoil_on_a_break() -> Result<()> {
     recoil(Opponent, BRAVE_BIRD, 3, true)
 }
 
 #[test]
-#[ignore = "Brave Bird uses one quarter. See docs/regressions.md."]
 fn opponent_brave_bird_recoil_on_a_partial_hit() -> Result<()> {
     recoil(Opponent, BRAVE_BIRD, 3, false)
 }
@@ -215,12 +213,22 @@ both_sides!(
     wild_charge_recoil_on_a_partial_hit,
     recoil(WILD_CHARGE, 4, false)
 );
-both_sides!(double_edge_recoil_on_a_break, recoil(DOUBLE_EDGE, 3, true));
+both_sides!(
+    double_edge_recoil_on_a_break,
+    recoil(DOUBLE_EDGE, 3, true),
+    ignore_both =
+        "The move uses one quarter for recoil when the substitute breaks. See docs/regressions.md."
+);
 both_sides!(
     double_edge_recoil_on_a_partial_hit,
     recoil(DOUBLE_EDGE, 3, false)
 );
-both_sides!(flare_blitz_recoil_on_a_break, recoil(FLARE_BLITZ, 3, true));
+both_sides!(
+    flare_blitz_recoil_on_a_break,
+    recoil(FLARE_BLITZ, 3, true),
+    ignore_both =
+        "The move uses one quarter for recoil when the substitute breaks. See docs/regressions.md."
+);
 both_sides!(
     flare_blitz_recoil_on_a_partial_hit,
     recoil(FLARE_BLITZ, 3, false)

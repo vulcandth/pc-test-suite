@@ -53,7 +53,7 @@ Use `cargo coverage --write` to update this table.
 | [`FUR_COAT`](../tests/battles/abilities/fur_coat.rs) | 2 | 0 |
 | [`GALVANIZE`](../tests/battles/abilities/galvanize.rs) | 2 | 0 |
 | [`GLUTTONY`](../tests/battles/abilities/gluttony.rs) | 2 | 0 |
-| [`GORILLA_TACTICS`](../tests/battles/abilities/gorilla_tactics.rs) | 3 | 0 |
+| [`GORILLA_TACTICS`](../tests/battles/abilities/gorilla_tactics.rs) | 2 | 1 |
 | [`GUTS`](../tests/battles/abilities/guts.rs) | 3 | 0 |
 | [`HARVEST`](../tests/battles/abilities/harvest.rs) | 2 | 0 |
 | [`HONEY_GATHER`](../tests/battles/abilities/honey_gather.rs) | 4 | 0 |
@@ -153,7 +153,7 @@ Use `cargo coverage --write` to update this table.
 | [`SUPER_LUCK`](../tests/battles/abilities/super_luck.rs) | 2 | 0 |
 | [`SWARM`](../tests/battles/abilities/swarm.rs) | 3 | 0 |
 | [`SWIFT_SWIM`](../tests/battles/abilities/swift_swim.rs) | 4 | 0 |
-| [`SYNCHRONIZE`](../tests/battles/abilities/synchronize.rs) | 2 | 0 |
+| [`SYNCHRONIZE`](../tests/battles/abilities/synchronize.rs) | 1 | 1 |
 | [`TANGLED_FEET`](../tests/battles/abilities/tangled_feet.rs) | 3 | 0 |
 | [`TANGLING_HAIR`](../tests/battles/abilities/tangling_hair.rs) | 2 | 0 |
 | [`TECHNICIAN`](../tests/battles/abilities/technician.rs) | 2 | 0 |
@@ -169,7 +169,7 @@ Use `cargo coverage --write` to update this table.
 | [`VOLT_ABSORB`](../tests/battles/abilities/volt_absorb.rs) | 2 | 0 |
 | [`WATER_ABSORB`](../tests/battles/abilities/water_absorb.rs) | 4 | 0 |
 | [`WATER_VEIL`](../tests/battles/abilities/water_veil.rs) | 2 | 0 |
-| [`WEAK_ARMOR`](../tests/battles/abilities/weak_armor.rs) | 4 | 2 |
+| [`WEAK_ARMOR`](../tests/battles/abilities/weak_armor.rs) | 6 | 0 |
 | [`WHITE_SMOKE`](../tests/battles/abilities/white_smoke.rs) | 2 | 0 |
 | [`WIND_RIDER`](../tests/battles/abilities/wind_rider.rs) | 4 | 0 |
 | [`WONDER_SKIN`](../tests/battles/abilities/wonder_skin.rs) | 2 | 0 |

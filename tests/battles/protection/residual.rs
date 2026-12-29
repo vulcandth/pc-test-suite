@@ -77,30 +77,26 @@ fn prior(action: Move, movement: Move, ability: Ability) -> Result<()> {
 }
 
 macro_rules! indirect {
-    ($name:ident, $check:ident, $source:expr $(, $loss:literal, $guard:literal)?) => {
+    ($name:ident, $check:ident, $source:expr ) => {
         mod $name {
             use super::*;
 
             #[test]
-            $(#[ignore = $loss])?
             fn protect_permits_damage() -> Result<()> {
                 $check(PROTECT, $source, CUTE_CHARM)
             }
 
             #[test]
-            $(#[ignore = $guard])?
             fn magic_guard_prevents_damage_during_protect() -> Result<()> {
                 $check(PROTECT, $source, MAGIC_GUARD)
             }
 
             #[test]
-            $(#[ignore = $loss])?
             fn endure_permits_damage() -> Result<()> {
                 $check(ENDURE, $source, CUTE_CHARM)
             }
 
             #[test]
-            $(#[ignore = $guard])?
             fn magic_guard_prevents_damage_during_endure() -> Result<()> {
                 $check(ENDURE, $source, MAGIC_GUARD)
             }
@@ -115,18 +111,6 @@ indirect!(sandstorm, weather, SANDSTORM);
 indirect!(hail, weather, HAIL);
 indirect!(leech_seed, prior, LEECH_SEED);
 indirect!(curse, prior, CURSE);
-indirect!(
-    wrap,
-    prior,
-    WRAP,
-    "The binding damage depends on the current HP. See docs/regressions.md.",
-    "The game stops on the first turn of the trap. See docs/regressions.md."
-);
-indirect!(
-    fire_spin,
-    prior,
-    FIRE_SPIN,
-    "The binding damage depends on the current HP. See docs/regressions.md.",
-    "The game stops on the first turn of the trap. See docs/regressions.md."
-);
+indirect!(wrap, prior, WRAP);
+indirect!(fire_spin, prior, FIRE_SPIN);
 indirect!(whirlpool, prior, WHIRLPOOL);

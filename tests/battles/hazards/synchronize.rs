@@ -106,6 +106,7 @@ fn a_forced_switch_without_synchronize_leaves_the_roar_user_healthy() -> Result<
 }
 
 #[test]
+#[ignore = "Synchronize fails the random check for contact abilities. See docs/regressions.md."]
 fn a_direct_toxic_returns_bad_poison_to_the_user() -> Result<()> {
     let mut b = Battle::new(
         mon(MACHOP, [TOXIC]).ability(ability::NO_GUARD),

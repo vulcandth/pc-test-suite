@@ -115,25 +115,21 @@ both_sides!(
 );
 
 #[test]
-#[ignore = "Brave Bird uses one quarter. See docs/regressions.md."]
 fn player_brave_bird_cost_depends_on_the_last_twelve_hp() -> Result<()> {
     knockout(Player, BRAVE_BIRD, UNNERVE, 12, 4)
 }
 
 #[test]
-#[ignore = "Brave Bird uses one quarter. See docs/regressions.md."]
 fn player_brave_bird_cute_charm_permits_recoil() -> Result<()> {
     knockout(Player, BRAVE_BIRD, CUTE_CHARM, 12, 4)
 }
 
 #[test]
-#[ignore = "Brave Bird uses one quarter. See docs/regressions.md."]
 fn opponent_brave_bird_cost_depends_on_the_last_twelve_hp() -> Result<()> {
     knockout(Opponent, BRAVE_BIRD, UNNERVE, 12, 4)
 }
 
 #[test]
-#[ignore = "Brave Bird uses one quarter. See docs/regressions.md."]
 fn opponent_brave_bird_cute_charm_permits_recoil() -> Result<()> {
     knockout(Opponent, BRAVE_BIRD, CUTE_CHARM, 12, 4)
 }

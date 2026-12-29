@@ -28,7 +28,7 @@ The [cartridge test results](cartridge-audit.md) give additional evidence for sp
 | --- | --- | --- |
 | [Gyro Ball](regressions.md#gyro-ball-power) | Two checks gave the same HP loss with and without the extra power point. | Keep the controls. An Attack DV of 14 gives different HP losses. Both new checks fail. |
 | [Affection](regressions.md#affection-and-survival-priority) | One check expected affection to preserve Focus Sash. | Check the item and the message. The Sash, Focus Band and Sturdy must each take priority. All three checks fail. |
-| [Binding](regressions.md#binding-after-the-target-uses-baton-pass) | Twelve checks expected a replacement to inherit a binding move. | Check the next switch and the HP loss separately. All twelve corrected checks fail. |
+| [Binding](https://github.com/vulcandth/pc-test-suite/blob/a12a7c8225b3ffe8462664f0b857792dd03f8fc2/docs/regressions.md#binding-after-the-target-uses-baton-pass) | Twelve checks expected a replacement to inherit a binding move. | Check the next switch and the HP loss separately. All twelve corrected checks fail. |
 
 The changes moved 13 original checks to the separate list.
 They also added eight checks. Four of those checks pass and four fail.

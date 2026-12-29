@@ -30,13 +30,11 @@ fn source(side: Side, ability: Ability, attack: Move, expected: Status) -> Resul
 }
 
 #[test]
-#[ignore = "Poison Touch bypasses two forms of protection. See docs/regressions.md."]
 fn player_shield_dust_blocks_poison_touch() -> Result<()> {
     contact(Player, SHIELD_DUST, NO_ITEM, 2, Healthy)
 }
 
 #[test]
-#[ignore = "Poison Touch bypasses two forms of protection. See docs/regressions.md."]
 fn player_covert_cloak_blocks_poison_touch() -> Result<()> {
     contact(Player, RUN_AWAY, COVERT_CLOAK, 2, Healthy)
 }
@@ -67,13 +65,11 @@ fn player_water_gun_makes_no_contact() -> Result<()> {
 }
 
 #[test]
-#[ignore = "Poison Touch bypasses two forms of protection. See docs/regressions.md."]
 fn opponent_shield_dust_blocks_poison_touch() -> Result<()> {
     contact(Opponent, SHIELD_DUST, NO_ITEM, 2, Healthy)
 }
 
 #[test]
-#[ignore = "Poison Touch bypasses two forms of protection. See docs/regressions.md."]
 fn opponent_covert_cloak_blocks_poison_touch() -> Result<()> {
     contact(Opponent, RUN_AWAY, COVERT_CLOAK, 2, Healthy)
 }

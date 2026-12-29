@@ -139,7 +139,6 @@ fn player_tackle_keeps_an_active_disable() -> Result<()> {
 }
 
 #[test]
-#[ignore = "The opponent keeps a previous move after Baton Pass. See docs/regressions.md."]
 fn opponent_encore_cannot_select_the_previous_members_baton_pass() -> Result<()> {
     history(Opponent, BATON_PASS, ENCORE, true)
 }
@@ -180,7 +179,6 @@ fn opponent_encore_can_select_splash_when_the_lead_stays() -> Result<()> {
 }
 
 #[test]
-#[ignore = "The opponent keeps a previous move after Baton Pass. See docs/regressions.md."]
 fn opponent_disable_cannot_select_the_previous_members_baton_pass() -> Result<()> {
     history(Opponent, BATON_PASS, DISABLE, true)
 }
@@ -295,7 +293,6 @@ fn player_sketch_copies_splash_if_the_user_stays() -> Result<()> {
 }
 
 #[test]
-#[ignore = "The opponent keeps a previous move after Baton Pass. See docs/regressions.md."]
 fn opponent_a_different_slot_cannot_inherit_disable() -> Result<()> {
     incoming(Opponent, DISABLE, BATON_PASS)
 }
@@ -306,7 +303,6 @@ fn opponent_disable_fails_if_the_reserve_lacks_baton_pass() -> Result<()> {
 }
 
 #[test]
-#[ignore = "The opponent keeps a previous move after Baton Pass. See docs/regressions.md."]
 fn opponent_a_different_slot_cannot_inherit_encore() -> Result<()> {
     incoming(Opponent, ENCORE, BATON_PASS)
 }
@@ -317,7 +313,6 @@ fn opponent_encore_fails_if_the_reserve_lacks_baton_pass() -> Result<()> {
 }
 
 #[test]
-#[ignore = "The opponent keeps a previous move after Baton Pass. See docs/regressions.md."]
 fn opponent_sketch_cannot_copy_a_departing_members_baton_pass() -> Result<()> {
     sketch(Opponent, BATON_PASS, SKETCH)
 }

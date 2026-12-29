@@ -16,7 +16,6 @@ fn normal_yield_without_the_brace() -> Result<()> {
 }
 
 #[test]
-#[ignore = "The Speed reduction is absent on 8d20fd09. See docs/regressions.md."]
 fn halves_the_holders_speed() -> Result<()> {
     training_speed(item::MACHO_BRACE, 2)
 }
@@ -27,7 +26,6 @@ fn normal_speed_without_the_brace() -> Result<()> {
 }
 
 #[test]
-#[ignore = "The Speed reduction is absent on 8d20fd09. See docs/regressions.md."]
 fn the_holder_moves_after_eevee() -> Result<()> {
     crate::support::items::training_order(item::MACHO_BRACE, Opponent)
 }

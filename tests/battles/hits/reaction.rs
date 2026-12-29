@@ -96,7 +96,6 @@ fn armor(side: Side, ability: Ability, stat: Stat, expected: i8) -> Result<()> {
 }
 
 #[test]
-#[ignore = "Weak Armor has no effect after either hit. See docs/regressions.md."]
 fn player_weak_armor_changes_defense_on_both_hits() -> Result<()> {
     armor(Player, WEAK_ARMOR, Defense, -2)
 }
@@ -107,7 +106,6 @@ fn player_swift_swim_keeps_defense_on_both_hits() -> Result<()> {
 }
 
 #[test]
-#[ignore = "Weak Armor has no effect after either hit. See docs/regressions.md."]
 fn player_weak_armor_changes_speed_on_both_hits() -> Result<()> {
     armor(Player, WEAK_ARMOR, Speed, 4)
 }
@@ -118,7 +116,6 @@ fn player_swift_swim_keeps_speed_on_both_hits() -> Result<()> {
 }
 
 #[test]
-#[ignore = "Weak Armor has no effect after either hit. See docs/regressions.md."]
 fn opponent_weak_armor_changes_defense_on_both_hits() -> Result<()> {
     armor(Opponent, WEAK_ARMOR, Defense, -2)
 }
@@ -129,7 +126,6 @@ fn opponent_swift_swim_keeps_defense_on_both_hits() -> Result<()> {
 }
 
 #[test]
-#[ignore = "Weak Armor has no effect after either hit. See docs/regressions.md."]
 fn opponent_weak_armor_changes_speed_on_both_hits() -> Result<()> {
     armor(Opponent, WEAK_ARMOR, Speed, 4)
 }

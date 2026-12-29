@@ -32,7 +32,6 @@ fn the_rate_stays_at_the_cap_after_81_turns() -> Result<()> {
 }
 
 #[test]
-#[ignore = "Timer Ball loses the maximum bonus after 82 turns on 8d20fd09. See docs/regressions.md."]
 fn the_rate_stays_at_the_cap_after_82_turns() -> Result<()> {
     after(82, 60)
 }

@@ -34,109 +34,91 @@ fn damage(movement: Move, duration: u8, through: u8) -> Result<()> {
 }
 
 #[test]
-#[ignore = "The binding damage depends on the current HP. See docs/regressions.md."]
 fn wrap_without_grip_claw_damages_for_4_turns() -> Result<()> {
     damage(WRAP, 4, 4)
 }
 
 #[test]
-#[ignore = "The binding damage depends on the current HP. See docs/regressions.md."]
 fn wrap_without_grip_claw_through_turn_3_of_4() -> Result<()> {
     damage(WRAP, 4, 3)
 }
 
 #[test]
-#[ignore = "The binding damage depends on the current HP. See docs/regressions.md."]
 fn wrap_without_grip_claw_damages_for_5_turns() -> Result<()> {
     damage(WRAP, 5, 5)
 }
 
 #[test]
-#[ignore = "The binding damage depends on the current HP. See docs/regressions.md."]
 fn wrap_without_grip_claw_through_turn_4_of_5() -> Result<()> {
     damage(WRAP, 5, 4)
 }
 
 #[test]
-#[ignore = "The binding damage depends on the current HP. See docs/regressions.md."]
 fn wrap_with_grip_claw_damages_for_7_turns() -> Result<()> {
     damage(WRAP, 7, 7)
 }
 
 #[test]
-#[ignore = "The binding damage depends on the current HP. See docs/regressions.md."]
 fn wrap_with_grip_claw_through_turn_6_of_7() -> Result<()> {
     damage(WRAP, 7, 6)
 }
 
 #[test]
-#[ignore = "The binding damage depends on the current HP. See docs/regressions.md."]
 fn fire_spin_without_grip_claw_damages_for_4_turns() -> Result<()> {
     damage(FIRE_SPIN, 4, 4)
 }
 
 #[test]
-#[ignore = "The binding damage depends on the current HP. See docs/regressions.md."]
 fn fire_spin_without_grip_claw_through_turn_3_of_4() -> Result<()> {
     damage(FIRE_SPIN, 4, 3)
 }
 
 #[test]
-#[ignore = "The binding damage depends on the current HP. See docs/regressions.md."]
 fn fire_spin_without_grip_claw_damages_for_5_turns() -> Result<()> {
     damage(FIRE_SPIN, 5, 5)
 }
 
 #[test]
-#[ignore = "The binding damage depends on the current HP. See docs/regressions.md."]
 fn fire_spin_without_grip_claw_through_turn_4_of_5() -> Result<()> {
     damage(FIRE_SPIN, 5, 4)
 }
 
 #[test]
-#[ignore = "The binding damage depends on the current HP. See docs/regressions.md."]
 fn fire_spin_with_grip_claw_damages_for_7_turns() -> Result<()> {
     damage(FIRE_SPIN, 7, 7)
 }
 
 #[test]
-#[ignore = "The binding damage depends on the current HP. See docs/regressions.md."]
 fn fire_spin_with_grip_claw_through_turn_6_of_7() -> Result<()> {
     damage(FIRE_SPIN, 7, 6)
 }
 
 #[test]
-#[ignore = "The binding damage depends on the current HP. See docs/regressions.md."]
 fn whirlpool_without_grip_claw_damages_for_4_turns() -> Result<()> {
     damage(WHIRLPOOL, 4, 4)
 }
 
 #[test]
-#[ignore = "The binding damage depends on the current HP. See docs/regressions.md."]
 fn whirlpool_without_grip_claw_through_turn_3_of_4() -> Result<()> {
     damage(WHIRLPOOL, 4, 3)
 }
 
 #[test]
-#[ignore = "The binding damage depends on the current HP. See docs/regressions.md."]
 fn whirlpool_without_grip_claw_damages_for_5_turns() -> Result<()> {
     damage(WHIRLPOOL, 5, 5)
 }
 
 #[test]
-#[ignore = "The binding damage depends on the current HP. See docs/regressions.md."]
 fn whirlpool_without_grip_claw_through_turn_4_of_5() -> Result<()> {
     damage(WHIRLPOOL, 5, 4)
 }
 
 #[test]
-#[ignore = "The binding damage depends on the current HP. See docs/regressions.md."]
 fn whirlpool_with_grip_claw_damages_for_7_turns() -> Result<()> {
     damage(WHIRLPOOL, 7, 7)
 }
 
 #[test]
-#[ignore = "The binding damage depends on the current HP. See docs/regressions.md."]
 fn whirlpool_with_grip_claw_through_turn_6_of_7() -> Result<()> {
     damage(WHIRLPOOL, 7, 6)
 }

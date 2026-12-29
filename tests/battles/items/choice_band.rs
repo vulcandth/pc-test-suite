@@ -18,6 +18,10 @@ fn no_boost_for_special_moves() -> Result<()> {
 #[test]
 fn can_repeat_the_first_move() -> Result<()> {
     let b = choice(item::CHOICE_BAND)?;
+    assert_eq!(
+        b.fight_menu(Player)?.actions.first(),
+        Some(&Action::Move(TACKLE))
+    );
     b.check_action(Player, TACKLE)?;
     Ok(())
 }

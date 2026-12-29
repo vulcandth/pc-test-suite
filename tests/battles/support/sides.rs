@@ -34,16 +34,26 @@ pub(crate) fn held(b: &Battle, side: Side, expected: Item) -> Result<()> {
 
 // Each side has a separate test name, battle, and set of failure files.
 macro_rules! both_sides {
-    ($name:ident, $check:ident($($arg:expr),* $(,)?) $(,)?) => {
+    (
+        $name:ident, $check:ident($($arg:expr),* $(,)?)
+        $(, ignore_both = $both:literal)?
+        $(, ignore_player = $player:literal)?
+        $(, ignore_opponent = $opponent:literal)?
+        $(,)?
+    ) => {
         mod $name {
             use super::*;
 
             #[test]
+            $(#[ignore = $both])?
+            $(#[ignore = $player])?
             fn player() -> pc_test_suite::Result<()> {
                 $check(pc_test_suite::Side::Player, $($arg),*)
             }
 
             #[test]
+            $(#[ignore = $both])?
+            $(#[ignore = $opponent])?
             fn opponent() -> pc_test_suite::Result<()> {
                 $check(pc_test_suite::Side::Opponent, $($arg),*)
             }

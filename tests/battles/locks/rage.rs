@@ -103,7 +103,6 @@ fn order(side: Side, first: Move, next: Move, attack: Move, boost: i8) -> Result
 }
 
 #[test]
-#[ignore = "The game clears Rage before Quick Attack hits. See docs/regressions.md."]
 fn player_quick_attack_reaches_rage_before_splash() -> Result<()> {
     order(Player, RAGE, SPLASH, QUICK_ATTACK, 1)
 }
@@ -129,7 +128,6 @@ fn player_tackle_after_the_first_rage_raises_attack_once() -> Result<()> {
 }
 
 #[test]
-#[ignore = "The game clears Rage before Quick Attack hits. See docs/regressions.md."]
 fn opponent_quick_attack_reaches_rage_before_splash() -> Result<()> {
     order(Opponent, RAGE, SPLASH, QUICK_ATTACK, 1)
 }

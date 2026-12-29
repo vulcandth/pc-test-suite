@@ -15,11 +15,13 @@ fn give_up(side: Side, respond: Action, expected: Outcome) -> Result<()> {
 
 both_sides!(
     one_forfeit_gives_a_loss,
-    give_up(TACKLE.into(), Outcome::Lost)
+    give_up(TACKLE.into(), Outcome::Lost),
+    ignore_both = "The consoles have different ability records. See docs/regressions.md."
 );
 both_sides!(
     simultaneous_forfeits_give_a_draw,
-    give_up(Forfeit, Outcome::Draw)
+    give_up(Forfeit, Outcome::Draw),
+    ignore_both = "The consoles have different ability records. See docs/regressions.md."
 );
 
 fn result_message(side: Side, quits: bool) -> Result<()> {
@@ -96,7 +98,8 @@ both_sides!(
 );
 both_sides!(
     tackle_keeps_both_members_in_battle,
-    knockout(TACKLE, Outcome::InProgress)
+    knockout(TACKLE, Outcome::InProgress),
+    ignore_player = "The consoles have different ability records. See docs/regressions.md."
 );
 
 fn single(side: Side, attack: Move, expected: Outcome) -> Result<()> {
@@ -120,11 +123,13 @@ fn single(side: Side, attack: Move, expected: Outcome) -> Result<()> {
 
 both_sides!(
     a_single_knockout_records_a_loss,
-    single(TACKLE, Outcome::Lost)
+    single(TACKLE, Outcome::Lost),
+    ignore_opponent = "The consoles have different ability records. See docs/regressions.md."
 );
 both_sides!(
     an_unfinished_battle_has_no_score,
-    single(SPLASH, Outcome::InProgress)
+    single(SPLASH, Outcome::InProgress),
+    ignore_opponent = "The consoles have different ability records. See docs/regressions.md."
 );
 
 fn cleanup(side: Side, finish: bool) -> Result<()> {

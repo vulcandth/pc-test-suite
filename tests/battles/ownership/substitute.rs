@@ -117,13 +117,11 @@ fn player_knock_off_is_blocked_when_the_substitute_breaks() -> Result<()> {
 }
 
 #[test]
-#[ignore = "The substitute took the hit but the game transferred or removed the item. See docs/regressions.md."]
 fn player_pickpocket_is_blocked_by_an_intact_substitute() -> Result<()> {
     pickpocket(Player, INNER_FOCUS, 20, SUBSTITUTE)
 }
 
 #[test]
-#[ignore = "The substitute took the hit but the game transferred or removed the item. See docs/regressions.md."]
 fn player_pickpocket_is_blocked_when_the_substitute_breaks() -> Result<()> {
     pickpocket(Player, INNER_FOCUS, 90, SUBSTITUTE)
 }
@@ -141,13 +139,11 @@ fn opponent_knock_off_is_blocked_when_the_substitute_breaks() -> Result<()> {
 }
 
 #[test]
-#[ignore = "The substitute took the hit but the game transferred or removed the item. See docs/regressions.md."]
 fn opponent_pickpocket_is_blocked_by_an_intact_substitute() -> Result<()> {
     pickpocket(Opponent, INNER_FOCUS, 20, SUBSTITUTE)
 }
 
 #[test]
-#[ignore = "The substitute took the hit but the game transferred or removed the item. See docs/regressions.md."]
 fn opponent_pickpocket_is_blocked_when_the_substitute_breaks() -> Result<()> {
     pickpocket(Opponent, INNER_FOCUS, 90, SUBSTITUTE)
 }
