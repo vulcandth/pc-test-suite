@@ -1,4 +1,7 @@
 [alias]
 coverage = "run --locked --bin coverage --"
-battle = "test --locked --features rom --test battles"
-regressions = "test --locked --features rom --test battles -- --ignored"
+battle = "test --quiet --locked -p battle-runs --test driver -- battle"
+regressions = "test --quiet --locked -p battle-runs --test driver -- regressions"
+runs = "test --quiet --locked -p battle-runs --test driver -- runs"
+failures = "test --quiet --locked -p battle-runs --test driver -- failures"
+rerun = "test --quiet --locked -p battle-runs --test driver -- rerun"

@@ -8,31 +8,7 @@ use std::{
 };
 
 fn failures(log: &str) -> Result<BTreeSet<&str>> {
-    let mut names = BTreeSet::new();
-    let mut count = None;
-    for line in log.lines() {
-        if let Some(result) = line.strip_prefix("test result: ") {
-            ensure!(count.is_none(), "use one battle test run per log");
-            let field = result
-                .split(';')
-                .find_map(|field| field.trim().strip_suffix(" failed"))
-                .context("missing failure count")?;
-            count = Some(field.parse::<usize>()?);
-        } else if let Some(name) = line
-            .strip_prefix("test ")
-            .and_then(|l| l.strip_suffix(" ... FAILED"))
-        {
-            ensure!(
-                !name.is_empty() && names.insert(name),
-                "invalid or duplicate failure {name}"
-            );
-        }
-    }
-    ensure!(
-        count.context("incomplete test log")? == names.len(),
-        "the failure count does not match the test names"
-    );
-    Ok(names)
+    Ok(battle_runs::Report::read(log)?.failed)
 }
 
 // Decode the entire frame. An incomplete file can have a valid PNG header.
@@ -174,10 +150,11 @@ fn report(dir: &Path) -> Result<(String, Option<Console>)> {
 
 pub(super) fn verify(log: &str, root: &Path) -> Result<()> {
     let failed = failures(log)?;
+    let root = battle_runs::report_directory(root, log)?;
     let mut missing = failed.clone();
     let mut reports = 0;
     let mut pairs = BTreeMap::<String, [usize; 2]>::new();
-    for entry in fs::read_dir(root).with_context(|| format!("read {}", root.display()))? {
+    for entry in fs::read_dir(&root).with_context(|| format!("read {}", root.display()))? {
         let entry = entry?;
         if !entry.file_type()?.is_dir() {
             continue;

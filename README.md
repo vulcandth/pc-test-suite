@@ -108,6 +108,7 @@ If the module has no ignored tests, `--include-ignored` does not change the list
 
 To see the test names without a test run, add `--list` after `--include-ignored`.
 If a test fails, Cargo returns a failure code. Compare the results with the [known failures](docs/regressions.md).
+Use [the run history](#find-and-repeat-failed-tests) to find and repeat the failed tests.
 To check the log and the display images, refer to [Check all battles in one run](CONTRIBUTING.md#check-all-battles-in-one-run).
 
 ### Other test commands
@@ -192,6 +193,40 @@ To run the game tests on GitHub, open the [Test workflow](https://github.com/vul
 Select **Run workflow**. Select the branch and start the run.
 The baseline job runs the usual tests and reports the separate results.
 The other game job checks the usual evolution tests and the separate item consumption tests against [the proposed correction](https://github.com/Rangi42/polishedcrystal/pull/1785).
+
+## Find and repeat failed tests
+
+Each `cargo battle`, `cargo regressions`, or `cargo rerun` test run has a separate directory.
+For example, `artifacts/000012-2026-12-29_19-43-50Z/` is the directory for run 12.
+The date and time are in UTC. The number increases with each run.
+The time in `cargo runs` includes the time to build the battle tests.
+A list of test names (`--list`) does not start a run.
+
+1. Run the tests. For example, use `cargo battle moves::pain_split:: -- --include-ignored`.
+2. Use `cargo runs` to see the run numbers, commands, times, and results.
+3. Use `cargo failures` to see the names of the failed tests in the last run.
+4. After a change, use `cargo rerun` to repeat only those tests with the current game files.
+
+To select an earlier run, give its number. In the examples below, replace `12` with the applicable number.
+
+| Command | Function |
+| --- | --- |
+| `cargo failures 12 --summary` | Show the totals and the number of failures in each module. |
+| `cargo failures 12` | Show one failed test name on each line. |
+| `cargo rerun 12` | Repeat the failed tests from run 12. |
+| `cargo failures 12 > failed.txt` | Save the list to a file. |
+| `cargo rerun --file failed.txt` | Repeat the tests in the file. |
+| `cargo failures --log battles.log > failed.txt` | Get the failed test names from a complete test log. |
+
+The repeat command uses the full name of each test. It includes ignored tests that failed.
+It uses a new directory. The results of the previous run stay in their directory.
+An empty list starts no tests. If you remove or rename a test, correct the name in a copy of the list.
+Use `--file` with that copy. If the last run is incomplete, select a complete run by number.
+
+The run directory contains `command.txt`, `battles.log`, `summary.txt`, and `failures.txt`.
+Use the [failure reports](#examine-a-failure) in this directory to examine the display images.
+The tests of the report functions use `target/diagnostics/` for their own checks.
+A direct `cargo test` command does not make a run list.
 
 ## Decrease the test time
 
@@ -368,10 +403,10 @@ If the game stops at `Crash`, the copy waits for the error screen.
 This procedure does not change the battle under test.
 If the copy cannot complete the update, `trace.txt` gives the cause.
 
-Use `PC_ARTIFACTS` to change the directory.
-Use an empty directory for each run.
+Set `PC_ARTIFACTS` to change the parent directory for the runs.
+Use the same value for `cargo runs`, `cargo failures`, and `cargo rerun`.
 To check the failure files, run `cargo coverage --artifacts LOG DIRECTORY`.
-Use the test output file for `LOG` and the value of `PC_ARTIFACTS` for `DIRECTORY`.
+Use the path of `battles.log` for `LOG`. Use the run directory or its parent directory for `DIRECTORY`.
 The command checks the summary, the message log and the trace for each failed test.
 It decodes `failure.png`, `settled.png` and each frame in the trace.
 Each image must have 160 × 144 pixels.
@@ -388,5 +423,5 @@ The [regression script](scripts/report-regressions.sh) does this check after eac
 To save an image in a test, use `b.screenshot("target/checkpoint.png")?;`.
 For the delayed image, use `b.emulator().settled_screenshot("target/display.png")?;`.
 
-[GitHub Actions](.github/workflows/test.yml) keeps the failure files from manual runs for seven days.
+[GitHub Actions](.github/workflows/test.yml) keeps the logs and failure files from manual runs for seven days.
 The repository does not contain game files, symbol files, save files, or test images.

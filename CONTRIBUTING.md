@@ -201,9 +201,25 @@ The check rejects duplicate, missing, filtered, or ignored tests.
 You can repeat this check without another battle after a change to the report or an `ignore` setting.
 If you change a test condition, an assertion, the test software, or the game, run the tests again.
 
+### Repeat the failed tests from one run
+
+Use `cargo runs` to find the run number.
+For example, `cargo failures 12 --summary` gives the number of failures in each module for run 12.
+Use `cargo rerun 12` to repeat the exact tests that failed.
+If you set `PC_ARTIFACTS` for the run, set it to the same parent directory for these commands.
+
+You can also use the log from the full run above.
+
+```sh
+cargo failures --log "$run/battles.log" > "$run/failed.txt"
+cargo rerun --file "$run/failed.txt"
+```
+
+Repeat the full run after the corrections. A check of the failed tests alone cannot find new failures in other tests.
+
 ### Check only the separate tests
 
-To check the previous failures alone, use these commands.
+Use these commands to compare all tests that have the `#[ignore]` attribute with the regression report.
 
 ```sh
 bash scripts/report-regressions.sh

@@ -93,5 +93,6 @@ jobs:
           path: |
             artifacts/**/*.png
             artifacts/**/*.txt
+            artifacts/**/battles.log
           if-no-files-found: ignore
           retention-days: 7

@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Execute all separate tests. Report each result in the job summary.
 set -euo pipefail
-mkdir -p .local "${PC_ARTIFACTS:-artifacts}"
-# Keep files from an earlier run out of this check.
-PC_ARTIFACTS=$(mktemp -d "${PC_ARTIFACTS:-artifacts}/regressions.XXXXXXXX")
-export PC_ARTIFACTS
-printf 'Failure files in %s\n' "$PC_ARTIFACTS"
-log=.local/regressions.log
+mkdir -p .local
+export PC_ARTIFACTS="${PC_ARTIFACTS:-artifacts}"
+# Each run has a permanent log in its run directory. Keep the last script
+# output at the usual path without mixing two simultaneous checks.
+log=$(mktemp .local/regressions.XXXXXXXX)
+trap 'mv -- "$log" .local/regressions.log' EXIT
 status=0
 cargo regressions >"$log" 2>&1 || status=$?
 cat "$log"
