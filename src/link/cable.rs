@@ -1,10 +1,17 @@
 //! One local cable. Both CPUs and both serial interrupts run in vibe-emu-core.
-use crate::Emulator;
-use anyhow::{Result, ensure};
+use super::Console;
+use crate::{
+    Emulator,
+    emulator::{FRAME, idle},
+    messages::TextBox,
+};
+use anyhow::{Context, Result, bail, ensure};
+use std::fmt::Write;
 use std::sync::{
     Arc,
     atomic::{AtomicU16, Ordering::Relaxed},
 };
+use vibe_emu_core::gameboy::{Breakpoint, RunStop};
 use vibe_emu_core::serial::LinkPort;
 
 /// One completed transfer. An open line supplies 0xff to the clock source.
@@ -110,6 +117,134 @@ impl Cable {
         }
         Ok(())
     }
+}
+
+// Yield on frames and serial activity, including while the game prints text.
+pub(super) fn next(
+    console: &mut Console,
+    points: &[Breakpoint],
+    text: &mut Option<TextBox>,
+    budget: u64,
+) -> Result<Option<Breakpoint>> {
+    let points = text.as_ref().map_or(points, TextBox::points);
+    let Console { emu, trace } = console;
+    let result = emu.gb.run_until(budget, points);
+    let hit = match result.stop {
+        RunStop::Frame => {
+            trace.displayed(emu);
+            return Ok(None);
+        }
+        RunStop::Budget | RunStop::Serial if result.dots > 0 => return Ok(None),
+        RunStop::Breakpoint(hit) => hit,
+        other => bail!("link emulator stopped at {} ({other:?})", emu.location()),
+    };
+    if let Some(page) = text {
+        if page.update(emu, hit, trace)? {
+            *text = None;
+        } else {
+            emu.gb.step();
+        }
+        return Ok(None);
+    }
+    Ok(Some(hit))
+}
+
+/// Only the game determines when an endpoint reaches its next decision.
+pub(super) trait Endpoint {
+    fn console(&mut self) -> &mut Console;
+    fn elapsed(&self) -> u64;
+    fn done(&self) -> bool;
+    fn advance(&mut self, budget: u64) -> Result<()>;
+
+    fn run_slice(&mut self, budget: u64, batch: bool) -> Result<()> {
+        // The partner must still have a chance to start the next byte.
+        // Batch a display wait only within the existing time slice.
+        if batch && budget >= 32 {
+            let emu = &mut self.console().emu;
+            if emu.gb.inspect().cpu().halted {
+                let now = emu.gb.elapsed_dots();
+                idle::wait(emu, now + budget)?;
+                if emu.gb.elapsed_dots() > now {
+                    return Ok(());
+                }
+            }
+        }
+        self.advance(budget)
+    }
+}
+
+// Keep both machines on one dot clock. Stop each one at its next decision.
+pub(super) fn run<E: Endpoint>(
+    mut cable: Cable,
+    first: &mut E,
+    second: &mut E,
+    frames: u32,
+    bytes: &mut Vec<LinkByte>,
+    phase: &str,
+) -> Result<()> {
+    let limit = u64::from(frames) * FRAME;
+    let batch = idle::enabled();
+    let result = (|| -> Result<()> {
+        while !first.done() || !second.done() {
+            let elapsed = first.elapsed().max(second.elapsed());
+            ensure!(
+                elapsed < limit,
+                "{phase} timed out after {frames} frame{}",
+                if frames == 1 { "" } else { "s" }
+            );
+            // run_until yields while the port is active. After the last bit it
+            // can reach the next transfer before the end of a normal slice.
+            // Poll after that instruction so the peer gets the completed byte.
+            let slice = if cable.idle() { 512 } else { 1 };
+            let target = if first.done() {
+                second.elapsed() + slice
+            } else {
+                first
+                    .run_slice(slice.min(limit - elapsed), batch)
+                    .context("player console")?;
+                first.elapsed()
+            };
+            while !second.done() && second.elapsed() < target.min(limit) {
+                second
+                    .run_slice(target.min(limit) - second.elapsed(), batch)
+                    .context("opponent console")?;
+            }
+            cable.poll(&first.console().emu, &mut second.console().emu)?;
+        }
+        ensure!(
+            cable.idle(),
+            "serial byte still in progress at the end of a link phase"
+        );
+        Ok(())
+    })();
+    *bytes = cable.bytes;
+    for runner in [&mut *first, &mut *second] {
+        let log = &mut runner.console().trace.log;
+        writeln!(
+            log,
+            "Link bytes: {} transfers (player / opponent)",
+            bytes.len()
+        )?;
+        for row in bytes.chunks(16) {
+            for byte in row {
+                write!(log, " {:02x}/", byte.player)?;
+                if let Some(reply) = byte.opponent {
+                    write!(log, "{reply:02x}")?;
+                } else {
+                    log.push_str("--");
+                }
+            }
+            log.push('\n');
+        }
+    }
+    result.with_context(|| {
+        format!(
+            "{} cable bytes. Player at {}. Opponent at {}",
+            bytes.len(),
+            first.console().emu.location(),
+            second.console().emu.location()
+        )
+    })
 }
 
 #[cfg(test)]

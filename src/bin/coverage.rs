@@ -274,6 +274,8 @@ fn observation(output: &str) -> Result<String> {
             })
             .find(|s| {
                 s.starts_with("game crash, code ")
+                    || s.starts_with("game crash in link trade, code ")
+                    || s.starts_with("game crash in link battle, code ")
                     || s.starts_with("emulator stopped (Fault) at PC=")
             })
             .context("no assertion, game crash or CPU fault in the failure output")?;
@@ -661,6 +663,13 @@ mod tests {
 
     #[test]
     fn a_crash_or_a_text_failure_has_its_own_message() -> Result<()> {
+        for mode in ["battle", "trade"] {
+            let crash = format!("game crash in link {mode}, code 2");
+            let output = format!(
+                "Error: Player console.\nCaused by:\n0: 0 cable bytes\n1: player console\n2: {crash}\n"
+            );
+            assert_eq!(observation(&output)?, crash);
+        }
         assert_eq!(
             observation("Error: turn 1\nCaused by:\n    game crash, code 1\n")?,
             "game crash, code 1"

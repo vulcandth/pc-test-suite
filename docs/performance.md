@@ -6,12 +6,14 @@ Keep the screen history. The test software uses these images in the failure repo
 
 ## Full test runs
 
-These measurements apply to [Polished Crystal 1df8af2c][game] and `vibe-emu-core` 0.1.0.
+The suite now uses [vibe-emu-core 1.0.0](https://github.com/vulcandth/vibeEmu/blob/5d5905ee5f9607069d20e9a2c263de7889bb56df/crates/vibe-emu-core/README.md#changes-since-010).
+The full runs and the original experiments used [Polished Crystal 1df8af2c][game] and `vibe-emu-core` 0.1.0.
 The computer ran Windows 11 and Rust 1.98.1 with six test threads.
 The tests used the same game file and symbol file for each run.
 The [release build is now the default][release].
 
-Each run had 12,274 passes and the same [686 failures](regressions.md).
+These measurements preceded the Trade Center tests.
+Each run had 12,274 passes and the same [686 failures](https://github.com/vulcandth/pc-test-suite/blob/32c81cb10025ae9b861fa8fd1e05dd52bb434ccb/docs/regressions.md).
 The release build and the build with profile-guided optimization gave identical failure files.
 The comparison included 10,338 PNG files and 744 sets of messages, traces, and failure details.
 
@@ -85,7 +87,36 @@ The checks included the saved state and the state after one more instruction.
 The extra state checks increased the CPU time in both runs.
 Use only the two values in the same row for a comparison.
 The revised emulator used 32% less CPU time on the 283 tests.
-The full comparison is incomplete. The suite still uses the published emulator.
+The full comparison of that experiment is incomplete. The suite uses the published emulator.
+
+## A game without a cable in version 1.0.0
+
+The [`run_unlinked` function](https://github.com/vulcandth/vibeEmu/blob/5d5905ee5f9607069d20e9a2c263de7889bb56df/crates/vibe-emu-core/src/gameboy/run.rs#L129-L165) can reduce the number of stops for a serial transfer.
+The line must be open. A byte must already wait for an external clock.
+Without an active transfer, the function calls `run_for_dots`.
+It has no argument for a list of instruction breakpoints.
+
+The test software uses `run_until` to stop before each game instruction that the test must check.
+During a safe display wait, it uses `run_for_dots`.
+The experiment used `run_unlinked` only in this second step.
+It also permitted a display wait with a byte on an open line.
+Each run used the release build of `vibe-emu-core` 1.0.0 and [game 1df8af2c][game].
+The opening cache was off.
+
+| Sample | Display waits | Waits with a pending byte | Usual CPU time | CPU time with `run_unlinked` |
+| --- | ---: | ---: | ---: | ---: |
+| Six ordinary scenarios | 6,165 | 0 | 3.91 s | 3.98 s |
+| Three turns with an external clock request on an open line | 456 | 456 | 1.26 s | 0.57 s |
+
+The six scenarios included an attack, a switch, a capture, both evolution times, and a weather change.
+The other sample started with byte `0x42` in the serial port. No clock pulses arrived.
+Each time is the mean of two runs. The second comparison used the opposite order.
+The saved machine states and the ordinary battle messages agreed.
+All 504 display frames in the external clock sample agreed. The byte stayed in the port.
+
+The second sample used about 55% less CPU time with `run_unlinked`.
+The ordinary sample had no serial stops and showed no speed improvement.
+The suite keeps the existing display waits. For a link, both consoles must still service the cable.
 
 ## Check a change
 

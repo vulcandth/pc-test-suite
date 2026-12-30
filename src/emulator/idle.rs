@@ -10,8 +10,12 @@ const LCDC: u16 = 0xff40;
 const LY: u16 = 0xff44;
 const LINE_DOTS: u64 = 456;
 
+pub(crate) fn enabled() -> bool {
+    std::env::var_os("PC_BATCH_HALT").is_none_or(|v| v != "0")
+}
+
 pub(super) fn breakpoint(emu: &Emulator, points: &[Breakpoint]) -> Option<Breakpoint> {
-    if points.is_empty() || std::env::var_os("PC_BATCH_HALT").is_some_and(|v| v == "0") {
+    if points.is_empty() || !enabled() {
         return None;
     }
     let halt = emu.breakpoint("DelayFrameHalt").ok()?;
@@ -35,7 +39,7 @@ fn idle_dots(line: u8) -> u64 {
     u64::from(lines) * LINE_DOTS
 }
 
-pub(super) fn wait(emu: &mut Emulator, deadline: u64) -> Result<()> {
+pub(crate) fn wait(emu: &mut Emulator, deadline: u64) -> Result<()> {
     let view = emu.gb.inspect();
     let before = view.cpu();
     let enabled = view.peek(IE) & 0x1f;

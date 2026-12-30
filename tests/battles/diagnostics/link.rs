@@ -116,3 +116,104 @@ fn a_link_failure_keeps_both_result_screens_and_scores() -> Result<()> {
     assert!(results[0] != results[1]);
     Ok(())
 }
+
+fn trading(root: &Path) -> LinkTradeBuilder {
+    LinkTrade::builder(mon(EEVEE, [TACKLE]), mon(PIKACHU, [THUNDERBOLT])).artifacts(root)
+}
+
+#[test]
+fn a_trade_timeout_reports_both_console_locations() -> Result<()> {
+    let root = scratch();
+    let error = trading(&root)
+        .frame_budget(2)
+        .start()
+        .err()
+        .expect("two frames are insufficient");
+    assert!(format!("{error:#}").contains("link trade timed out after 2 frames"));
+    for dir in consoles(reports(&root)?)? {
+        let failure = fs::read_to_string(dir.join("failure.txt"))?;
+        assert!(
+            failure.contains("Player at ") && failure.contains("Opponent at "),
+            "{failure}"
+        );
+        assert!(!dir.join("trade-completed.png").exists());
+    }
+    Ok(())
+}
+
+#[test]
+fn a_canceled_trade_keeps_both_prompts_and_the_cancel_text() -> Result<()> {
+    let dirs = failed_probes("trade message probe", |root| {
+        let mut game = trading(root).start()?;
+        game.offer(1, 1, TradeDecision::Accept, TradeDecision::Cancel)?;
+        game.messages(Player).assert_has("trade message probe");
+        Ok(())
+    })?;
+    let [a, b] = consoles(dirs)?;
+    for (dir, question) in [
+        (a, "Trade Eevee for Pikachu?"),
+        (b, "Trade Pikachu for Eevee?"),
+    ] {
+        let report = fs::read_to_string(dir.join("failure.txt"))?;
+        for line in [
+            "Trade #1:",
+            "Trade offer: slot 1",
+            "Trade signal:",
+            question,
+            "Too bad! The trade was canceled!",
+        ] {
+            assert!(report.contains(line), "{report}");
+        }
+        let prompt = read_image(&dir.join("trade-prompt.png"))?;
+        let canceled = read_image(&dir.join("trade-canceled.png"))?;
+        assert!(
+            prompt != canceled,
+            "the LCD still shows the confirmation prompt"
+        );
+        assert!(!dir.join("trade-completed.png").exists());
+    }
+    Ok(())
+}
+
+#[test]
+fn a_failure_after_exit_keeps_the_saved_trade_on_both_consoles() -> Result<()> {
+    let dirs = failed_probes("trade save probe", |root| {
+        let mut game = trading(root).start()?;
+        game.trade(1, 1)?;
+        game.finish()?;
+        assert_eq!(game.saved(Player, 1)?.species, EEVEE, "trade save probe");
+        Ok(())
+    })?;
+    for dir in consoles(dirs)? {
+        let text = fs::read_to_string(dir.join("messages.txt"))?;
+        assert!(text.contains("Trade completed!"), "{text}");
+        let prompt = read_image(&dir.join("trade-prompt.png"))?;
+        let done = read_image(&dir.join("trade-completed.png"))?;
+        assert!(
+            prompt != done,
+            "the LCD still shows the confirmation prompt"
+        );
+        check_image(&dir.join("trade-exit.png"))?;
+        assert!(!dir.join("trade-canceled.png").exists());
+    }
+    Ok(())
+}
+
+#[test]
+fn a_refused_trade_keeps_the_warning_on_the_affected_console() -> Result<()> {
+    let dirs = failed_probes("trade warning probe", |root| {
+        let mut game = LinkTrade::builder(
+            mon(EEVEE, [TACKLE]),
+            [mon(PIKACHU, [THUNDERBOLT]), egg(PICHU, [THUNDERSHOCK])],
+        )
+        .artifacts(root)
+        .start()?;
+        game.offer(1, 2, TradeDecision::Accept, TradeDecision::Accept)?;
+        panic!("trade warning probe")
+    })?;
+    let [a, b] = consoles(dirs)?;
+    check_image(&a.join("trade-refused.png"))?;
+    assert!(!b.join("trade-refused.png").exists());
+    assert!(fs::read_to_string(a.join("messages.txt"))?.contains("you won't be able to battle."));
+    Ok(())
+}

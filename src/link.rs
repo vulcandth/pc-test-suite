@@ -1,7 +1,22 @@
 //! Two consoles with separate cartridges, local inputs and one serial cable.
 mod cable;
+mod club;
+pub use club::{CableClub, LinkRequest, LinkStatus};
 mod runner;
 mod setup;
+mod trade;
+pub use trade::{
+    LinkTrade, LinkTradeBuilder, TradeDecision, TradeExchange, TradeMon, TradeResult, TradeSignal,
+    TradeView,
+};
+
+/// The link mode numbers are part of the game's serial protocol.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(u8)]
+pub enum LinkRoom {
+    TradeCenter = 2,
+    Colosseum = 3,
+}
 
 pub use cable::LinkByte;
 pub use setup::LinkBattleBuilder;

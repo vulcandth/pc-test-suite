@@ -2,9 +2,9 @@
 
 [![Test](https://github.com/vulcandth/pc-test-suite/actions/workflows/test.yml/badge.svg)](https://github.com/vulcandth/pc-test-suite/actions/workflows/test.yml)
 
-This Rust test suite checks the battle engine in [Polished Crystal](https://github.com/Rangi42/polishedcrystal).
-The [vibe-emu-core](https://crates.io/crates/vibe-emu-core) emulator executes the game code.
-An ordinary battle uses one emulator. A [link battle](#write-a-link-battle-test) uses two emulators.
+This Rust test suite checks battles and link trades in [Polished Crystal](https://github.com/Rangi42/polishedcrystal).
+The [vibe-emu-core 1.0.0](https://crates.io/crates/vibe-emu-core/1.0.0) emulator executes the game code.
+An ordinary battle uses one emulator. A [link battle](#write-a-link-battle-test) or a [trade](#write-a-trade-test) uses two emulators.
 The test suite does not open a game save file.
 
 ```rust
@@ -129,8 +129,13 @@ To check the log and the display images, refer to [Check all battles in one run]
 | `cargo battle power::hidden_power::` | Check all 64 DV combinations and the type after Transform. |
 | `cargo battle pay_day::` | Check Pay Day hits, coin totals, messages and payments. |
 | `cargo battle items::leftovers::` | Select the Leftovers tests. |
-| `cargo battle link::` | Check both games in a [Colosseum battle](docs/tests.md#link-battles). |
-| `cargo regressions link::` | Repeat the [link checks that failed](docs/mechanics.md#link-battles). |
+| `cargo battle link::` | Check the Cable Club, [link battles](docs/tests.md#link-battles), [trades](docs/tests.md#link-trades), and other names that contain `link::`. |
+| `cargo battle link::club::` | Check the room, game options, protocol, and Mail. |
+| `cargo battle link::trade::` | Run the usual Trade Center tests. |
+| `cargo battle link::trade:: -- --include-ignored` | Add the known failures to the Trade Center tests. |
+| `cargo battle link::trade::evolution::` | Check trade evolutions and the items in the saved party. |
+| `cargo regressions link::trade::summary::` | Repeat the [failed summary checks](docs/regressions.md#trade-summaries-with-unequal-party-sizes). |
+| `cargo regressions link::` | Repeat all the failed link checks. |
 | `cargo battle ai::` | Check trainer decisions, items, and switches. |
 | `cargo battle switches::` | Check replacements, traps, Baton Pass, Pursuit, and switch items. |
 | `cargo battle switches::opening::` | Check party selections before turn 1. |
@@ -168,7 +173,8 @@ To check the log and the display images, refer to [Check all battles in one run]
 | `cargo battle capture::rate::` | Check the effects of HP and status. |
 | `cargo battle growl` | Select tests with `growl` in the name. |
 | `cargo battle messages::` | Check the text in the battle and evolution messages. |
-| `cargo battle evolution::` | Check evolution during and after a battle. |
+| `cargo battle evolution::` | Check evolution in battles, after battles, and in trades. |
+| `cargo battle evolution:: -- --skip link::trade::` | Check evolution during and after a battle only. |
 | `cargo battle evolution::cancellation::` | Check the B button, party slots, held items and cancellation messages. |
 | `cargo battle evolution::critical_hits::` | Check three critical hits with Galarian Farfetch'd. |
 | `cargo battle evolution::everstone::` | Compare Everstone and Leftovers for each evolution method. |
@@ -243,7 +249,7 @@ The `cargo test` command also optimizes the code. Its default test profile keeps
 
 The software skips the title screen and disables the battle animations.
 The game executes the entry effects before the first decision.
-The test process keeps up to 32 ordinary battle openings and eight link battle openings in memory.
+The test process keeps up to 32 ordinary battle openings, eight link battle openings, and eight trade openings in memory.
 The teams, seed, options, Bag items, and entry choices must match.
 The opening includes the machine state, messages, and display images.
 Each test uses separate emulator memory. The test applies initial stat stages after the opening.
@@ -257,6 +263,7 @@ The emulator can also process several clock cycles together when the CPU waits f
 It still runs each instruction and completes each frame.
 Set `PC_BATCH_HALT` to `0` to disable this function.
 Use `cargo battle diagnostics::waits::` to compare the frames with the usual emulator steps.
+See the [`run_unlinked` measurements](docs/performance.md#a-game-without-a-cable-in-version-100) for a game without a cable.
 
 Set each variable in the shell that runs Cargo.
 These examples disable one function at a time.
@@ -330,7 +337,8 @@ Refer to [Message tests](docs/tests.md#message-tests) for partial text, message 
 
 - [Test instructions](docs/tests.md) give the team options, the turn data, and the controls for random values.
 - The [source index](docs/sources.md) lists each article, game file, and simulator reference.
-- [Battle rules](docs/mechanics.md) give the references for the expected results.
+- [Source priority](docs/mechanics.md#source-of-the-expected-result) gives the order for checking an expected result.
+- [Battle rules](docs/mechanics.md) give the references for each test group.
 - The [failure audit](docs/failure-audit.md) compares the original failures with the Japanese Pokémon Wiki.
 - The [cartridge test results](docs/cartridge-audit.md) identify the game and the evidence for each comparison.
 - The [passing test audit](docs/passing-audit.md) gives the findings and the changes to the tests.
@@ -359,9 +367,34 @@ fn the_second_console_receives_the_attack_drop() -> Result<()> {
 
 See [Link battles](docs/tests.md#link-battles) for replacements, random values, and saved results.
 
+## Write a trade test
+
+Give each trainer a party. Select one slot from each party. Slot numbers start at 1.
+Use `trade` when both trainers accept. The game must save on both consoles.
+
+```rust
+use pc_test_suite::prelude::*;
+
+#[test]
+fn steelix_does_not_keep_the_metal_coat() -> Result<()> {
+    let mut game = LinkTrade::new(
+        mon(EEVEE, [TACKLE]),
+        mon(ONIX, [TACKLE]).item(item::METAL_COAT),
+    )?;
+    game.trade(1, 1)?.assert_synced();
+    let received = game.saved(Player, 1)?;
+    assert_eq!(received.species, STEELIX);
+    assert_eq!(received.item, item::NO_ITEM);
+    Ok(())
+}
+```
+
+For the [control](tests/battles/link/trade/evolution.rs), remove the Metal Coat. The saved party must contain Onix.
+See [Link trades](docs/tests.md#link-trades) to cancel an offer, inspect a summary, or repeat a trade.
+
 ## Examine a failure
 
-Keep the `Battle` or `LinkBattle` variable in scope for each assertion.
+Keep the `Battle`, `LinkBattle`, `CableClub`, or `LinkTrade` variable in scope for each assertion.
 If a helper returns a battle and a turn, use `let (_battle, t) = helper()?;`.
 The pattern `(_, t)` discards the battle before the assertion.
 If an assertion fails, the test software saves the display image and the trace.
@@ -398,6 +431,9 @@ The full trace also includes the choices that the test supplied.
 | `contest-offer.png` | The display when the player can change the contest entry. |
 | `fled.png`, `out-of-balls.png` | The display before battle exit when the target leaves or the contest balls are empty. |
 | `link-result.png`, `link-record.png` | The link result and the score table before the game clears the display. |
+| `trade-summary.png`, `trade-prompt.png` | The selected member or the question before a trade. |
+| `trade-refused.png`, `trade-canceled.png` | The reason for a refusal or the cancellation message. |
+| `trade-completed.png`, `trade-exit.png` | The completion message or the party screen before exit. |
 | `victory.png`, `loss.png`, `draw.png`, `capture.png`, `escape.png` | The display before `finish` completes the battle. |
 
 The test software saves only the images that are available.

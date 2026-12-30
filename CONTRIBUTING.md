@@ -54,8 +54,9 @@ One value causes a hit. The other value causes a miss.
 2. Examine the display images for the turn.
 3. Check the options, the teams, and the actions.
 4. Compare the result with the game documentation.
-5. If the game documentation has no rule, check the [Japanese Pokémon Wiki](https://wiki.pokemonwiki.com/) for the applicable generation.
-   Add a link to the article in the [battle rules](docs/mechanics.md).
+5. If the game documentation has no rule, use the [source order](docs/mechanics.md#source-of-the-expected-result).
+   Check for a matching cartridge test. Check the [Japanese Pokémon Wiki](https://wiki.pokemonwiki.com/) for the applicable generation.
+   Add a link to the evidence in the [battle rules](docs/mechanics.md).
 6. Examine the related game routine.
 7. If the game has a defect, keep the correct expected result in the test.
 8. Record the game revision and the test command in [the regression list](docs/regressions.md).
@@ -80,8 +81,9 @@ A change to an assertion must have a reason other than a failed test.
 ## Test software
 
 An ordinary battle has one Game Boy Color emulator and cartridge.
-A link battle has two independent emulators and cartridges.
-The emulators share the original game bytes and symbols.
+A link battle or a trade uses two independent emulators and cartridges.
+By default, the emulators use the same game bytes and symbols.
+The [edition check](docs/tests.md#trade-between-the-standard-and-faithful-builds) uses separate builds.
 The tests do not need a boot ROM, a save state, or a change to the game source.
 
 | Module | Function |
@@ -100,7 +102,9 @@ The tests do not need a boot ROM, a save state, or a change to the game source.
 | [exit](src/turn/exit.rs) | This module continues to the map script after the battle. |
 | [state](src/state.rs) | This module reads the party records, active members, and field data. |
 | [battle](src/battle.rs) | The `Battle` type gives access to the actions, snapshots, and results. |
-| [link](src/link.rs) | The [cable](src/link/cable.rs) transfers bytes. The [runner](src/link/runner.rs) controls both games. |
+| [link](src/link.rs) | The [cable](src/link/cable.rs) transfers bytes. The [battle controls](src/link/runner.rs) supply the actions on both consoles. |
+| [Cable Club](src/link/club.rs) | The two games check the room, protocol, game ID, and options before entry. |
+| [Trade Center](src/link/trade.rs) | The [trade controls](src/link/trade/runner.rs) supply button input. The game moves the party records and writes both saves. |
 | [messages](src/messages.rs) | This module reads the message text after the game inserts the names and the numbers. |
 | [artifacts](src/artifacts.rs) | This module saves the display images and the trace after a failure. |
 
@@ -126,6 +130,19 @@ The two games stop at `BattleTurn` or `ExitBattle`.
 The `finish` method runs each game to `ExitLinkCommunications`.
 At that point, the game has saved the result and loaded the original party.
 
+For [link trades](docs/tests.md#link-trades), start the two games at `LinkCommunications`.
+Use `CableClub::check` for the separate entry tests at `PerformLinkChecks`.
+The Trade Center uses `CheckPartyForMail` before the connection.
+After the games exchange the parties, select a local slot on each console.
+Use `offer` for a refusal or a cancellation. Use `trade` for a successful exchange.
+The game runs `SaveAfterLinkTrade` and sends the new party to the other console.
+Check the saved member and the copy on the other console.
+For a control, cancel with one trainer and check that the original party did not change.
+For a trade evolution, check the item after the save. Repeat the trade without the item.
+For a direct trade evolution, use an Everstone for the control.
+Use `finish` to check the exit at `ExitLinkCommunications`.
+
+The default limit for a trade action is 5400 emulator frames.
 The default limit for a turn is 1800 emulator frames.
 For a longer turn, use `.frame_budget(3600)` before `.start()`.
 The limit does not depend on computer speed.

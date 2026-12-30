@@ -70,7 +70,7 @@ impl Messages {
 }
 
 // These are font tiles in wTilemap. The original text can contain other control codes.
-fn decode(line: &[u8]) -> String {
+pub(crate) fn decode(line: &[u8]) -> String {
     let mut text = String::new();
     for &tile in line {
         let glyph = match tile {

@@ -155,7 +155,7 @@ Use a move, `switch(slot)`, `Continue` or `Forfeit` for each action.
 The first argument of `turn` is the action on the first console.
 Use `Continue` for a move that must continue, for example, on the second turn of Dig.
 Use `STRUGGLE` if all the moves have zero PP.
-The link tests do not accept `Auto` or an item from the Bag.
+The link battle tests do not accept `Auto` or an item from the Bag.
 Use `b.check_action(console, action)` to check a choice on a copy.
 
 Use `b.replace(Opponent, 3)` before the turn to select slot 3 on the second console after a knockout.
@@ -228,6 +228,149 @@ If a check fails, open both reports.
 Look for `Player console` and `Opponent console` in `failure.txt`.
 After `finish`, compare `link-result.png` and `link-record.png` in both directories.
 The game clears the screen when it closes the records.
+
+## Link trades
+
+Use `LinkTrade` for a trade between two trainers.
+Each emulator runs the game in the Trade Center.
+The game sends the parties and the selections through the cable.
+Each emulator has a separate save in memory. No game save file is necessary.
+See the [trade rules](mechanics.md#link-trades) and the [tests](../tests/battles/link/trade.rs).
+
+### Select the parties
+
+```rust
+use pc_test_suite::prelude::*;
+
+#[test]
+fn the_first_trainer_receives_the_second_offer() -> Result<()> {
+    let mut game = LinkTrade::builder(
+        mon(EEVEE, [TACKLE]),
+        [mon(ABRA, [TELEPORT]), mon(PIKACHU, [THUNDERBOLT]).nickname("Spark")],
+    )
+    .trainer_ids(0xfe01, 0x02fe)
+    .start()?;
+    game.trade(1, 2)?.assert_synced();
+    let received = game.saved(Player, 1)?;
+    assert_eq!(received.nickname, "Spark");
+    assert_eq!(received.trainer_id, 0x02fe);
+    Ok(())
+}
+```
+
+Use `LinkTrade::new(first, second)?` for the default IDs and seed.
+Give each trainer one to six members. Each trainer must have a member that can battle.
+An Egg or a fainted member can be in the first slot.
+A nickname can have 1 to 10 characters.
+Use letters A to Z, letters a to z, digits, spaces, `-`, `.`, `!`, or `?`.
+Do not give a nickname to an Egg.
+
+The first slot number is 1. In `game.trade(1, 2)?`, the first trainer offers slot 1. The other trainer offers slot 2.
+The game removes the selected member. It puts the received member at the end of the party.
+For a second trade, use the new slot numbers.
+
+### Read the correct party
+
+In `game.party(console, team, slot)?`, the first argument selects the console.
+The second argument selects the local party (`Player`) or the copy from the cable (`Opponent`).
+For example, `game.party(Opponent, Player, 1)?` reads the second trainer's local member in slot 1.
+Compare this member with `game.party(Player, Opponent, 1)?` on the first console.
+
+| Operation | Result |
+| --- | --- |
+| `game.count(console, team)?` | Number of members in the selected party. |
+| `game.summary(console, team, slot)?` | Member on the summary screen. The game closes the screen before the next action. |
+| `game.next_summary(console, team, slot)?` | Member on the screen after one press of Down. At the last slot, the same member must stay on the screen. |
+| `game.saved(console, slot)?` | Local member from the main save. |
+| `game.backup(console, slot)?` | Local member from the backup save. |
+| `game.registration(console, species, form)?` | Pokédex flags on the selected console. |
+
+The test software loads each save on a copy of the emulator.
+The two live games stay at the party menus.
+Use `.seed(value)` on the builder to repeat the initial random state.
+The default limit for one trade action is 5400 frames. Use `.frame_budget(value)` to change the limit.
+
+### Cancel an offer
+
+```rust
+use pc_test_suite::prelude::*;
+use TradeDecision::{Accept, Cancel};
+
+#[test]
+fn one_cancellation_keeps_the_first_save() -> Result<()> {
+    let mut game = LinkTrade::new(mon(EEVEE, [TACKLE]), mon(PIKACHU, [THUNDERBOLT]))?;
+    let result = game.offer(1, 1, Accept, Cancel)?;
+    result.assert_synced();
+    assert!(!result.completed());
+    game.messages(Player).assert_has("Too bad! The trade was canceled!");
+    assert_eq!(game.saved(Player, 1)?.species, EEVEE);
+    Ok(())
+}
+```
+
+Use `trade` when you expect both games to save.
+Use `offer` to check a refusal or a cancellation.
+Use `TradeDecision::Back` for the B button and `TradeDecision::Cancel` for the Cancel row.
+A game can refuse an offer before the question. Check `result.view(Player).refused` on the affected console.
+Use `game.withdraw(1, 1)?` to press B on both consoles before the games send slot numbers.
+
+`result.assert_synced()` compares the signals and the save flags.
+It does not compare the parties. Add an assertion for the member under test.
+See `result.view(console).exchanges` for the sent and received signals.
+Use `game.opening_bytes()` for the initial transfer and `result.bytes` for the selected action.
+Use `game.messages(console)` for the last action. Use `game.transcript(console)` for the full session.
+
+After a trade or a cancellation, you can make another offer.
+Use `game.request_exit(Player, 1)?` when only the first trainer wants to leave. The partner offers slot 1.
+Use `game.finish()?.assert_synced()` when both trainers want to leave.
+Keep `game` in scope until the last assertion. A failure gives a [report for each console](../README.md#examine-a-failure).
+
+### Check the Cable Club
+
+Use `CableClub::check` to check admission before the trainers enter a room.
+This operation is separate from `LinkTrade::new` and `LinkBattle::new`.
+The [entry tests](../tests/battles/link/club.rs) check both consoles.
+
+```rust
+use pc_test_suite::prelude::*;
+
+#[test]
+fn mail_stops_a_trade_before_the_first_byte() -> Result<()> {
+    let first = LinkRequest::new(LinkRoom::TradeCenter)
+        .party(mon(EEVEE, [TACKLE]).item(item::FLOWER_MAIL));
+    let club = CableClub::check(first, LinkRoom::TradeCenter)?;
+    assert_eq!(club.status(Player), LinkStatus::Mail);
+    assert_eq!(club.status(Opponent), LinkStatus::Waiting);
+    assert!(club.bytes.is_empty());
+    Ok(())
+}
+```
+
+For the control, use `item::LEFTOVERS`. Both games must give `LinkStatus::Ready`.
+Use `LinkRoom::Colosseum` for a link battle.
+Use `LinkRequest::new(room).abilities(false)` to change the ability setting on one console.
+After a successful check, use `club.accepts_protocol(Player, 6, 5)?` to check the version rule on a copy.
+This supplies version 6 and minimum version 5 to the game routine. The partner still runs the original build.
+
+### Trade between the standard and Faithful builds
+
+Build both editions from the same revision.
+Set `PC_ROM` and `PC_SYM` for the standard build.
+Give the [example](../examples/link_editions.rs) the path to the Faithful build.
+
+```sh
+cargo run --release --locked --example link_editions -- /path/to/faithful.gbc
+```
+
+If the symbol file has a different name, add its path after the game file.
+The example uses each console as the clock source.
+It checks that the same edition can enter the Colosseum and that different editions cannot enter together.
+It then completes the trade between editions and checks the main and backup saves on both consoles.
+The usual tests need only one game build.
+
+Use `CableClub::with_roms(first, second, [a, b])` to check entry with two builds.
+Use `LinkTrade::builder(first_party, second_party).roms(a, b).start()?` for the trade.
+Here `a` and `b` are `Arc<Rom>` values. Each build needs its own symbol file.
 
 ## Map and weather
 
@@ -1284,7 +1427,12 @@ Use this value in a second test to repeat the decision.
 The [tie tests](../tests/battles/order/ties.rs) also check Trick Room and Quick Claw.
 
 ## Limits
-The test software supplies the menu selections.
+
+The link tests use a cable in the emulator. They do not check a physical cable or the walk to the room.
+The Trade Center tests use button input at the party menus and the confirmation question.
+The Cable Club tests start the game routines for the selected rooms.
+
+For ordinary battles, the test software supplies the menu selections.
 The tests select the item and the party slot without manual cursor movement.
 They do not check the pocket display or map events.
 The default game options include abilities, natures, and separate physical and special moves.

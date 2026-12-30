@@ -1,8 +1,16 @@
 # Separate regression tests
 
-**686 checks failed on [reference game 1df8af2c](https://github.com/Rangi42/polishedcrystal/commit/1df8af2c15eabd35ef7330c1211baa8c8a82eff0).**
+**692 checks failed on [reference game 1df8af2c](https://github.com/Rangi42/polishedcrystal/commit/1df8af2c15eabd35ef7330c1211baa8c8a82eff0).**
 
-The standard game passed 12,274 of 12,960 checks. The tables below give the 686 failures in 82 groups.
+The standard game passed 12,420 of 13,112 checks. The tables below give the 692 failures in 83 groups.
+The [Trade Center summary tests](#trade-summaries-with-unequal-party-sizes) account for six of these failures.
+
+**Link tests on [cc0884a9][game-cc0884a9].** The comparison used `vibe-emu-core` 0.1.0.
+Of the 58 link battle failures on [1df8af2c][game-1df8af2c], 34 passed on the later build.
+The other 24 gave a [draw when the trainer lost](#link-results-after-two-final-knockouts).
+In total, 210 of 234 link battle tests, all 28 Cable Club tests, and 114 of 120 trade tests passed on [cc0884a9][game-cc0884a9].
+The six trade failures also occurred with `vibe-emu-core` 1.0.0.
+The tables below use the reference build for each failure row.
 
 The [previous report](https://github.com/vulcandth/pc-test-suite/blob/a12a7c8225b3ffe8462664f0b857792dd03f8fc2/docs/regressions.md) had 761 failed checks on [18e2f134][game-18e2f134].
 Of these checks, 273 now pass with the same expected result.
@@ -11,15 +19,16 @@ The multiplier of four applies to Faithful.
 The other 487 checks still fail. The ordinary run includes the 274 checks that now pass.
 
 Of the previous ordinary tests, 129 now fail.
-The 160 new tests give 90 passes and 70 failures.
+The first 160 new tests gave 90 passes and 70 failures.
+The 152 additional link tests gave 146 passes and six failures.
 The two new checks for [poison through a substitute](#synchronize-through-a-substitute) on roll 2 also failed on [18e2f134][game-18e2f134].
-The other 68 new checks that fail here passed on that version.
+The other 68 failures in the first 160 tests passed on that version.
 
 Several failed checks can have the same cause. For example, the [switch routine](#a-switch-changes-the-other-side) changes an ability on the other side.
 This also affects [weather and Speed](#weather-and-speed-after-a-switch) and [link battles](#ability-records-on-the-two-consoles).
 
 Each **Cause** gives the operation that explains the result.
-For 72 groups, a **Possible correction** gives a change to test.
+For 73 groups, a **Possible correction** gives a change to test.
 For 10 groups, a **Rule to confirm** identifies a design decision. A difference alone does not establish a defect.
 A **Local check** gives the result for a separate copy of the specified game.
 Some copies include changes for more than one group. Each count applies only to the specified tests.
@@ -113,6 +122,7 @@ Results from other builds have a separate label.
 | [Ability records on the two consoles](#ability-records-on-the-two-consoles) | 29 | One console has the wrong ability for the same member. |
 | [Link knockouts with damage from an ability](#link-knockouts-with-damage-from-an-ability) | 6 | Raichu survives on the player console. Six checks stop before the outcome. |
 | [Link results after two final knockouts](#link-results-after-two-final-knockouts) | 21 | The losing console records a draw. The other console records a win. |
+| [Trade summaries with unequal party sizes](#trade-summaries-with-unequal-party-sizes) | 6 | The game checks the local party count for the other party. It can show the wrong member or stop with error 002 or 008. |
 | [Everstone and the evolution method](#everstone-and-the-evolution-method) | 8 | The holder evolves after three critical hits, a move check, a location check or a party check. |
 | [Farfetch'd at zero HP](#farfetchd-at-zero-hp) | 2 | A fainted Farfetch'd evolves into Sirfetch'd and gains 6 HP. |
 | [Three critical hits without a level](#three-critical-hits-without-a-level) | 20 | Eight species evolve at level 30. Two also lose a held item. |
@@ -2397,6 +2407,10 @@ Generation II permits payment after a capture.
 
 **Local check.** On a copy of [1df8af2c][game-1df8af2c], the reset stopped after four bytes. All eight [link entry tests](../tests/battles/link/entry.rs) passed.
 
+**Later build.** Both tests in the table passed on [cc0884a9](https://github.com/Rangi42/polishedcrystal/commit/cc0884a9ead5f7fc5a8ebb0f822b78097698342a).
+This build includes the [change to the reset routine](https://github.com/Rangi42/polishedcrystal/commit/f8f0556e752fa11f42842ba6f09368f2963ff30f).
+The local Koffing kept Levitate. Earthquake did no damage on either console.
+
 The player supplies the clock. The opponent receives the clock. Each console has a copy of Koffing.
 
 | Failed check | Expected | Actual | Game commit |
@@ -2416,6 +2430,9 @@ The player supplies the clock. The opponent receives the clock. Each console has
 **Possible correction.** Apply the [switch correction](#a-switch-changes-the-other-side). Verify both copies after entry and after each replacement.
 
 **Local check.** I used a copy of [3298be93][game-3298be93]. All 29 checks passed on the copy with only the two instructions removed. The comparison used the existing link protocol.
+
+**Later build.** On [cc0884a9][game-cc0884a9], all 29 tests in this table passed.
+The two consoles agreed on the ability for the same member.
 
 The first word in a row gives the side in the test. The name after `Read` identifies the member with different records.
 The [record comparison](../src/link.rs) checks both abilities before the full records. The difference here is in the ability. A failure at this step gives no evidence of an incorrect score, move, or item.
@@ -2466,6 +2483,11 @@ See the tests for [turns](../tests/battles/link/turns.rs), [switches](../tests/b
 
 **Local check.** I used a copy of [3298be93][game-3298be93]. All six checks then reached the outcome. The three wins passed. The three losses still gave a draw.
 
+**Later build.** On [cc0884a9][game-cc0884a9], both HP values reached zero in all six tests.
+The player console recorded all three wins. The other console must record a loss for each ability.
+It recorded a draw for Aftermath, Iron Barbs, and Liquid Ooze.
+The HP differences in the table apply to [1df8af2c][game-1df8af2c].
+
 The player supplies the clock and owns the target. The opponent owns Raichu. The two tests for each ability check the result for a different trainer.
 
 | Failed check | Expected | Actual | Game commit |
@@ -2488,6 +2510,11 @@ The player supplies the clock and owns the target. The opponent owns Raichu. The
 **Possible correction.** Preserve the outcome from the first check for these knockouts. Keep the draw rule for a simultaneous forfeit.
 
 **Local check.** I used a copy of [3298be93][game-3298be93]. The [switch correction](#a-switch-changes-the-other-side) restored the three missing knockouts. All 24 loss, message, and record checks then reproduced the earlier draw.
+
+**Later build.** On [cc0884a9][game-cc0884a9], all 21 tests below still gave the results in the table.
+The [three losses after ability damage](#link-knockouts-with-damage-from-an-ability) also became draws.
+Across these 24 checks, 18 outcomes, two messages, and four saved records showed a draw.
+Each check required a loss.
 
 Each trainer has only one Pokémon. Both Pokémon faint in the same turn.
 The console at the start of each row must record a loss. The other console must record a win.
@@ -2529,6 +2556,57 @@ The Explosion tests check the message, the total and the score for the other tra
 
 In a separate local build of [8d20fd09][game-8d20fd09], I removed the second check.
 All 48 tests in `link::simultaneous` passed on that build.
+
+## Trade summaries with unequal party sizes
+
+**Cause.** The [party reader](https://github.com/Rangi42/polishedcrystal/blob/1df8af2c15eabd35ef7330c1211baa8c8a82eff0/engine/pc/bills_pc.asm#L1291-L1325) uses the local party count for both parties.
+The [summary menu](https://github.com/Rangi42/polishedcrystal/blob/1df8af2c15eabd35ef7330c1211baa8c8a82eff0/engine/pokemon/mon_menu.asm#L937-L953) sets bit 7 of register B for the other party.
+`GetStorageBoxMon` clears this bit in register A with `and $7f`.
+At `.read_party`, `and a` always gives zero.
+The game rejects a valid slot in a longer party. It can also read an empty slot in a shorter party.
+The [Down button](https://github.com/Rangi42/polishedcrystal/blob/1df8af2c15eabd35ef7330c1211baa8c8a82eff0/engine/pc/bills_pc.asm#L1258-L1289) uses the same check.
+
+**Possible correction.** In `GetStorageBoxMon.read_party`, replace `and a` with `bit 7, b`.
+Keep `jr z, .got_partycount`. This selects `wPartyCount` for the local party and `wOTPartyCount` for the other party.
+
+**Local check.** The same six [summary tests](../tests/battles/link/trade/summary.rs) failed on [1df8af2c][game-1df8af2c] and [cc0884a9][game-cc0884a9] with `vibe-emu-core` 0.1.0 and 1.0.0.
+With only the change above on a copy of [cc0884a9][game-cc0884a9], all 18 summary tests passed with both emulator versions.
+With `PC_OPENING_CACHE=0` and `PC_BATCH_HALT=0`, the six tests failed on [1df8af2c][game-1df8af2c] and passed on the corrected copy.
+The wider check on the corrected copy used version 0.1.0 with the opening cache off.
+All 120 trade tests, 28 Cable Club tests, and seven link diagnostic tests passed.
+
+Use `cargo battle link::trade::summary:: -- --include-ignored` for the failures and controls.
+Use `cargo regressions link::trade::summary::` for the six failures.
+
+**Manual check.**
+
+1. Enter the Trade Center with Eevee only. Give the other trainer Pikachu and Abra in that order.
+2. Before you open a different summary, select Abra in the other party. Press A. Check for error 002.
+3. Start a new session with the same parties. Open the summary of Pikachu. Press B. Select Abra and press A.
+4. Read the name. Press B. Check for error 008.
+5. In a new session, open the summary of Pikachu and press Down. Check for Abra.
+
+For the last test in the table, use the console with Pikachu and Abra.
+Open the summary of the other trainer's Eevee and press Down.
+
+Open `trade-summary.png` to check the name if the game displayed a summary.
+At a crash, `failure.png` can still show the party list.
+Open `settled.png` on the affected console to read the error code.
+
+| Failed check | Expected | Actual | Game commit |
+| --- | --- | --- | --- |
+| The first trainer selects Abra in slot 2 of the longer party. | The screen shows Abra. | The game stops with error 002. The divisor is zero. | [1df8af2c][game-1df8af2c] <!-- test link::trade::summary::the_second_partner_slot_opens_with_a_shorter_local_party::player --> <!-- observed game crash in link trade, code 2 --> |
+| The second trainer selects Abra in slot 2 of the longer party. | The screen shows Abra. | The game stops with error 002. The divisor is zero. | [1df8af2c][game-1df8af2c] <!-- test link::trade::summary::the_second_partner_slot_opens_with_a_shorter_local_party::opponent --> <!-- observed game crash in link trade, code 2 --> |
+| The first trainer selects an Egg in slot 2 of the longer party. | The screen shows the Egg. | The game stops with error 002. The divisor is zero. | [1df8af2c][game-1df8af2c] <!-- test link::trade::summary::a_partner_egg_beyond_the_local_party_can_open --> <!-- observed game crash in link trade, code 2 --> |
+| Open the summary of Pikachu in slot 1. Close it. Select Abra in slot 2. | The screen shows Abra. The trainer can return to the party list. | The screen shows Pikachu again. The game stops with error 008 when the trainer closes the summary. The checksum is incorrect. | [1df8af2c][game-1df8af2c] <!-- test link::trade::summary::the_second_partner_summary_replaces_the_previous_member --> <!-- observed game crash in link trade, code 8 --> |
+| Press Down on Pikachu in slot 1 of the longer party. | The screen changes to Abra in slot 2. | The screen continues to show Pikachu. | [1df8af2c][game-1df8af2c] <!-- test link::trade::summary::down_can_reach_a_partner_slot_above_the_local_count --> <!-- observed PIKACHU, expected ABRA --> |
+| Press Down on Eevee in slot 1 of the shorter party. | The screen continues to show Eevee. There is no second slot. | The game reads an empty slot. It stops with error 002. The divisor is zero. | [1df8af2c][game-1df8af2c] <!-- test link::trade::summary::down_cannot_pass_the_last_slot_of_a_shorter_partner_party --> <!-- observed game crash in link trade, code 2 --> |
+
+| Control | Result |
+| --- | --- |
+| Open slot 1 of the longer party. | Each trainer can see the correct member. |
+| Use two parties with two members each. | Slot 2 opens for an ordinary member and for an Egg. |
+| Press Down on the first local summary when the local party is longer. | The screen changes to the next local member. |
 
 ## Everstone and the evolution method
 
@@ -2830,6 +2908,7 @@ Check the setup of each new pass before you remove its row.
 A new failure, a new pass, or a change in the failure message or values stops the job.
 A build error, an incomplete run, or a failure in the usual group also stops the job.
 
+[game-cc0884a9]: https://github.com/Rangi42/polishedcrystal/commit/cc0884a9ead5f7fc5a8ebb0f822b78097698342a
 [game-1df8af2c]: https://github.com/Rangi42/polishedcrystal/commit/1df8af2c15eabd35ef7330c1211baa8c8a82eff0
 [game-b9f0bc5b]: https://github.com/Rangi42/polishedcrystal/commit/b9f0bc5b9887bc0ff56714a2def9d98f096650fa
 [game-b5bea1b3]: https://github.com/Rangi42/polishedcrystal/commit/b5bea1b316f85d691df4b4f3b7eb33cf688df852

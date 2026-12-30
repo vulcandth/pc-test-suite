@@ -1,14 +1,17 @@
 //! Run both consoles through the game menus, the serial interrupts and the end of each turn.
-use super::{Console, LinkAction, LinkByte, LinkExchange, LinkRandom, cable::Cable};
+use super::{
+    Console, LinkAction, LinkByte, LinkExchange, LinkRandom,
+    cable::{self, Cable, Endpoint},
+};
 use crate::{
     Action, Emulator, Hit, Outcome, Side, State,
-    emulator::{FRAME, RETURN},
+    emulator::RETURN,
     messages::{self, TextBox},
     turn,
 };
 use anyhow::{Context, Result, bail, ensure};
 use std::{collections::VecDeque, fmt::Write};
-use vibe_emu_core::gameboy::{Breakpoint, RunStop};
+use vibe_emu_core::gameboy::Breakpoint;
 
 const POINTS: &[&str] = &[
     "BattleTurn",
@@ -123,6 +126,16 @@ impl<'a> Runner<'a> {
             outcome: None,
         })
     }
+}
+
+impl Endpoint for Runner<'_> {
+    fn console(&mut self) -> &mut Console {
+        self.console
+    }
+
+    fn done(&self) -> bool {
+        self.outcome.is_some()
+    }
 
     fn elapsed(&self) -> u64 {
         self.console.emu.gb.elapsed_dots() - self.start
@@ -130,26 +143,10 @@ impl<'a> Runner<'a> {
 
     // Stop on the next instruction of an active serial transfer.
     fn advance(&mut self, budget: u64) -> Result<()> {
-        let points = self.text.as_ref().map_or(&self.points[..], TextBox::points);
-        let Console { emu, trace } = &mut self.console;
-        let result = emu.gb.run_until(budget, points);
-        let hit = match result.stop {
-            RunStop::Frame => {
-                trace.displayed(emu);
-                return Ok(());
-            }
-            RunStop::Budget | RunStop::Serial if result.dots > 0 => return Ok(()),
-            RunStop::Breakpoint(hit) => hit,
-            other => bail!("link emulator stopped at {} ({other:?})", emu.location()),
-        };
-        if let Some(text) = &mut self.text {
-            if text.update(emu, hit, trace)? {
-                self.text = None;
-            } else {
-                emu.gb.step();
-            }
+        let Some(hit) = cable::next(self.console, &self.points, &mut self.text, budget)? else {
             return Ok(());
-        }
+        };
+        let Console { emu, trace } = &mut self.console;
         ensure!(hit != RETURN, "link routine returned unexpectedly");
         if self.points.len() > POINTS.len() + 1 && self.points.last() == Some(&hit) {
             self.points.pop();
@@ -305,7 +302,9 @@ impl<'a> Runner<'a> {
         emu.gb.step();
         Ok(())
     }
+}
 
+impl Runner<'_> {
     fn finish(mut self) -> Result<(Outcome, Events)> {
         let outcome = self.outcome.context("no result from the link console")?;
         if let Plan::Play {
@@ -340,76 +339,15 @@ impl<'a> Runner<'a> {
     }
 }
 
-// Keep both machines on the same dot clock until each reaches the next
-// decision. A stopped console waits for its partner. Neither can run forever.
 pub(super) fn run(
     [clock, peer]: &mut [Console; 2],
     [a, b]: [Plan; 2],
     frames: u32,
     bytes: &mut Vec<LinkByte>,
 ) -> Result<[(Outcome, Events); 2]> {
-    let mut cable = Cable::connect(&mut clock.emu, &mut peer.emu);
+    let cable = Cable::connect(&mut clock.emu, &mut peer.emu);
     let mut first = Runner::new(clock, a)?;
     let mut second = Runner::new(peer, b)?;
-    let limit = u64::from(frames) * FRAME;
-    let result = (|| -> Result<()> {
-        while first.outcome.is_none() || second.outcome.is_none() {
-            let elapsed = first.elapsed().max(second.elapsed());
-            ensure!(
-                elapsed < limit,
-                "link battle timed out after {frames} frame{}",
-                if frames == 1 { "" } else { "s" }
-            );
-            // A serial transfer stops run_until earlier than this time slice.
-            const SLICE: u64 = 512;
-            let target = if first.outcome.is_some() {
-                second.elapsed() + SLICE
-            } else {
-                first
-                    .advance(SLICE.min(limit - elapsed))
-                    .context("player console")?;
-                first.elapsed()
-            };
-            while second.outcome.is_none() && second.elapsed() < target.min(limit) {
-                second
-                    .advance(target.min(limit) - second.elapsed())
-                    .context("opponent console")?;
-            }
-            cable.poll(&first.console.emu, &mut second.console.emu)?;
-        }
-        ensure!(
-            cable.idle(),
-            "serial byte still in progress at the end of a link phase"
-        );
-        Ok(())
-    })();
-    *bytes = cable.bytes;
-    for runner in [&mut first, &mut second] {
-        let log = &mut runner.console.trace.log;
-        writeln!(
-            log,
-            "Link bytes: {} transfers (player / opponent)",
-            bytes.len()
-        )?;
-        for row in bytes.chunks(16) {
-            for byte in row {
-                write!(log, " {:02x}/", byte.player)?;
-                if let Some(reply) = byte.opponent {
-                    write!(log, "{reply:02x}")?;
-                } else {
-                    log.push_str("--");
-                }
-            }
-            log.push('\n');
-        }
-    }
-    result.with_context(|| {
-        format!(
-            "{} cable bytes. Player at {}. Opponent at {}",
-            bytes.len(),
-            first.console.emu.location(),
-            second.console.emu.location()
-        )
-    })?;
+    cable::run(cable, &mut first, &mut second, frames, bytes, "link battle")?;
     Ok([first.finish()?, second.finish()?])
 }

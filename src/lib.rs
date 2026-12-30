@@ -44,8 +44,9 @@ pub mod form {
 
 pub use emulator::Emulator;
 pub use link::{
-    LinkAction, LinkBattle, LinkBattleBuilder, LinkByte, LinkExchange, LinkRandom, LinkScore,
-    LinkTurn, LinkView,
+    CableClub, LinkAction, LinkBattle, LinkBattleBuilder, LinkByte, LinkExchange, LinkRandom,
+    LinkRequest, LinkRoom, LinkScore, LinkStatus, LinkTrade, LinkTradeBuilder, LinkTurn, LinkView,
+    TradeDecision, TradeExchange, TradeMon, TradeResult, TradeSignal, TradeView,
 };
 pub use messages::Messages;
 pub use rom::{Rom, Symbol};
@@ -63,15 +64,17 @@ pub mod prelude {
     pub use crate::{
         Ability, AccuracyCheck, Action,
         Action::{Auto, Continue, Fight, Forfeit, ParkBall, Run},
-        Active, Battle, BattleBuilder, BattleFormat, BattleStyle, Capture, Effort, EscapeCheck,
-        Evolution, Experience, FightMenu, Forecast, Hit, Item, ItemUse, LinkAction, LinkBattle,
-        LinkBattleBuilder, LinkByte, LinkExchange, LinkRandom, LinkScore, LinkTurn, LinkView, Map,
-        Messages, Mon, Move, MoveOrder, MoveRestriction, Nature, Outcome, Registration, Result,
-        RewardCheck, Roamer, SafariAction, SafariBattle, SafariState, SafariTurn, Side,
+        Active, Battle, BattleBuilder, BattleFormat, BattleStyle, CableClub, Capture, Effort,
+        EscapeCheck, Evolution, Experience, FightMenu, Forecast, Hit, Item, ItemUse, LinkAction,
+        LinkBattle, LinkBattleBuilder, LinkByte, LinkExchange, LinkRandom, LinkRequest, LinkRoom,
+        LinkScore, LinkStatus, LinkTrade, LinkTradeBuilder, LinkTurn, LinkView, Map, Messages, Mon,
+        Move, MoveOrder, MoveRestriction, Nature, Outcome, Registration, Result, RewardCheck,
+        Roamer, SafariAction, SafariBattle, SafariState, SafariTurn, Side,
         Side::{Opponent, Player},
         Species, Stat,
         Stat::*,
-        State, Status, Survival, Team, TimeOfDay, Trainer, Turn, Type, Weather, Weekday, WildKind,
+        State, Status, Survival, Team, TimeOfDay, TradeDecision, TradeExchange, TradeMon,
+        TradeResult, TradeSignal, TradeView, Trainer, Turn, Type, Weather, Weekday, WildKind,
         WildLocation, ability, egg, form, item, map, mon,
         moves::*,
         nature,

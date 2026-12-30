@@ -6,10 +6,29 @@ The [source index](sources.md) links each article to the applicable test group.
 The [cartridge test results](cartridge-audit.md) give the game, the test number, and the limits of each comparison.
 The [additional checks](cartridge-audit.md#checks-of-the-cartridge-results) cover Future Sight, Mold Breaker, Thief, Magic Bounce, Leech Seed, Synchronize, and Life Orb.
 
-Use the [Polished Crystal features](https://github.com/Rangi42/polishedcrystal/blob/1df8af2c15eabd35ef7330c1211baa8c8a82eff0/FEATURES.md#battle-mechanics) and the [game FAQ](https://github.com/Rangi42/polishedcrystal/blob/1df8af2c15eabd35ef7330c1211baa8c8a82eff0/FAQ.md) first.
-The [change log](https://github.com/Rangi42/polishedcrystal/blob/1df8af2c15eabd35ef7330c1211baa8c8a82eff0/CHANGELOG.md) gives changes to some rules.
-The game uses rules from more than one generation.
-Use the [Japanese Pokémon Wiki](https://wiki.pokemonwiki.com/) to check the rule for the applicable generation.
+Use this order to select the expected result.
+
+1. Check the selected Polished Crystal build and the game options.
+   Use the [features](https://github.com/Rangi42/polishedcrystal/blob/1df8af2c15eabd35ef7330c1211baa8c8a82eff0/FEATURES.md#battle-mechanics), [FAQ](https://github.com/Rangi42/polishedcrystal/blob/1df8af2c15eabd35ef7330c1211baa8c8a82eff0/FAQ.md), [change log](https://github.com/Rangi42/polishedcrystal/blob/1df8af2c15eabd35ef7330c1211baa8c8a82eff0/CHANGELOG.md), and explicit decisions from the maintainers.
+   An intentional change in Polished Crystal takes priority over the rule in a retail game.
+2. Look for a cartridge test with the same game mechanics and conditions.
+   Check [Linathan's Battle Mechanics Mega List](https://docs.google.com/spreadsheets/d/13eJX1ldRl-K-IsGX7q_tMSlYXzeE4ZPtcCqlf_B7bkQ/edit#gid=0) and [published test results on Smogon](https://www.smogon.com/forums/threads/sword-shield-battle-mechanics-research.3655528/page-57).
+   Check the game, generation, options, and order of actions in the test.
+3. Use the [Japanese Pokémon Wiki](https://wiki.pokemonwiki.com/) as the first general reference.
+   Polished Crystal uses rules from more than one generation.
+   Check the [turn order](https://wiki.pokemonwiki.com/wiki/ターン) and the article for the move, item, or ability.
+4. Check the applicable retail game if the order or the exact calculation is unclear.
+   The [Crystal](https://github.com/pret/pokecrystal), [Emerald](https://github.com/pret/pokeemerald), and [Platinum](https://github.com/pret/pokeplatinum) projects show how those games work.
+5. Compare the result with [Bulbapedia](https://bulbapedia.bulbagarden.net/), [Smogon](https://www.smogon.com/dex/), [The Cave of Dragonflies](https://www.dragonflycave.com/mechanics/gen-vi-vii-capturing), [Pokémon Database](https://pokemondb.net/), or [Psypoke](https://www.psypokes.com/dex/techdex/035).
+   Check [PolishedDex](https://www.polisheddex.app/) for the available species, items, and moves in this game.
+6. Use [Pokémon Showdown](https://github.com/smogon/pokemon-showdown/tree/master/sim) or [`@pkmn/sim`](https://www.npmjs.com/package/@pkmn/sim/v/0.11.3) to repeat an interaction.
+   Count them as one source. They use the same simulator.
+
+Use the game code, emulator output, and issue reports to identify a possible cause.
+Keep the expected result independent of the result under test.
+If the references disagree, record the difference and the reason for the selected rule.
+If the intended rule is unclear, mark it for confirmation in the [regression report](regressions.md).
+
 The [audit of the failed tests](failure-audit.md) gives the article revisions and differences between generations.
 The [passing test audit](passing-audit.md) gives the findings for the other battle tests and the test software.
 The [catalog audit](catalog-audit.md) lists the abilities, moves and items by module.
@@ -684,7 +703,7 @@ The numbers after the Japanese Pokémon Wiki links identify the article revision
 The [Colosseum code](https://github.com/Rangi42/polishedcrystal/blob/1df8af2c15eabd35ef7330c1211baa8c8a82eff0/engine/link/link.asm#L226-L275) disables switch offers before the battle.
 It restores the options and loads the original party after the battle.
 The tests start after both trainers enter the Colosseum.
-They do not check the reception desk, trade room or physical hardware.
+The [Cable Club](#cable-club) and [Trade Center](#link-trades) have separate tests. The tests do not use physical hardware.
 
 ### Transfers and results
 
@@ -728,6 +747,56 @@ For the last four causes, Polished Crystal explicitly [puts the attacker first](
 The tests use that rule.
 First check that both Pokémon have 0 HP on both consoles. See the [HP differences](regressions.md#link-knockouts-with-damage-from-an-ability).
 Then check the [battle results](regressions.md#link-results-after-two-final-knockouts). In these failures, one console records a win and the other records a draw.
+
+## Cable Club
+
+The [entry tests](../tests/battles/link/club.rs) use the [room requests](https://github.com/Rangi42/polishedcrystal/blob/1df8af2c15eabd35ef7330c1211baa8c8a82eff0/engine/link/link.asm#L1850-L1863) and the [compatibility checks](https://github.com/Rangi42/polishedcrystal/blob/1df8af2c15eabd35ef7330c1211baa8c8a82eff0/engine/link/link.asm#L2135-L2388).
+The two trainers must select the same room.
+The [change log](https://github.com/Rangi42/polishedcrystal/blob/1df8af2c15eabd35ef7330c1211baa8c8a82eff0/CHANGELOG.md#L19) specifies protocol 5.
+The [game IDs and protocol limits](https://github.com/Rangi42/polishedcrystal/blob/1df8af2c15eabd35ef7330c1211baa8c8a82eff0/constants/serial_constants.asm#L46-L75) permit a trade between the standard and Faithful builds.
+The Colosseum requires the same game ID and protocol.
+The Trade Center requires each game to support the minimum trade version of the other game.
+The tests use a copy of a connected console to check other version numbers.
+
+The [option checks](https://github.com/Rangi42/polishedcrystal/blob/1df8af2c15eabd35ef7330c1211baa8c8a82eff0/constants/ram_constants.asm#L114-L128) apply to link battles.
+Both trainers must use the same settings for abilities, natures, perfect DVs, the move split, and effort.
+The timing of evolution can differ.
+The Trade Center accepts differences in these options.
+
+[Mail](https://wiki.pokemonwiki.com/wiki/メール) 739285 can travel with a member in a retail trade.
+The [Polished Crystal restriction](https://github.com/Rangi42/polishedcrystal/blob/1df8af2c15eabd35ef7330c1211baa8c8a82eff0/CHANGELOG.md#L243) prevents Mail from entering the Trade Center.
+The [receptionist](https://github.com/Rangi42/polishedcrystal/blob/1df8af2c15eabd35ef7330c1211baa8c8a82eff0/maps/PokeCenter2F.asm#L77-L117) checks the [full party](https://github.com/Rangi42/polishedcrystal/blob/1df8af2c15eabd35ef7330c1211baa8c8a82eff0/engine/link/link.asm#L2821-L2840) before the connection.
+An ordinary item in slot 6 must pass this check.
+See the [corrections for trainer IDs and Mail](https://github.com/Rangi42/polishedcrystal/blob/1df8af2c15eabd35ef7330c1211baa8c8a82eff0/CHANGELOG.md#L155).
+
+## Link trades
+
+The [trade tests](../tests/battles/link/trade.rs) use two emulators with separate cartridge memory.
+The Japanese article numbers below refer to the same [archive](https://archive.org/details/wiki-wiki.xn--rckteqa2e.com_w-20250601) as the link battle tests.
+
+| Tests | Expected result | Reference |
+| --- | --- | --- |
+| [Parties](../tests/battles/link/trade/parties.rs) | Each console receives all occupied slots. The transfer preserves `0xfe` in a trainer ID or DV. The received member goes to the end of the party. | [Trainer IDs](https://github.com/Rangi42/polishedcrystal/blob/1df8af2c15eabd35ef7330c1211baa8c8a82eff0/CHANGELOG.md#L155), [party transfer](https://github.com/Rangi42/polishedcrystal/blob/1df8af2c15eabd35ef7330c1211baa8c8a82eff0/engine/link/link.asm#L364-L471), [new party member](https://github.com/Rangi42/polishedcrystal/blob/1df8af2c15eabd35ef7330c1211baa8c8a82eff0/engine/pokemon/move_mon.asm#L448-L512) |
+| [Summaries](../tests/battles/link/trade/summary.rs) | Show the selected member. Use the length of the selected party to find the last slot. Opening a summary sends no offer. | [Partner selection](https://github.com/Rangi42/polishedcrystal/blob/1df8af2c15eabd35ef7330c1211baa8c8a82eff0/engine/link/link.asm#L748-L829), [failures with different party sizes](regressions.md#trade-summaries-with-unequal-party-sizes) |
+| [Eligibility](../tests/battles/link/trade/eligibility.rs) | Each trainer must keep at least one member that can battle. An Egg or a fainted member cannot meet this condition. One HP is sufficient. | [Party check](https://github.com/Rangi42/polishedcrystal/blob/1df8af2c15eabd35ef7330c1211baa8c8a82eff0/engine/link/link.asm#L1121-L1250) |
+| [Confirmation](../tests/battles/link/trade/confirmation.rs) | Both trainers must accept. If either trainer cancels, both keep the original parties and saves. | [Confirmation](https://github.com/Rangi42/polishedcrystal/blob/1df8af2c15eabd35ef7330c1211baa8c8a82eff0/engine/link/link.asm#L1308-L1428) |
+| [Records](../tests/battles/link/trade/records.rs) | Keep the original trainer, nickname, moves, PP, and stat data. Set friendship to 70. For an Egg, keep the hatch cycles and do not register the species. Check both saves. | [通信交換](https://wiki.pokemonwiki.com/wiki/通信交換) 723736, [なつき度](https://wiki.pokemonwiki.com/wiki/なつき度) 736873, [Egg check](https://github.com/Rangi42/polishedcrystal/blob/1df8af2c15eabd35ef7330c1211baa8c8a82eff0/engine/pokemon/move_mon.asm#L500-L512), [save procedure](https://github.com/Rangi42/polishedcrystal/blob/1df8af2c15eabd35ef7330c1211baa8c8a82eff0/engine/menus/save.asm#L36-L46) |
+| [Repeated trades](../tests/battles/link/trade/sessions.rs) | A new offer uses the current party. Both trainers must agree to leave. The completion value is 0 for an ordinary trade, 1 for Mew, and 2 for Celebi. Mew has priority. | [Exchange and completion](https://github.com/Rangi42/polishedcrystal/blob/1df8af2c15eabd35ef7330c1211baa8c8a82eff0/engine/link/link.asm#L1429-L1687) |
+
+### Trade evolution
+
+The [evolution tests](../tests/battles/link/trade/evolution.rs) cover all 17 `EVOLVE_TRADE` entries in the [evolution table](https://github.com/Rangi42/polishedcrystal/blob/1df8af2c15eabd35ef7330c1211baa8c8a82eff0/data/pokemon/evos_attacks.asm).
+The [game guide](https://github.com/Rangi42/polishedcrystal/blob/1df8af2c15eabd35ef7330c1211baa8c8a82eff0/FEATURES.md#L15-L21) gives the evolution methods.
+For a direct trade evolution, do not give the member a Linking Cord.
+For each control, give the member an Everstone.
+The [Everstone article](https://wiki.pokemonwiki.com/wiki/かわらずのいし) 739236 gives a Kadabra exception from generation IV.
+These tests use the generation II rule for Kadabra. See the [trade check](https://github.com/Rangi42/polishedcrystal/blob/1df8af2c15eabd35ef7330c1211baa8c8a82eff0/engine/pokemon/evolve.asm#L153-L168).
+
+For an evolution that needs a held item, repeat the trade without the item.
+For example, [Metal Coat](https://wiki.pokemonwiki.com/wiki/メタルコート) 713566 applies to Onix and Scyther.
+After evolution, check the species, form, and [removal of the item](https://github.com/Rangi42/polishedcrystal/blob/1df8af2c15eabd35ef7330c1211baa8c8a82eff0/engine/pokemon/evolve.asm#L296-L302).
+Load the saved party and check the same fields.
+A cancellation must leave the item with the original member.
 
 ## Effects at the end of the turn
 

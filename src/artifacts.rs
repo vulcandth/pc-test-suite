@@ -128,7 +128,11 @@ impl Trace {
     }
 
     pub fn start_turn(&mut self, emu: &Emulator, number: u32) {
-        self.start_messages(&format!("Turn {number}"));
+        self.start_phase(emu, &format!("Turn {number}"));
+    }
+
+    pub fn start_phase(&mut self, emu: &Emulator, title: &str) {
+        self.start_messages(title);
         self.frames.clear();
         self.screens.clear();
         self.checkpoint(emu, "before.png");
@@ -256,7 +260,7 @@ fn summary(name: &str, trace: &Trace, reason: &str, location: &str) -> String {
     let action = trace
         .log
         .lines()
-        .rfind(|line| line.starts_with("Turn "))
+        .rfind(|line| line.starts_with("Turn ") || line.starts_with("Trade #"))
         .unwrap_or("Battle setup");
     // The complete list of queued choices stays in trace.txt.
     let action = action.split(" Choices {").next().unwrap_or(action);
@@ -264,11 +268,16 @@ fn summary(name: &str, trace: &Trace, reason: &str, location: &str) -> String {
         .log
         .lines()
         .rev()
-        .take_while(|line| !line.starts_with("Turn "))
+        .take_while(|line| !line.starts_with("Turn ") && !line.starts_with("Trade #"))
         .filter(|line| {
             [
                 "Priority:",
                 "Link action:",
+                "Trade offer:",
+                "Trade signal:",
+                "Trade summary:",
+                "Trade result:",
+                "Cable Club:",
                 "Evolution:",
                 "Link score:",
                 "Link record:",

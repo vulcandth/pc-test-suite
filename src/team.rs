@@ -49,6 +49,7 @@ impl Status {
 #[must_use]
 pub struct Mon {
     pub(crate) species: Species,
+    nickname: Option<String>,
     pub(crate) egg: bool,
     pub(crate) moves: Vec<Move>,
     pub(crate) level: u8,
@@ -72,6 +73,7 @@ pub struct Mon {
 pub fn mon(species: Species, moves: impl Into<Vec<Move>>) -> Mon {
     Mon {
         species,
+        nickname: None,
         egg: false,
         moves: moves.into(),
         level: 50,
@@ -112,6 +114,38 @@ macro_rules! setters {
 }
 
 impl Mon {
+    /// Use 1 to 10 letters, digits, spaces, periods, hyphens, question marks or exclamation marks.
+    pub fn nickname(mut self, name: impl Into<String>) -> Self {
+        self.nickname = Some(name.into());
+        self
+    }
+
+    pub(crate) fn encoded_nickname(&self) -> Result<Option<[u8; 11]>> {
+        let Some(name) = &self.nickname else {
+            return Ok(None);
+        };
+        ensure!(!self.egg, "an Egg cannot have a nickname");
+        ensure!(
+            !name.trim().is_empty() && name.len() <= 10,
+            "a nickname needs 1 to 10 characters"
+        );
+        let mut tiles = [0x53; 11]; // End marker in constants/charmap.asm.
+        for (tile, ch) in tiles.iter_mut().zip(name.bytes()) {
+            *tile = match ch {
+                b'A'..=b'Z' => 0x80 + (ch - b'A'),
+                b'a'..=b'z' => 0xa0 + (ch - b'a'),
+                b'0'..=b'9' => 0xe0 + (ch - b'0'),
+                b' ' => 0x7f,
+                b'.' => 0x9c,
+                b'?' => 0x9e,
+                b'!' => 0x9f,
+                b'-' => 0xbc,
+                _ => anyhow::bail!("unsupported character in nickname {name:?}"),
+            }
+        }
+        Ok(Some(tiles))
+    }
+
     setters! {
         level: u8,
         item: Item,
@@ -183,6 +217,7 @@ impl Mon {
     }
 
     fn validate(&self) -> Result<()> {
+        self.encoded_nickname()?;
         ensure!(
             self.species != species::EGG,
             "use egg with the species that will hatch"
@@ -284,6 +319,22 @@ impl Team {
         );
         ensure!(!self.0[0].egg, "an Egg cannot lead a team");
         ensure!(self.0[0].hp != Some(0), "the lead must have at least 1 HP");
+        self.validate_members(effort)
+    }
+
+    pub(crate) fn validate_trade(&self) -> Result<()> {
+        ensure!(
+            (1..=6).contains(&self.0.len()),
+            "each team needs 1..=6 members"
+        );
+        ensure!(
+            self.0.iter().any(|mon| !mon.egg && mon.hp != Some(0)),
+            "a trade party needs a member that can battle"
+        );
+        self.validate_members(crate::Effort::Modern)
+    }
+
+    fn validate_members(&self, effort: crate::Effort) -> Result<()> {
         for mon in &self.0 {
             mon.validate()?;
             if effort == crate::Effort::Modern {
@@ -302,6 +353,35 @@ mod tests {
     use super::*;
     use moves::*;
     use species::*;
+
+    #[test]
+    fn a_ten_character_nickname_keeps_its_end_marker() {
+        let user = mon(EEVEE, [TACKLE]).nickname("AbC 19-.?!");
+        let tiles = user.encoded_nickname().unwrap().unwrap();
+        assert_eq!(tiles[10], 0x53);
+        assert_eq!(crate::messages::decode(&tiles[..10]), "AbC 19-.?!");
+    }
+
+    #[test]
+    fn invalid_names_cannot_overwrite_the_next_record() {
+        for name in ["", " ", "Egg@", "ABCDEFGHIJK"] {
+            assert!(mon(EEVEE, [TACKLE]).nickname(name).validate().is_err());
+        }
+        assert!(egg(EEVEE, [TACKLE]).nickname("Hatch").validate().is_err());
+    }
+
+    #[test]
+    fn a_trade_party_can_have_a_fainted_lead_if_a_reserve_can_battle() {
+        let team = Team::from([mon(EEVEE, [SPLASH]).hp(0), mon(PIKACHU, [TACKLE])]);
+        assert!(team.validate_trade().is_ok());
+        assert!(team.validate(crate::Effort::Modern).is_err());
+    }
+
+    #[test]
+    fn a_trade_party_cannot_contain_only_eggs_and_fainted_members() {
+        let team = Team::from([egg(EEVEE, [SPLASH]), mon(PIKACHU, [TACKLE]).hp(0)]);
+        assert!(team.validate_trade().is_err());
+    }
 
     #[test]
     fn three_pp_ups_allow_61_pp_for_splash() {

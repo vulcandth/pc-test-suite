@@ -398,10 +398,11 @@ fn populate(emu: &mut Emulator, slot: &str, mon: &Mon) -> Result<()> {
             emu.set("wCurPartySpecies", species)?;
             emu.set("wCurForm", form)?;
         }
-        emu.write(
-            &format!("{slot}Nickname"),
-            &emu.read::<11>("wStringBuffer1")?,
-        )?;
+        let nickname = match mon.encoded_nickname()? {
+            Some(tiles) => tiles,
+            None => emu.read::<11>("wStringBuffer1")?,
+        };
+        emu.write(&format!("{slot}Nickname"), &nickname)?;
     }
     let minimum = experience_at(emu, mon.level)?;
     let experience = if let Some(points) = mon.xp_to_next {

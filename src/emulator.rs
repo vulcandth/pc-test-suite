@@ -8,7 +8,7 @@ use vibe_emu_core::{
     gameboy::{BankMatch, Breakpoint, FrameSource, RunStop},
 };
 
-mod idle;
+pub(crate) mod idle;
 
 pub(crate) const FRAME: u64 = 70_224;
 // Stop before the CPU executes an instruction at the return address.
