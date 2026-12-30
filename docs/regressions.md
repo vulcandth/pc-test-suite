@@ -5,11 +5,11 @@
 The standard game passed 12,420 of 13,112 checks. The tables below give the 692 failures in 83 groups.
 The [Trade Center summary tests](#trade-summaries-with-unequal-party-sizes) account for six of these failures.
 
-**Link tests on [cc0884a9][game-cc0884a9].** The comparison used `vibe-emu-core` 0.1.0.
+**Link tests on [cc0884a9][game-cc0884a9].** Versions 0.1.0 and 1.0.0 of `vibe-emu-core` gave the same results.
 Of the 58 link battle failures on [1df8af2c][game-1df8af2c], 34 passed on the later build.
 The other 24 gave a [draw when the trainer lost](#link-results-after-two-final-knockouts).
 In total, 210 of 234 link battle tests, all 28 Cable Club tests, and 114 of 120 trade tests passed on [cc0884a9][game-cc0884a9].
-The six trade failures also occurred with `vibe-emu-core` 1.0.0.
+The two runs gave the same 60 console reports, including 701 screenshots.
 The tables below use the reference build for each failure row.
 
 The [previous report](https://github.com/vulcandth/pc-test-suite/blob/a12a7c8225b3ffe8462664f0b857792dd03f8fc2/docs/regressions.md) had 761 failed checks on [18e2f134][game-18e2f134].

@@ -89,6 +89,26 @@ Use only the two values in the same row for a comparison.
 The revised emulator used 32% less CPU time on the 283 tests.
 The full comparison of that experiment is incomplete. The suite uses the published emulator.
 
+## Check of the emulator update
+
+The [link test revision](https://github.com/vulcandth/pc-test-suite/commit/ea23c2446b7727b83fd4be8652b76813cdab2b39) includes the Trade Center tests.
+Two full runs used the same Rust test code and the same [reference game][game].
+One run used `vibe-emu-core` 0.1.0. The other used 1.0.0.
+Both runs included the tests with `#[ignore]`.
+
+| Check | Result for each emulator version |
+| --- | ---: |
+| Ordinary tests that passed | 12,420 |
+| [Known failures](regressions.md) with the expected failure details | 692 |
+| Tests with a different result between versions | 0 |
+| Failure reports | 756 |
+| Screenshots | 10,387 |
+
+The comparison used the test name and the console to match the reports.
+All 12,655 files in the reports were identical, including the screenshots, messages, traces, and error details.
+The [link tests on cc0884a9](regressions.md) also gave identical reports on both versions.
+Other tests ran at the same time. The elapsed times do not give a reliable comparison of speed.
+
 ## A game without a cable in version 1.0.0
 
 The [`run_unlinked` function](https://github.com/vulcandth/vibeEmu/blob/5d5905ee5f9607069d20e9a2c263de7889bb56df/crates/vibe-emu-core/src/gameboy/run.rs#L129-L165) can reduce the number of stops for a serial transfer.
