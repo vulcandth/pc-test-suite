@@ -34,7 +34,6 @@ const POINTS: &[&str] = &[
     "TakeDamage",
     "UpdateHPBarBattleHuds",
     "RestoreHP",
-    "BattleCommand_applydamage.damage_taken",
 ];
 
 pub(super) enum Plan {
@@ -148,6 +147,11 @@ impl Endpoint for Runner<'_> {
         };
         let Console { emu, trace } = &mut self.console;
         ensure!(hit != RETURN, "link routine returned unexpectedly");
+        if self.hits.returns_at(hit) {
+            self.points.pop();
+            self.hits.end(emu, trace)?;
+            return Ok(());
+        }
         if self.points.len() > POINTS.len() + 1 && self.points.last() == Some(&hit) {
             self.points.pop();
             let exchange = LinkExchange {
@@ -293,10 +297,9 @@ impl Endpoint for Runner<'_> {
                 }
             }
             "HandleBetweenTurnEffects" => trace.checkpoint(emu, "before-residual.png"),
-            "TakeDamage" => self.hits.begin(emu)?,
+            "TakeDamage" => self.points.push(self.hits.begin(emu)?),
             "UpdateHPBarBattleHuds" => self.hits.hp_bar(emu)?,
             "RestoreHP" => self.hits.before_recovery(emu, trace)?,
-            "BattleCommand_applydamage.damage_taken" => self.hits.end(emu, trace)?,
             _ => unreachable!(),
         }
         emu.gb.step();

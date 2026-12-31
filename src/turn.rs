@@ -126,7 +126,6 @@ const HOOKS: &[&str] = &[
     "TakeDamage",
     "UpdateHPBarBattleHuds",
     "RestoreHP",
-    "BattleCommand_applydamage.damage_taken",
     "CompareMovePriority",
     "CheckSpeed",
     "BattleTurn.do_move",
@@ -219,6 +218,11 @@ pub(crate) fn execute(
     let outcome = loop {
         let hit = crate::messages::until(emu, &points, deadline, trace)
             .with_context(|| format!("after {last}"))?;
+        if strikes.returns_at(hit) {
+            points.pop();
+            strikes.end(emu, trace)?;
+            continue;
+        }
         if hit == RETURN && caught {
             first.get_or_insert(Side::Player);
             break Outcome::Caught;
@@ -461,7 +465,7 @@ pub(crate) fn execute(
             }
             "GetEnemySwitchTarget" => replace(emu, Side::Opponent, choices)?,
             "TakeDamage" => {
-                strikes.begin(emu)?;
+                points.push(strikes.begin(emu)?);
                 emu.gb.step();
             }
             "UpdateHPBarBattleHuds" => {
@@ -470,10 +474,6 @@ pub(crate) fn execute(
             }
             "RestoreHP" => {
                 strikes.before_recovery(emu, trace)?;
-                emu.gb.step();
-            }
-            "BattleCommand_applydamage.damage_taken" => {
-                strikes.end(emu, trace)?;
                 emu.gb.step();
             }
             "CompareMovePriority" => {
